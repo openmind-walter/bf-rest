@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import { Operation, isCacheable } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
+import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
 import { BetfairService } from './betfair.service';
 
 @Injectable()
@@ -15,7 +16,7 @@ export class MarketCatalogService {
    * @param dto The DTO containing the parameters for listing market catalog.
    * @returns The result of listing market catalog.
    */
-  async listMarketCatalog(dto: GetMarketCatalog) {
+  async listMarketCatalog(dto: GetMarketCatalogDto) {
     try {
       const { filter, marketProjection, sort, maxResults } = dto;
 
