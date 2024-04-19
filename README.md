@@ -26,7 +26,7 @@ To configure the application, follow these steps:
 
 2. **Set up Environment Variables**: Here are the required environment variables that you need to set:
 
-   ```.env
+   .env
 ### Redis Configuration
 
 - `REDIS_HOST`: The host address for the Redis server.
