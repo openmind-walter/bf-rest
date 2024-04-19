@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import { Operation, isCacheable } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
-import { GetMarketCatalog } from '../dto/getMarketCatalog';
 import { BetfairService } from './betfair.service';
 
 @Injectable()
