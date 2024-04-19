@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Betfair from 'betfair';
+import { LoggerService } from 'src/common/logger.service';
 import { MemcachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { RedisService } from '../../redis/redis.service';
@@ -11,6 +12,7 @@ export class AuthBetfairService {
   constructor(
     private redisService: RedisService,
     private configService: ConfigService,
+    private logger: LoggerService,
   ) { }
 
   /**
@@ -29,7 +31,12 @@ export class AuthBetfairService {
         if (response) {
           const res = await this.setBetfairAuthRedis(response);
           if (res && callback) callback();
-        } else if (err) console.error(err);
+        } else if (err) {
+          this.logger.error(
+            `Error BETFAIR  login : ${err}`,
+            AuthBetfairService.name,
+          );
+        };
       },
     );
   }
@@ -64,6 +71,10 @@ export class AuthBetfairService {
       }
     } catch (err) {
       console.error(err);
+      this.logger.error(
+        `Error get session Key : ${err}`,
+        AuthBetfairService.name,
+      );
     }
   }
 }

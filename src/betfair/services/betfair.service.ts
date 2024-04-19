@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
+import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import {
   MarketFilter,
   Operation
 } from 'src/models';
-import { RedisService } from 'src/redis/redis.service';
 import { generatePacketID } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 
@@ -17,8 +17,8 @@ export class BetfairService {
   appKey = '';
   constructor(
     private authBetfairService: AuthBetfairService,
-    private redisService: RedisService,
     private conifgService: ConfigService,
+    private logger: LoggerService,
   ) {
     this.appKey = this.conifgService.get('BETFAIR_APPKEY');
   }
@@ -32,35 +32,52 @@ export class BetfairService {
    * @returns A Promise that resolves with the response from the API.
    */
   async bettingApi(method: string, params: any) {
-    const sessionKey = await this.authBetfairService.getSessionKey();
-    const def = {
-      jsonrpc: '2.0',
-      method: 'SportsAPING/v1.0/' + method,
-      params: params,
-      id: generatePacketID(),
-    };
-    return this.makeRequest(
-      exchangeUrl,
-      JSON.stringify(def),
-      sessionKey,
-      this.appKey,
-    );
+    try {
+      const sessionKey = await this.authBetfairService.getSessionKey();
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + method,
+        params: params,
+        id: generatePacketID(),
+      };
+      return this.makeRequest(
+        exchangeUrl,
+        JSON.stringify(def),
+        sessionKey,
+        this.appKey,
+      );
+
+    } catch (err) {
+      this.logger.error(
+        `Error get  SportsAPING   bettingApi : ${err}`,
+        BetfairService.name,
+      );
+    }
+
   }
 
   private makeRequest(url: string, def: string, sessionKey: string, appKey: string) {
-    const formData = def;
-    return axios({
-      method: 'post',
-      url: url,
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        'content-length': formData.length,
-        'x-authentication': sessionKey,
-        'x-application': appKey,
-      },
-      data: formData,
-    });
+    try {
+      const formData = def;
+      return axios({
+        method: 'post',
+        url: url,
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'content-length': formData.length,
+          'x-authentication': sessionKey,
+          'x-application': appKey,
+        },
+        data: formData,
+      });
+
+    } catch (err) {
+      this.logger.error(
+        `Errormake request  to betfair api : ${err}`,
+        BetfairService.name,
+      );
+    }
   }
 
   async apiFilter(method: Operation, filter: MarketFilter) {

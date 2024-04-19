@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { LoggerService } from 'src/common/logger.service';
 import { Operation, isCacheable } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
 import { GetMarketCatalog } from '../dto/getMarketCatalog';
@@ -7,7 +8,7 @@ import { BetfairService } from './betfair.service';
 @Injectable()
 export class MarketCatalogService {
 
-  constructor(private betfairService: BetfairService, private redisService: RedisService) { }
+  constructor(private betfairService: BetfairService, private redisService: RedisService, private logger: LoggerService,) { }
 
   /**
    * Retrieves the market catalog using the provided DTO parameters.
@@ -49,7 +50,10 @@ export class MarketCatalogService {
 
       return res.data?.result;
     } catch (error) {
-      console.error(error);
+      this.logger.error(
+        `Error get   list Market Catalog : ${error}`,
+        BetfairService.name,
+      );
     }
   }
 
@@ -64,7 +68,10 @@ export class MarketCatalogService {
     try {
       // to do
     } catch (error) {
-      console.error(error);
+      this.logger.error(
+        `Error get  Market Catalog : ${error}`,
+        BetfairService.name,
+      );
     }
   }
 }
