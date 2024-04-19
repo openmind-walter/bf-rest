@@ -25,8 +25,7 @@ To configure the application, follow these steps:
 1. **Modify `.env.example`**: Open the `.env.example' file in the project directory. This file contains placeholders for environment variables. Replace these placeholders with the actual values for your setup.
 
 2. **Set up Environment Variables**: Here are the required environment variables that you need to set:
-
-   .env
+   
 ### Redis Configuration
 
 - `REDIS_HOST`: The host address for the Redis server.
