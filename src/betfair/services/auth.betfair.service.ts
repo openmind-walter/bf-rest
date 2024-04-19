@@ -24,6 +24,7 @@ export class AuthBetfairService {
     const session = new Betfair.BetfairSession(
       this.configService.get('BETFAIR_APPKEY'),
     );
+    session.keepAlive()
     session.login(
       this.configService.get('BETFAIR_USERNAME'),
       this.configService.get('BETFAIR_PASSWORD'),
