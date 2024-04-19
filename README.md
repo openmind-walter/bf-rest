@@ -7,7 +7,6 @@ Before running this application, ensure you have the following installed:
 - Node.js (>=12.x)
 - npm (>=6.x)
 - pnpm
-- Kafka installed and running locally or accessible via a remote host
   ```bash
    docker compose up
    ```
