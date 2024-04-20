@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
-import { LoggerService } from 'src/common/logger.service';
+import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import { MarketFilter, Operation } from 'src/models';
 import { generatePacketID } from 'src/utlities';
@@ -48,6 +48,7 @@ export class BetfairService {
         `Error get  SportsAPING   bettingApi : ${err}`,
         BetfairService.name,
       );
+      throw new InternalServerErrorException(err.message);
     }
   }
 
@@ -76,6 +77,7 @@ export class BetfairService {
         `Errormake request  to betfair api : ${err}`,
         BetfairService.name,
       );
+      throw new InternalServerErrorException(err.message);
     }
   }
 

@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Betfair from 'betfair';
-import { LoggerService } from 'src/common/logger.service';
+import { LoggerService } from 'src/common';
 import { MemcachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { RedisService } from '../../redis/redis.service';
@@ -37,6 +37,7 @@ export class AuthBetfairService {
             `Error BETFAIR  login : ${err}`,
             AuthBetfairService.name,
           );
+          throw new InternalServerErrorException(err.message);
         };
       },
     );
@@ -76,6 +77,7 @@ export class AuthBetfairService {
         `Error get session Key : ${err}`,
         AuthBetfairService.name,
       );
+      throw new InternalServerErrorException(err.message);
     }
   }
 }

@@ -5,7 +5,7 @@ import {
   IsArray,
   IsEnum,
   IsNumber,
-  IsOptional
+  IsOptional,
 } from 'class-validator';
 import { MarketFilter, MarketProjection, MarketSort } from 'src/models';
 
@@ -30,16 +30,16 @@ export class GetMarketCatalogDto {
   @IsNumber()
   maxResults: number = 100;
 
-  static getMarketCatalogDtoInstace(
+  static getMarketCatalogDtoInstance(
     filter,
     marketProjection,
     sort,
     maxResults,
   ): GetMarketCatalogDto {
     const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
-    getMarketCatalogDto.filter = filter;
+    getMarketCatalogDto.filter = filter ? filter : null;
     getMarketCatalogDto.marketProjection = marketProjection;
-    getMarketCatalogDto.sort = sort;
+    getMarketCatalogDto.sort = sort ? sort : null;
     getMarketCatalogDto.maxResults = maxResults;
     return getMarketCatalogDto;
   }

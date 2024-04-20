@@ -9,7 +9,12 @@ import { MarketCatalogService } from './services/market-catalog.service';
 
 @Module({
   imports: [HttpModule, RedisModule],
-  providers: [BetfairService, AuthBetfairService, MarketCatalogService, LoggerService],
+  providers: [
+    BetfairService,
+    AuthBetfairService,
+    MarketCatalogService,
+    LoggerService,
+  ],
   controllers: [BetfairController],
 })
-export class BetfairModule { }
+export class BetfairModule {}

@@ -1,8 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { LoggerService } from 'src/common/logger.service';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { addHours, subMinutes } from 'date-fns';
+import { LoggerService } from 'src/common';
+import configuration from 'src/configuration';
 import {
+  MarketFilter,
+  MarketProjection,
+  MarketSort,
   Operation,
-  isCacheable
+  isCacheable,
 } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
@@ -14,20 +19,15 @@ export class MarketCatalogService {
     private betfairService: BetfairService,
     private redisService: RedisService,
     private logger: LoggerService,
-  ) {
-    // const f = GetMarketCatalogDto.getMarketCatalogDtoInstace(
-    //   {},
-    //   [MarketProjection.RUNNER_METADATA],
-    //   MarketSort.MAXIMUM_AVAILABLE,
-    //   50,
-    // );
+  ) {}
 
-    // this.listMarketCatalog(f).then((res) => console.log(res));
-
-    // this.betfairService
-    //   .apiFilter(Operation.LIST_EVENTS, {})
-    //   .then((res) => console.log(res.data.result));
-  }
+  COMMON_PROJECTION = [
+    MarketProjection.RUNNER_METADATA,
+    MarketProjection.EVENT,
+    MarketProjection.COMPETITION,
+    MarketProjection.EVENT_TYPE,
+    MarketProjection.MARKET_START_TIME,
+  ];
 
   /**
    * Retrieves the market catalog using the provided DTO parameters.
@@ -38,10 +38,15 @@ export class MarketCatalogService {
   async listMarketCatalog(dto: GetMarketCatalogDto) {
     try {
       const { filter, marketProjection, sort, maxResults } = dto;
+      const filterValue = {
+        ...filter,
+        marketBettingTypes: ['ODDS'],
+        eventTypeIds: configuration.betfair.filterEventTypeIds,
+      } as MarketFilter;
 
       // Generate cache key
       const key = {
-        filter,
+        filter: filterValue,
         marketProjection,
         operation: Operation.LIST_MARKET_CATALOGUE,
       };
@@ -56,11 +61,11 @@ export class MarketCatalogService {
       const res = await this.betfairService.bettingApi(
         Operation.LIST_MARKET_CATALOGUE,
         {
-          filter,
+          filter: filterValue,
           marketProjection,
           sort,
           maxResults,
-          // "locale": this.locale
+          locale: 'en'
         },
       );
       // Cache the result if available
@@ -73,24 +78,55 @@ export class MarketCatalogService {
         `Error get   list Market Catalog : ${error}`,
         BetfairService.name,
       );
+      throw new InternalServerErrorException(error.message);
     }
   }
+
+  async getSportsMatchOddsAndWinHighlights(
+    maxResults = 100,
+    marketStartTime?: Date,
+  ) {
+    try {
+      const startTime = marketStartTime
+        ? marketStartTime
+        : subMinutes(addHours(new Date(), 3), 2);
+      const getMarketCatalogDto =
+        GetMarketCatalogDto.getMarketCatalogDtoInstance(
+          { marketStartTime: { from: startTime } },
+          this.COMMON_PROJECTION,
+          MarketSort.FIRST_TO_START,
+          maxResults,
+        );
+      return await this.listMarketCatalog(getMarketCatalogDto);
+    } catch (error) {
+      this.logger.error(
+        `Error get Sports Match Odds And Win Highlights : ${error}`,
+        BetfairService.name,
+      );
+      throw new InternalServerErrorException(error.message);
+    }
+  }
+
 
   /**
    * Retrieves the market catalogue for a specific market ID.
    *
-   * @param marketId The ID of the market.
+   * @param marketIds The IDs of the market.
    * @param locale Optional. The locale of the market.
    * @returns The market catalogue for the specified market ID.
    */
-  async getMarketCatalogue(marketId: string, locale?: string) {
+  async getMarkets(marketIds: string[]) {
     try {
-      // to do
+      const getMarketCatalogDto =
+        GetMarketCatalogDto.getMarketCatalogDtoInstance(
+          { marketIds: marketIds },
+          this.COMMON_PROJECTION,
+          MarketSort.FIRST_TO_START,
+          marketIds.length,
+        );
+      return await this.listMarketCatalog(getMarketCatalogDto);
     } catch (error) {
-      this.logger.error(
-        `Error get  Market Catalog : ${error}`,
-        BetfairService.name,
-      );
+      this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
     }
   }
 }
