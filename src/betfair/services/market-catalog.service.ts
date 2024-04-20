@@ -1,14 +1,33 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
-import { Operation, isCacheable } from 'src/models';
+import {
+  Operation,
+  isCacheable
+} from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
 import { BetfairService } from './betfair.service';
 
 @Injectable()
 export class MarketCatalogService {
+  constructor(
+    private betfairService: BetfairService,
+    private redisService: RedisService,
+    private logger: LoggerService,
+  ) {
+    // const f = GetMarketCatalogDto.getMarketCatalogDtoInstace(
+    //   {},
+    //   [MarketProjection.RUNNER_METADATA],
+    //   MarketSort.MAXIMUM_AVAILABLE,
+    //   50,
+    // );
 
-  constructor(private betfairService: BetfairService, private redisService: RedisService, private logger: LoggerService,) { }
+    // this.listMarketCatalog(f).then((res) => console.log(res));
+
+    // this.betfairService
+    //   .apiFilter(Operation.LIST_EVENTS, {})
+    //   .then((res) => console.log(res.data.result));
+  }
 
   /**
    * Retrieves the market catalog using the provided DTO parameters.
@@ -42,11 +61,11 @@ export class MarketCatalogService {
           sort,
           maxResults,
           // "locale": this.locale
-        }
+        },
       );
-
       // Cache the result if available
-      if (res.data?.result) await this.redisService.seteBf(key, res.data?.result);
+      if (res.data?.result)
+        await this.redisService.seteBf(key, res.data?.result);
 
       return res.data?.result;
     } catch (error) {

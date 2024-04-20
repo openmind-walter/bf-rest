@@ -1,4 +1,4 @@
-export * from './ memcachedKeys';
+export * from './memcachedKeys';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;

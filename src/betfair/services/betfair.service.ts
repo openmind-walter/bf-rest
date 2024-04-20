@@ -3,10 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import {
-  MarketFilter,
-  Operation
-} from 'src/models';
+import { MarketFilter, Operation } from 'src/models';
 import { generatePacketID } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 
@@ -46,17 +43,20 @@ export class BetfairService {
         sessionKey,
         this.appKey,
       );
-
     } catch (err) {
       this.logger.error(
         `Error get  SportsAPING   bettingApi : ${err}`,
         BetfairService.name,
       );
     }
-
   }
 
-  private makeRequest(url: string, def: string, sessionKey: string, appKey: string) {
+  private makeRequest(
+    url: string,
+    def: string,
+    sessionKey: string,
+    appKey: string,
+  ) {
     try {
       const formData = def;
       return axios({
@@ -71,7 +71,6 @@ export class BetfairService {
         },
         data: formData,
       });
-
     } catch (err) {
       this.logger.error(
         `Errormake request  to betfair api : ${err}`,
@@ -81,15 +80,9 @@ export class BetfairService {
   }
 
   async apiFilter(method: Operation, filter: MarketFilter) {
-    const sessionKey = await this.authBetfairService.getSessionKey();
-    return this.bettingApi(
-      method,
-      {
-        filter: filter,
-        // locale: this.locale,
-      }
-    );
+    return this.bettingApi(method, {
+      filter: filter,
+      // locale: this.locale,
+    });
   }
-
-
 }

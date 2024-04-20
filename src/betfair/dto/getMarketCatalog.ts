@@ -1,12 +1,18 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { ArrayMinSize, ArrayNotEmpty, IsArray, IsEnum, IsNotEmpty, IsNumber, IsOptional } from "class-validator";
-import { MarketFilter, MarketProjection, MarketSort } from "src/models";
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  ArrayMinSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsEnum,
+  IsNumber,
+  IsOptional
+} from 'class-validator';
+import { MarketFilter, MarketProjection, MarketSort } from 'src/models';
 
 export class GetMarketCatalogDto {
-
   @ApiProperty()
-  @IsNotEmpty()
-  filter: MarketFilter;
+  @IsOptional()
+  filter?: MarketFilter;
 
   @ApiProperty({ required: false })
   @IsArray()
@@ -23,4 +29,18 @@ export class GetMarketCatalogDto {
   @ApiProperty({ default: 100 })
   @IsNumber()
   maxResults: number = 100;
+
+  static getMarketCatalogDtoInstace(
+    filter,
+    marketProjection,
+    sort,
+    maxResults,
+  ): GetMarketCatalogDto {
+    const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
+    getMarketCatalogDto.filter = filter;
+    getMarketCatalogDto.marketProjection = marketProjection;
+    getMarketCatalogDto.sort = sort;
+    getMarketCatalogDto.maxResults = maxResults;
+    return getMarketCatalogDto;
+  }
 }
