@@ -1,13 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNumber, IsOptional } from 'class-validator';
-import { MarketTimeRange } from 'src/models';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+export class GetSportsMatchOddsAndWinHighlightsQueryDto {
+  @ApiPropertyOptional({ type: Date, description: 'Start time of the market' })
+  marketStartTime?: Date;
 
-export class GetMarketsDto {
-  @ApiProperty({ required: false })
-  @IsOptional()
-  marketStartTime?: MarketTimeRange;
-
-  @ApiProperty({ default: 100 })
-  @IsNumber()
-  maxResults: number = 100;
+  @ApiPropertyOptional({
+    type: Number,
+    description: 'Maximum number of results to return',
+    default: 100,
+  })
+  maxResults?: number;
 }
