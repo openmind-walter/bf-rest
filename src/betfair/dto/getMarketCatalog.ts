@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMinSize,
   ArrayNotEmpty,
@@ -10,24 +10,48 @@ import {
 import { MarketFilter, MarketProjection, MarketSort } from 'src/models';
 
 export class GetMarketCatalogDto {
-  @ApiProperty()
+  @ApiProperty({ required: false })
   @IsOptional()
+  @ApiPropertyOptional({
+    example: { marketIds: ['1.227793858'], maxResults: 1 },
+    description: 'Market filter',
+  })
   filter?: MarketFilter;
 
-  @ApiProperty({ required: false })
+  @ApiPropertyOptional({
+    enum: MarketProjection,
+    isArray: true,
+    description: 'Market projections',
+  })
+  @ApiProperty({
+    enum: MarketProjection,
+    isArray: true,
+    description: 'Market projections',
+    type: 'enum',
+    example: [
+      'COMPETITION',
+      'EVENT',
+      'EVENT_TYPE',
+      'MARKET_START_TIME',
+      'MARKET_DESCRIPTION',
+      'RUNNER_DESCRIPTION',
+      'RUNNER_METADATA',
+    ],
+  })
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMinSize(1)
   @IsOptional()
   marketProjection?: MarketProjection[];
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ required: false, enum: MarketSort })
   @IsEnum(MarketSort)
   @IsOptional()
   sort?: MarketSort;
 
-  @ApiProperty({ default: 100 })
+  @ApiProperty({ default: 1 })
   @IsNumber()
+  @IsOptional()
   maxResults: number = 100;
 
   static getMarketCatalogDtoInstance(
