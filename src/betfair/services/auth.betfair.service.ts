@@ -6,6 +6,7 @@ import { MemcachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { RedisService } from '../../redis/redis.service';
 
+
 @Injectable()
 export class AuthBetfairService {
   redisSessionKey = MemcachedKeys.getBetfairSessionTokenCacheKey();
@@ -13,18 +14,18 @@ export class AuthBetfairService {
     private redisService: RedisService,
     private configService: ConfigService,
     private logger: LoggerService,
-  ) { }
+  ) {}
 
   /**
    * Logs in to Betfair and sets the session token in Redis.
    *
    * @param callback Optional callback function to be called after successful login.
    */
-  private login(callback?: () => void) {
+  private login(callback) {
     const session = new Betfair.BetfairSession(
       this.configService.get('BETFAIR_APPKEY'),
     );
-    session.keepAlive()
+    session.keepAlive();
     session.login(
       this.configService.get('BETFAIR_USERNAME'),
       this.configService.get('BETFAIR_PASSWORD'),
@@ -34,11 +35,11 @@ export class AuthBetfairService {
           if (res && callback) callback();
         } else if (err) {
           this.logger.error(
-            `Error BETFAIR  login : ${err}`,
+            `Error BETFAIR login: ${err}`,
             AuthBetfairService.name,
           );
           throw new InternalServerErrorException(err.message);
-        };
+        }
       },
     );
   }
@@ -50,6 +51,7 @@ export class AuthBetfairService {
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
   async setBetfairAuthRedis(response: BetfairAuth): Promise<string> {
+    console.log(response.duration)
     return await this.redisService.setex(
       this.redisSessionKey,
       response.duration,
@@ -61,20 +63,23 @@ export class AuthBetfairService {
    * Retrieves the session token from Redis.
    * If the token is not found, performs login and retries.
    *
-   * @returns Promise that resolves to the session token.
+   * @returns Promise that resolves to the session token or null if not found.
    */
-  async getSessionKey(): Promise<string | undefined> {
+  async getSessionKey(): Promise<string | null> {
     try {
       const sessionToken = await this.redisService.get(this.redisSessionKey);
       if (sessionToken) {
         return sessionToken;
       } else {
-        this.login(() => this.getSessionKey());
+        await new Promise<void>((resolve) => {
+          this.login(() => resolve());
+        });
+        // Retry after login
+        return await this.redisService.get(this.redisSessionKey);
       }
     } catch (err) {
-      console.error(err);
       this.logger.error(
-        `Error get session Key : ${err}`,
+        `Error getting session key: ${err}`,
         AuthBetfairService.name,
       );
       throw new InternalServerErrorException(err.message);
