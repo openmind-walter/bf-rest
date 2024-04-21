@@ -6,9 +6,7 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('Market Catalog Service')
-    // .setDescription('The cats API description')
     .setVersion('1.0')
-    // .addTag('cats')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document);
