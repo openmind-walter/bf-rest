@@ -109,7 +109,7 @@ export class MarketCatalogService {
 
 
   /**
-   * Retrieves the market catalogue for a specific market ID.
+   * Retrieves the market catalogue for aspecific market IDs.
    *
    * @param marketIds The IDs of the market.
    * @param locale Optional. The locale of the market.
