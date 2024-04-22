@@ -52,6 +52,9 @@ export class AuthBetfairService {
     }
   }
 
+
+
+
   /**
    * Retrieves the Redis key for Betfair authentication.
    *
@@ -150,6 +153,21 @@ export class AuthBetfairService {
       return null;
     }
   }
+
+
+   /**
+ * Clears the session token for a given Betfair ID from the cache.
+ * @param {string} bf_id - The Betfair ID for which the session token needs to be cleared.
+ * @returns {boolean} - Returns true if the session token is successfully cleared, otherwise false.
+ */
+   async clearSessionToken(bf_id) {
+      try {
+        return (await this.redisService.del(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_id)))==1?true:false;
+      } catch (err) {
+        this.logger.error(`Error getting betfairAuthRedisKey: ${err}`, AuthBetfairService.name);
+        throw new InternalServerErrorException(err.message);
+      }
+    }
 
   /**
    * Retrieves the session token from Redis.

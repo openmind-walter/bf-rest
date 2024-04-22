@@ -53,6 +53,22 @@ export class BetfairController {
     }
   }
 
+  @Get('clear_token')
+  async clearSessionToken(@Query('bf_id') bf_id: string) {
+    try {
+      if (!bf_id) {
+        throw new NotFoundException('No validbf_id provided');
+      }
+      const response = await this.authBetfairService.clearSessionToken(bf_id);
+      if(!response)
+      return new ApiResponseDto( `WARNING; bf_id ${bf_id} have not active token`,null);
+    else
+    return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_id ${bf_id}`);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+    }
+  }
+
   @Post('marketCatalog')
   async getMarketCatalogList(@Body(ValidationPipe) dto: GetMarketCatalogDto) {
     try {
