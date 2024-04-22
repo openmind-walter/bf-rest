@@ -24,12 +24,11 @@ To configure the application, follow these steps:
 1. **Modify `.env.example`**: Open the `.env.example' file in the project directory. This file contains placeholders for environment variables. Replace these placeholders with the actual values for your setup.
 
 2. **Set up Environment Variables**: Here are the required environment variables that you need to set:
-   
+
 ### Redis Configuration
 
 - `REDIS_HOST`: The host address for the Redis server.
 - `REDIS_PORT`: The port number for the Redis server.
-- `REDIS_USERNAME`: (Optional) Username for accessing Redis, if applicable.
 - `REDIS_PASSWORD`: (Optional) Password for accessing Redis, if applicable.
 
 ### Server Configuration
@@ -52,26 +51,26 @@ $ pnpm install
 
 ```bash
 # development
-$ pnpm run start
+$ npm run start
 
 # watch mode
-$ pnpm run start:dev
+$ npm run start:dev
 
 # production mode
-$ pnpm run start:prod
+$ pm run start:prod
 ```
 
 ## Test
 
 ```bash
 # unit tests
-$ pnpm run test
+$ npm run test
 
 # e2e tests
-$ pnpm run test:e2e
+$ npm run test:e2e
 
 # test coverage
-$ pnpm run test:cov
+$ npm run test:cov
 ```
 
 
