@@ -7,12 +7,12 @@ export enum ApiMessage {
 
 export class ApiResponseDto {
   @ApiProperty()
-  message: ApiMessage;
+  message: ApiMessage | string;
 
   @ApiProperty()
   data: any;
 
-  constructor(message: ApiMessage, data: any) {
+  constructor(message: ApiMessage | string , data: any) {
     this.message = message;
     this.data = data;
   }

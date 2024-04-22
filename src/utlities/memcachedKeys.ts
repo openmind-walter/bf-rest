@@ -1,5 +1,5 @@
 const MARKET_CATALOGUE_PREFIX_KEY = "mc_";
-const BETFAIR_SESSION_PREFIX_KEY = "betfair-token-token_";
+const BETFAIR_SESSION_PREFIX_KEY = "betfair-token_";
 
 
 export class MemcachedKeys {

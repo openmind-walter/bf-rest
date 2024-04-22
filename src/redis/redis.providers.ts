@@ -19,7 +19,7 @@ export const redisProviders: Provider[] = [
       return new Redis({
         host: process.env.REDIS_HOST,
         port: parseInt(process.env.REDIS_PORT),
-        password: 'YOUR_PASSWORD',
+        // password: 'YOUR_PASSWORD',
       })
 
 

@@ -53,7 +53,7 @@ export class MarketCatalogService {
 
       // Check if operation is cacheable and retrieve from cache if available
       if (isCacheable(Operation.LIST_MARKET_CATALOGUE)) {
-        const cached = await this.redisService.getBf(key);
+        const cached = await this.redisService.getBfMarket(key);
         if (cached) return cached;
       }
 
@@ -70,7 +70,7 @@ export class MarketCatalogService {
       );
       // Cache the result if available
       if (res.data?.result)
-        await this.redisService.seteBf(key, res.data?.result);
+        await this.redisService.setBfMarket(key, res.data?.result);
 
       return res.data?.result;
     } catch (error) {
