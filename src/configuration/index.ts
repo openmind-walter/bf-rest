@@ -41,5 +41,12 @@ export default {
       '2',
       '998917',
     ],
+    auth: {
+      bf_id_1: {
+        BETFAIR_APPKEY: 'tXHRtAnahkXCLgB2',
+        BETFAIR_USERNAME: 'BFGBP1002',
+        BETFAIR_PASSWORD: 'Grey74@fire#'
+      }
+    }
   },
 };

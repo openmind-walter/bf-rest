@@ -25,6 +25,14 @@ export class RedisService {
     return await this.redisClient.setex(key, bfResponseCachTime, value);
   }
 
+  async seteBetFairToken(bfKey: BfResponseCacheKey, valueBf) {
+    const { bfResponseCachTime } = configuration.betfair;
+    const key = JSON.stringify(bfKey);
+    const value = JSON.stringify(valueBf);
+    return await this.redisClient.setex(key, bfResponseCachTime, value);
+  }
+
+
   async getBf(bfKey: BfResponseCacheKey) {
     const key = JSON.stringify(bfKey);
     const value = await this.redisClient.get(key);

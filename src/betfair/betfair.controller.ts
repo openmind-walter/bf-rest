@@ -21,7 +21,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
-  ) {}
+  ) { }
 
   @Get('market_status')
   async getMarkets(@Query('ids') ids: string) {
@@ -41,9 +41,9 @@ export class BetfairController {
   }
 
   @Get('token')
-  async getSessionToken() {
+  async getSessionToken(@Query('bf_id') bf_id: string) {
     try {
-      const response = await this.authBetfairService.getSessionKey();
+      const response = await this.authBetfairService.getSessionKey(bf_id);
       return new ApiResponseDto(ApiMessage.SUCCESS, { token: response });
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
