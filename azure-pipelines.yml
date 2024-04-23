@@ -51,7 +51,7 @@ stages:
         regionName: 'eu-west-1'
         imageSource: 'imagename'
         sourceImageName: '$(REPOSITORY_NAME)'
-        repositoryName: '$(AWS_ECR_REPOSITORY_NAME)'
+        repositoryName: '$(REPOSITORY_NAME)'
     # - task: ECRPushImage@1
     #   inputs:
     #     awsCredentials: 'scratch-aws'
