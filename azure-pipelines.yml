@@ -30,8 +30,6 @@ stages:
         command: build
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
         repository: $(REPOSITORY_NAME)
-        tags: |
-              $(tag)
     - task: Docker@2
       inputs:
         command: 'buildAndPush'
