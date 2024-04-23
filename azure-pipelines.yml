@@ -25,5 +25,13 @@ stages:
       inputs:
         command: build
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+        repository: $(Build.Repository.Name)
         tags: |
-          $(tag)
+              $(tag)
+    - task: ECRPushImage@1
+      inputs:
+        awsCredentials: 'scratch-aws'
+        regionName: 'eu-west-1'
+        imageSource: 'imageid'
+        sourceImageId: '$(Build.Repository.Name)'
+        repositoryName: '$(Build.Repository.Name)'
