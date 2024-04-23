@@ -29,6 +29,7 @@ stages:
       inputs:
         command: build
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+        buildContext: '$(System.DefaultWorkingDirectory)'
         repository: $(REPOSITORY_NAME)
     - task: Docker@2
       inputs:
@@ -37,7 +38,9 @@ stages:
     - task: ECRPushImage@1
       inputs:
         awsCredentials: 'scratch-aws'
-        regionName: 'eu-west-1'
-        imageSource: 'image'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        repositoryName: '$(REPOSITORY_NAME)'
+        regionName: "eu-west-1"
+        imageSource: 'imagename'
+        sourceImageName: $(AWS_ECR_MAGE_URI)
+        sourceImageTag: $(Build.BuildId)
+        pushTag: $(Build.BuildId)
+        repositoryName: $(AWS_ECR_REPOSITORY_NAME)
