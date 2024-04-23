@@ -2,7 +2,6 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
-import configuration from 'src/configuration';
 import { MemcachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { RedisService } from '../../redis/redis.service';
@@ -84,17 +83,18 @@ export class AuthBetfairService {
   async getBetfairAuthRedisToken(): Promise<GetBetfairAuthDto | null> {
     try {
       let auth = null;
-      let i = 1;
-      while (i <= configuration.betfair.numberOfCreds) {
-        auth = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(i));
+      const betfairCredIds=(await this.getBetfairCreds()).map(i=>i.id);
+      let i = 0;
+      while (i <  betfairCredIds.length) {
+        auth = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(betfairCredIds[i]));
         if (!auth) break;
         i++;
       }
       if (!auth) {
-        let j = 1;
-        while (j <= configuration.betfair.numberOfCreds) {
+        let j = 0;
+        while (j <= betfairCredIds.length) {
           auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
-            this.login((sessionKey) => resolve(sessionKey), j);
+            this.login((sessionKey) => resolve(sessionKey), betfairCredIds[i]);
           });
           if (auth) break;
           j++;

@@ -41,6 +41,5 @@ export default {
       '2',
       '998917',
     ],
-    numberOfCreds:3
   },
 };
