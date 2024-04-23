@@ -31,7 +31,7 @@ stages:
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
         repository: $(REPOSITORY_NAME)
         tags: |
-              "latest"
+              $(tag)
     - task: Docker@2
       inputs:
         command: 'buildAndPush'
@@ -40,5 +40,5 @@ stages:
       inputs:
         awsCredentials: 'scratch-aws'
         regionName: 'eu-west-1'
-        sourceImageName: '$(REPOSITORY_NAME)'
-        repositoryName: '$(REPOSITORY_NAME)'
+        sourceImageName: '$(REPOSITORY_NAME):$(tag)'
+        repositoryName: '$(REPOSITORY_NAME):$(tag)'
