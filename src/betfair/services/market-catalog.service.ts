@@ -89,7 +89,7 @@ export class MarketCatalogService {
     try {
       const startTime = marketStartTime
         ? marketStartTime
-        : subMinutes(addHours(new Date(), 3), 2);
+        : subMinutes(addHours(new Date(), 3), 5);
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
           { marketStartTime: { from: startTime } },
