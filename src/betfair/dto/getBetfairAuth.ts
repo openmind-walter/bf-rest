@@ -1,6 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 export class GetBetfairAuthDto {
-  @ApiProperty()token: string;
-  @ApiProperty()  appKey: string;
+  @ApiProperty() bf_id: string;
+  @ApiProperty() token: string;
+  @ApiProperty() appKey: string;
 }
