@@ -45,13 +45,16 @@ stages:
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
         buildContext: '$(System.DefaultWorkingDirectory)'
         repository: '$(REPOSITORY_NAME)'
+        tags: 'latest'
     - task: ECRPushImage@1
       inputs:
         awsCredentials: 'scratch-aws'
         regionName: 'eu-west-1'
         imageSource: 'imagename'
         sourceImageName: '$(REPOSITORY_NAME)'
+        sourceImageTag: 'latest'
         repositoryName: '$(REPOSITORY_NAME)'
+        pushTag: 'latest'
     # - task: ECRPushImage@1
     #   inputs:
     #     awsCredentials: 'scratch-aws'
