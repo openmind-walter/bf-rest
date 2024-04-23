@@ -1,5 +1,5 @@
 const MARKET_CATALOGUE_PREFIX_KEY = "mc_";
-const BETFAIR_SESSION_PREFIX_KEY = "betfair-session-token";
+const BETFAIR_SESSION_PREFIX_KEY = "betfair-token_";
 
 
 export class MemcachedKeys {
@@ -8,8 +8,8 @@ export class MemcachedKeys {
     return MARKET_CATALOGUE_PREFIX_KEY + marketId + "_" + locale;
   }
 
-  static getBetfairSessionTokenCacheKey() {
-    return BETFAIR_SESSION_PREFIX_KEY;
+  static getBetfairSessionTokenCacheKey(id) {
+    return BETFAIR_SESSION_PREFIX_KEY + id;
   }
 
 }

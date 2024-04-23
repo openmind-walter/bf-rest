@@ -35,11 +35,7 @@ To configure the application, follow these steps:
 
 - `PORT`: The port number on which the server will run.
 
-### Betfair API Configuration
 
-- `BETFAIR_APPKEY`: The API key for accessing the Betfair API.
-- `BETFAIR_USERNAME`: The username for your Betfair account.
-- `BETFAIR_PASSWORD`: The password for your Betfair account.
 
 ## Installation
 
@@ -51,13 +47,11 @@ $ pnpm install
 
 ```bash
 # development
-$ npm run start
-
-# watch mode
 $ npm run start:dev
 
+
 # production mode
-$ pm run start:prod
+$ npm run start:prod
 ```
 
 ## Test

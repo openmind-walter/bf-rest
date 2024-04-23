@@ -21,7 +21,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
-  ) {}
+  ) { }
 
   @Get('market_status')
   async getMarkets(@Query('ids') ids: string) {
@@ -41,15 +41,46 @@ export class BetfairController {
   }
 
   @Get('token')
-  async getSessionToken() {
+  async getSessionToken(@Query('bf_id') bf_id: string) {
     try {
-      const response = await this.authBetfairService.getSessionKey();
-      return new ApiResponseDto(ApiMessage.SUCCESS, { token: response });
+      const response = await this.authBetfairService.getSessionKey(bf_id);
+      if (!response)
+        return new ApiResponseDto(bf_id ? `WARNING; Can not login using bf_id ${bf_id}` : 'WARNING; Can not login  using bf_ids', null);
+      else
+        return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
     }
   }
 
+  @Get('clear_token')
+  async clearSessionToken(@Query('bf_id') bf_id: string) {
+    try {
+      if (!bf_id) {
+        throw new NotFoundException('No valid bf_id provided');
+      }
+      const response = await this.authBetfairService.clearSessionToken(bf_id);
+      if (!response)
+        return new ApiResponseDto(`WARNING; bf_id ${bf_id} have not active token`, null);
+      else
+        return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_id ${bf_id}`);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+    }
+  }
+
+  @Get('show_tokens')
+  async showTokens() {
+    try {
+      const response = await this.authBetfairService.getAllBetfairToken();
+      const emptyTockenBfIds = response.filter(bf => bf.token == null)
+      const message = emptyTockenBfIds.length>0 ? `WARNING; Can not login  using bf_ids ${emptyTockenBfIds.join(", ")}`
+        : ApiMessage.SUCCESS;
+      return new ApiResponseDto(message, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+    }
+  }
   @Post('marketCatalog')
   async getMarketCatalogList(@Body(ValidationPipe) dto: GetMarketCatalogDto) {
     try {

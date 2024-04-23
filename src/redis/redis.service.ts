@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { GetBetfairAuthDto } from 'src/betfair/dto/getBetfairAuth';
 import configuration from 'src/configuration';
 import { BfResponseCacheKey } from 'src/models';
 import { REDIS_CLIENT } from './redis.constants';
@@ -18,14 +19,39 @@ export class RedisService {
     return await this.redisClient.setex(key, seconds, value);
   }
 
-  async seteBf(bfKey: BfResponseCacheKey, valueBf) {
+  async setBfMarket(bfKey: BfResponseCacheKey, valueBf) {
     const { bfResponseCachTime } = configuration.betfair;
     const key = JSON.stringify(bfKey);
     const value = JSON.stringify(valueBf);
     return await this.redisClient.setex(key, bfResponseCachTime, value);
   }
 
-  async getBf(bfKey: BfResponseCacheKey) {
+
+
+  async setBfAuth(id:string, seconds: number,valueBf:GetBetfairAuthDto) {
+    const value = JSON.stringify(valueBf);
+    return await this.redisClient.setex( id,seconds, value);
+
+
+  }
+
+  async getBfAuth(key) {
+    const value = await this.redisClient.get(key);
+    return value ? JSON.parse(value) : null
+  }
+
+
+
+
+  async seteBetFairToken(bfKey: BfResponseCacheKey, valueBf) {
+    const { bfResponseCachTime } = configuration.betfair;
+    const key = JSON.stringify(bfKey);
+    const value = JSON.stringify(valueBf);
+    return await this.redisClient.setex(key, bfResponseCachTime, value);
+  }
+
+
+  async getBfMarket(bfKey: BfResponseCacheKey) {
     const key = JSON.stringify(bfKey);
     const value = await this.redisClient.get(key);
     return value ? JSON.parse(value) : null
