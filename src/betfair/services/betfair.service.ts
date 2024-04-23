@@ -30,7 +30,10 @@ export class BetfairService {
    */
   async bettingApi(method: string, params: any) {
     try {
-      const  {token,appKey} = await this.authBetfairService.getBetfairAuthRedisToken();
+
+      const response= await this.authBetfairService.getBetfairAuthRedisToken();
+        if(!response) return
+      const  {token,appKey} =response
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + method,
