@@ -8,7 +8,7 @@
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "start": "  nest start",
+    "start":  "concurrently \"nest start \" \"npm run start:json-server\"",
     "start:json-server": "json-server --watch db.json --port 3001",
     "start:dev": "concurrently \"nest start --watch\" \"npm run start:json-server\"",
     "start:debug": "nest start --debug --watch",
