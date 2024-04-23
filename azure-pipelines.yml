@@ -31,11 +31,14 @@ stages:
         dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
         repository: $(REPOSITORY_NAME)
         tags: |
-              $(tag)
+              "latest"
+    - task: Docker@2
+      inputs:
+        command: 'buildAndPush'
+        Dockerfile: '**/Dockerfile'
     - task: ECRPushImage@1
       inputs:
         awsCredentials: 'scratch-aws'
         regionName: 'eu-west-1'
-        imageSource: 'imageid'
-        sourceImageId: '$(REPOSITORY_NAME)'
+        sourceImageName: '$(REPOSITORY_NAME)'
         repositoryName: '$(REPOSITORY_NAME)'
