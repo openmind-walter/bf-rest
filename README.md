@@ -51,7 +51,7 @@ $ npm run start:dev
 
 
 # production mode
-$ pm run start:prod
+$ npm run start:prod
 ```
 
 ## Test
