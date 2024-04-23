@@ -19,28 +19,41 @@ stages:
     displayName: Build
     pool:
       vmImage: ubuntu-latest
+    # steps:
+    # - bash: |
+    #     repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
+    #     echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
+    #   displayName: 'Extract Repository Name'
     steps:
-    - bash: |
-        repository_name=$(echo $(Build.Repository.Name) | cut -d'/' -f2)
-        echo "##vso[task.setvariable variable=REPOSITORY_NAME]$repository_name"
-      displayName: 'Extract Repository Name'
+    - script: |
+        aws ecr get-login-password --region $(AWS_REGION) | docker login --username AWS --password-stdin $(AWS_ACCOUNT_ID).dkr.ecr.$(AWS_REGION).amazonaws.com
+      displayName: 'Login to AWS'
+      env:
+        AWS_ACCESS_KEY_ID: $(AWS_ACCESS_KEY_ID)
+        AWS_SECRET_ACCESS_KEY: $(AWS_SECRET_ACCESS_KEY)
+
     - task: Docker@2
-      displayName: Build an image
+      displayName: Build docker image
       inputs:
-        command: build
-        dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-        buildContext: '$(System.DefaultWorkingDirectory)'
-        repository: $(REPOSITORY_NAME)
-    - task: Docker@2
-      inputs:
-        command: 'buildAndPush'
-        Dockerfile: '**/Dockerfile'
-    - task: ECRPushImage@1
-      inputs:
-        awsCredentials: 'scratch-aws'
-        regionName: "eu-west-1"
-        imageSource: 'imagename'
-        sourceImageName: $(AWS_ECR_MAGE_URI)
-        sourceImageTag: $(Build.BuildId)
-        pushTag: $(Build.BuildId)
-        repositoryName: $(AWS_ECR_REPOSITORY_NAME)
+        repository: $(DOCKER_REPOSITORY)
+        command: buildAndPush
+    # - task: Docker@2
+    #   displayName: Build an image
+    #   inputs:
+    #     command: build
+    #     dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+    #     buildContext: '$(System.DefaultWorkingDirectory)'
+    #     repository: $(REPOSITORY_NAME)
+    # - task: Docker@2
+    #   inputs:
+    #     command: 'buildAndPush'
+    #     Dockerfile: '**/Dockerfile'
+    # - task: ECRPushImage@1
+    #   inputs:
+    #     awsCredentials: 'scratch-aws'
+    #     regionName: "eu-west-1"
+    #     imageSource: 'imagename'
+    #     sourceImageName: $(AWS_ECR_MAGE_URI)
+    #     sourceImageTag: $(Build.BuildId)
+    #     pushTag: $(Build.BuildId)
+    #     repositoryName: $(AWS_ECR_REPOSITORY_NAME)
