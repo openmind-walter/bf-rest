@@ -74,7 +74,7 @@ export class BetfairController {
     try {
       const response = await this.authBetfairService.getAllBetfairToken();
       const emptyTockenBfIds = response.filter(bf => bf.token == null)
-      const message = emptyTockenBfIds ? `WARNING; Can not login  using bf_ids ${emptyTockenBfIds.join(", ")}`
+      const message = emptyTockenBfIds.length>0 ? `WARNING; Can not login  using bf_ids ${emptyTockenBfIds.join(", ")}`
         : ApiMessage.SUCCESS;
       return new ApiResponseDto(message, response);
     } catch (err) {
