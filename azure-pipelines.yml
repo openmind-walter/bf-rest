@@ -38,5 +38,6 @@ stages:
       inputs:
         awsCredentials: 'scratch-aws'
         regionName: 'eu-west-1'
+        imageSource: 'image'
         sourceImageName: '$(REPOSITORY_NAME)'
         repositoryName: '$(REPOSITORY_NAME)'
