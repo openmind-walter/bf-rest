@@ -69,6 +69,19 @@ export class BetfairController {
     }
   }
 
+  @Get('get_market_ids')
+  async  getMarketIds(@Query('maxResults')  maxResults: string) {
+    try {
+      const nums=maxResults? parseInt(maxResults):null
+      const response = await this.marketCatalogService.getMarketIds(nums);
+        return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+    }
+
+
+  }
+
   @Get('show_tokens')
   async showTokens() {
     try {
@@ -107,4 +120,7 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
     }
   }
+
+
+
 }

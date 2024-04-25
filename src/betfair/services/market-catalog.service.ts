@@ -35,7 +35,7 @@ export class MarketCatalogService {
    * @param dto The DTO containing the parameters for listing market catalog.
    * @returns The result of listing market catalog.
    */
-  async listMarketCatalog(dto: GetMarketCatalogDto) {
+  async listMarketCatalog(dto: GetMarketCatalogDto, getFromCache=true) {
     try {
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
@@ -52,7 +52,7 @@ export class MarketCatalogService {
       };
 
       // Check if operation is cacheable and retrieve from cache if available
-      if (isCacheable(Operation.LIST_MARKET_CATALOGUE)) {
+      if (isCacheable(Operation.LIST_MARKET_CATALOGUE) &&  getFromCache) {
         const cached = await this.redisService.getBfMarket(key);
         if (cached) return cached;
       }
@@ -129,4 +129,25 @@ export class MarketCatalogService {
       this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
     }
   }
+
+  async getMarketIds(maxResults?:number) {
+    try {
+      const startTime =  subMinutes(addHours(new Date(), 4), 5);
+    const getMarketCatalogDto =
+      GetMarketCatalogDto.getMarketCatalogDtoInstance(
+        { marketStartTime: { from: startTime } },
+        null,
+        MarketSort.FIRST_TO_START,
+        maxResults|| 1000,
+      );
+     const response =await this.listMarketCatalog(getMarketCatalogDto,false);
+         return response.map(p => p.marketId as string);
+    } catch (error) {
+      this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
+    }
+  }
+
+
+
+
 }
