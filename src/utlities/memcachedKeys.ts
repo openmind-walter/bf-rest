@@ -8,8 +8,8 @@ export class MemcachedKeys {
     return MARKET_CATALOGUE_PREFIX_KEY + marketId + "_" + locale;
   }
 
-  static getBetfairSessionTokenCacheKey(id) {
-    return BETFAIR_SESSION_PREFIX_KEY + id;
+  static getBetfairSessionTokenCacheKey(bf_username) {
+    return BETFAIR_SESSION_PREFIX_KEY + bf_username;
   }
 
 }

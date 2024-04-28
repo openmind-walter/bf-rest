@@ -141,9 +141,9 @@ export class MarketCatalogService {
         maxResults|| 1000,
       );
      const response =await this.listMarketCatalog(getMarketCatalogDto,false);
-         return response.map(p => p.marketId as string);
+         return response?.map(p => p.marketId as string);
     } catch (error) {
-      this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
+      this.logger.error(`Error get  Marketsids : ${error}`, BetfairService.name);
     }
   }
 

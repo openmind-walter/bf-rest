@@ -41,11 +41,11 @@ export class BetfairController {
   }
 
   @Get('token')
-  async getSessionToken(@Query('bf_id') bf_id: string) {
+  async getSessionToken(@Query('bf_username') bf_username: string) {
     try {
-      const response = await this.authBetfairService.getSessionKey(bf_id);
+      const response = await this.authBetfairService.getSessionKey(bf_username);
       if (!response)
-        return new ApiResponseDto(bf_id ? `WARNING; Can not login using bf_id ${bf_id}` : 'WARNING; Can not login  using bf_ids', null);
+        return new ApiResponseDto(bf_username ? `WARNING; Can not login using bf_username ${bf_username}` : 'WARNING; Can not login  using bf_usernames', null);
       else
         return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
@@ -54,16 +54,16 @@ export class BetfairController {
   }
 
   @Get('clear_token')
-  async clearSessionToken(@Query('bf_id') bf_id: string) {
+  async clearSessionToken(@Query('bf_username') bf_username: string) {
     try {
-      if (!bf_id) {
-        throw new NotFoundException('No valid bf_id provided');
+      if (!bf_username) {
+        throw new NotFoundException('No valid bf_username provided');
       }
-      const response = await this.authBetfairService.clearSessionToken(bf_id);
+      const response = await this.authBetfairService.clearSessionToken(bf_username);
       if (!response)
-        return new ApiResponseDto(`WARNING; bf_id ${bf_id} have not active token`, null);
+        return new ApiResponseDto(`WARNING; bf_username ${bf_username} have not active token`, null);
       else
-        return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_id ${bf_id}`);
+        return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_username ${bf_username}`);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
     }
@@ -87,7 +87,7 @@ export class BetfairController {
     try {
       const response = await this.authBetfairService.getAllBetfairToken();
       const emptyTockenBfIds = response.filter(bf => bf.token == null)
-      const message = emptyTockenBfIds.length>0 ? `WARNING; Can not login  using bf_ids ${emptyTockenBfIds.join(", ")}`
+      const message = emptyTockenBfIds.length>0 ? `WARNING; Can not login  using bf_usernames ${emptyTockenBfIds.join(", ")}`
         : ApiMessage.SUCCESS;
       return new ApiResponseDto(message, response);
     } catch (err) {

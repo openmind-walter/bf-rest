@@ -22,16 +22,16 @@ export class AuthBetfairService {
    * Logs in to Betfair and sets the session token in Redis.
    *
    * @param callback Optional callback function to be called after successful login.
-   * @param bf_id Optional Betfair ID to specify which Betfair account to log in. If not provided, it will use default credentials.
+
    */
   private async login(callback: (getBetfairTokenDto: GetBetfairAuthDto) => void, betfairCred: BetfairCredDto) {
     try {
-      const session = new Betfair.BetfairSession(betfairCred.BETFAIR_APPKEY);
+      const session = new Betfair.BetfairSession(betfairCred.APP_KEY);
       session.keepAlive();
-      session.login(betfairCred.BETFAIR_USERNAME, betfairCred.BETFAIR_PASSWORD, async (err, response: BetfairAuth) => {
+      session.login(betfairCred.USERNAME, betfairCred.PASSWORD, async (err, response: BetfairAuth) => {
         if (response) {
-          await this.setBetfairAuthRedis(response, betfairCred.id, betfairCred.BETFAIR_APPKEY);
-          if (callback) callback({ bf_id: betfairCred.id, token: response.sessionKey, appKey: betfairCred.BETFAIR_APPKEY });
+          await this.setBetfairAuthRedis(response, betfairCred.USERNAME, betfairCred.APP_KEY);
+          if (callback) callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY });
         } else if (err) {
           this.logger.error(`Error BETFAIR login: ${err}`, AuthBetfairService.name);
           callback(null);
@@ -53,7 +53,7 @@ export class AuthBetfairService {
       let auth = null;
       const betfairCreds = await this.getBetfairCreds();
       for (const betfairCred of betfairCreds) {
-        auth = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(betfairCred.id));
+        auth = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
         if (auth) break;
       }
       if (!auth)
@@ -78,11 +78,11 @@ export class AuthBetfairService {
    * @param appKey Betfair application key.
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
-  async setBetfairAuthRedis(response: BetfairAuth, id: string, appKey): Promise<string> {
+  async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key): Promise<string> {
     return await this.redisService.setBfAuth(
-      MemcachedKeys.getBetfairSessionTokenCacheKey(id),
+      MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username),
       response.duration,
-      { bf_id: id, token: response.responseBody.token, appKey }
+      { bf_username: bf_username, token: response.responseBody.token, app_key }
     );
   }
 
@@ -93,8 +93,8 @@ export class AuthBetfairService {
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
-      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_creds`);
-      return response?.data ? response?.data : null;
+      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_account`);
+      return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
       return [];
@@ -104,13 +104,13 @@ export class AuthBetfairService {
   /**
    * Retrieves specific Betfair credential from the server.
    *
-   * @param id Betfair credential ID.
+   * @param bf_username  Betfair credential ID.
    * @returns Promise that resolves to a Betfair credential or null if not found.
    */
-  private async getBetfairCred(id): Promise<BetfairCredDto | null> {
+  private async getBetfairCred(bf_username): Promise<BetfairCredDto | null> {
     try {
-      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_creds/${id}`);
-      return response?.data ? response?.data : null;
+      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_account/${bf_username}`);
+      return response?.data?.result ? response?.data.result[0] : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
       return null;
@@ -120,12 +120,12 @@ export class AuthBetfairService {
 
   /**
 * Clears the session token for a given Betfair ID from the cache.
-* @param {string} bf_id - The Betfair ID for which the session token needs to be cleared.
+* @param {string} bf_username - The Betfair ID for which the session token needs to be cleared.
 * @returns {boolean} - Returns true if the session token is successfully cleared, otherwise false.
 */
-  async clearSessionToken(bf_id) {
+  async clearSessionToken(bf_username) {
     try {
-      return (await this.redisService.del(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_id))) == 1 ? true : false;
+      return (await this.redisService.del(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username))) == 1 ? true : false;
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedisKey: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -136,16 +136,16 @@ export class AuthBetfairService {
    * Retrieves the session token from Redis.
    * If the token is not found, performs login and retries.
    *
-   * @param bf_id Optional Betfair ID to specify which Betfair account to retrieve session token for.
+   * @param  bf_username  Optional Betfair ID to specify which Betfair account to retrieve session token for.
    * @returns Promise that resolves to the session token or null if not found.
    */
-  async getSessionKey(bf_id?: string): Promise<GetBetfairAuthDto | null> {
+  async getSessionKey(bf_username?: string): Promise<GetBetfairAuthDto | null> {
     try {
-      if (!bf_id) return await this.getBetfairAuthRedisToken();
-      const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_id));
+      if (!bf_username) return await this.getBetfairAuthRedisToken();
+      const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username));
       if (sessionToken) return sessionToken;
-      const bf_cred = await this.getBetfairCred(bf_id)
-      if (!bf_cred) return null;
+      const bf_cred = await this.getBetfairCred(bf_username)
+      if (!bf_cred || !bf_cred?.IS_ACTIVE) return null;
       return new Promise<GetBetfairAuthDto | null>((resolve) => {
         this.login((sessionKey) => resolve(sessionKey), bf_cred);
       });
@@ -164,17 +164,17 @@ export class AuthBetfairService {
     try {
       const betfairCreds = await this.getBetfairCreds();
       return await Promise.all(betfairCreds.map(async (bf_cred) => {
-        const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_cred.id));
+        const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_cred.USERNAME));
         if (sessionToken) return sessionToken as GetBetfairAuthDto;
         const sessionLoginToken = new Promise<GetBetfairAuthDto | null>((resolve) => {
           this.login((sessionKey) => resolve(sessionKey), bf_cred);
         });
-        if (!sessionLoginToken) return { bf_id: bf_cred.id, appKey: bf_cred.BETFAIR_APPKEY, token: null }
+        if (!sessionLoginToken) return { bf_username: bf_cred.USERNAME, appKey: bf_cred.APP_KEY, token: null }
         else return sessionLoginToken;
       }))
 
     } catch (err) {
-      this.logger.error(`Error get all betfair token with bf_ids: ${err}`, AuthBetfairService.name);
+      this.logger.error(`Error get all betfair token with bf_usernames: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
     }
   }
