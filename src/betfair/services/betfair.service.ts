@@ -1,5 +1,4 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
@@ -11,13 +10,11 @@ const { exchangeUrl } = configuration.betfair;
 
 @Injectable()
 export class BetfairService {
-  appKey = '';
+
   constructor(
     private authBetfairService: AuthBetfairService,
-    private conifgService: ConfigService,
     private logger: LoggerService,
   ) {
-    this.appKey = this.conifgService.get('BETFAIR_APPKEY');
   }
 
   /**
@@ -33,19 +30,20 @@ export class BetfairService {
 
       const response= await this.authBetfairService.getBetfairAuthRedisToken();
         if(!response) return
-      const  {token,appKey} =response
+      const  {token,app_key} =response
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + method,
         params: params,
         id: generatePacketID(),
       };
-      return this.makeRequest(
+      return await this.makeRequest(
         exchangeUrl,
         JSON.stringify(def),
         token,
-        appKey,
+        app_key,
       );
+
     } catch (err) {
       this.logger.error(
         `Error get  SportsAPING   bettingApi : ${err}`,
