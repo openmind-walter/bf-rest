@@ -1,5 +1,5 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { addHours, subMinutes } from 'date-fns';
+import { subMinutes } from 'date-fns';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import {
@@ -89,7 +89,7 @@ export class MarketCatalogService {
     try {
       const startTime = marketStartTime
         ? marketStartTime
-        : subMinutes(addHours(new Date(), 3), 5);
+        : subMinutes(new Date(), 2);
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
           { marketStartTime: { from: startTime } },
@@ -132,7 +132,7 @@ export class MarketCatalogService {
 
   async getMarketIds(maxResults?:number) {
     try {
-      const startTime =  subMinutes(addHours(new Date(), 4), 5);
+      const startTime =  subMinutes(new Date(), 2);
     const getMarketCatalogDto =
       GetMarketCatalogDto.getMarketCatalogDtoInstance(
         { marketStartTime: { from: startTime } },
