@@ -1,16 +1,12 @@
 import {
-  Body,
   Controller,
   Get,
   NotFoundException,
-  Post,
-  Query,
-  ValidationPipe,
+  Query
 } from '@nestjs/common';
 
 import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
-import { GetMarketCatalogDto } from './dto/getMarketCatalog';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market-catalog.service';
@@ -69,7 +65,7 @@ export class BetfairController {
     }
   }
 
-  @Get('get_market_ids')
+  @Get('market_ids')
   async  getMarketIds(@Query('maxResults')  maxResults: string) {
     try {
       const nums=maxResults? parseInt(maxResults):null
@@ -94,26 +90,19 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
     }
   }
-  @Post('marketCatalog')
-  async getMarketCatalogList(@Body(ValidationPipe) dto: GetMarketCatalogDto) {
-    try {
-      const response = await this.marketCatalogService.listMarketCatalog(dto);
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
-    }
-  }
 
-  @Get('getSportsMatchOddsAndWinHighlights')
+
+  @Get('sportsMatchOddsAndWinHighlights')
   async getSportsMatchOddsAndWinHighlights(
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      const { maxResults, marketStartTime } = dto;
+      const { maxResults, marketStartTime ,eventTypeId } = dto;
       const response =
         await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(
           maxResults ? maxResults : undefined,
           marketStartTime ? marketStartTime : undefined,
+          eventTypeId
         );
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {

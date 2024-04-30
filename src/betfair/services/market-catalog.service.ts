@@ -35,13 +35,13 @@ export class MarketCatalogService {
    * @param dto The DTO containing the parameters for listing market catalog.
    * @returns The result of listing market catalog.
    */
-  async listMarketCatalog(dto: GetMarketCatalogDto, getFromCache=true) {
+  async listMarketCatalog(dto: GetMarketCatalogDto, getFromCache=true,eventTypeId?:string) {
     try {
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
         ...filter,
         marketBettingTypes: ['ODDS'],
-        eventTypeIds: configuration.betfair.filterEventTypeIds,
+        eventTypeIds: eventTypeId?[eventTypeId]:configuration.betfair.filterEventTypeIds,
       } as MarketFilter;
 
       // Generate cache key
@@ -85,6 +85,7 @@ export class MarketCatalogService {
   async getSportsMatchOddsAndWinHighlights(
     maxResults = 100,
     marketStartTime?: Date,
+    eventTypeId?:string
   ) {
     try {
       const startTime = marketStartTime
@@ -97,7 +98,7 @@ export class MarketCatalogService {
           MarketSort.FIRST_TO_START,
           maxResults,
         );
-      return await this.listMarketCatalog(getMarketCatalogDto);
+      return await this.listMarketCatalog(getMarketCatalogDto,true,eventTypeId);
     } catch (error) {
       this.logger.error(
         `Error get Sports Match Odds And Win Highlights : ${error}`,
@@ -124,7 +125,7 @@ export class MarketCatalogService {
           MarketSort.FIRST_TO_START,
           marketIds.length,
         );
-      return await this.listMarketCatalog(getMarketCatalogDto);
+      return await this.listMarketCatalog(getMarketCatalogDto,true);
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
     }
