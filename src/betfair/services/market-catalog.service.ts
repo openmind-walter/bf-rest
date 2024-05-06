@@ -133,13 +133,13 @@ export class MarketCatalogService {
 
   async getMarketIds(maxResults?:number) {
     try {
-      const startTime =  subMinutes(new Date(), 2);
+      const startTime = new Date();
     const getMarketCatalogDto =
       GetMarketCatalogDto.getMarketCatalogDtoInstance(
         { marketStartTime: { from: startTime } },
         null,
         MarketSort.FIRST_TO_START,
-        maxResults|| 1000,
+        maxResults|| 100,
       );
      const response =await this.listMarketCatalog(getMarketCatalogDto,false);
          return response?.map(p => p.marketId as string);
