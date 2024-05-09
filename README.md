@@ -33,10 +33,10 @@ To configure the application, follow these steps:
 
 ### Server Configuration
 
-- `PORT`: The port number on which the server will run.
+- `SERVER_PORT`: The port number on which the server will run.
 
-- ### DB Server Configuration
-- DB_SERVER: URL
+- ### API Serrver URL Configuration
+-API_SERVER_URL: URL
 
 
 
