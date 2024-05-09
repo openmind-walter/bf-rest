@@ -93,7 +93,7 @@ export class AuthBetfairService {
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
-      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_account`);
+      const response = await axios.get(`${process.env.DB_SERVER}/bf_account`);
       return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
@@ -109,7 +109,7 @@ export class AuthBetfairService {
    */
   private async getBetfairCred(bf_username): Promise<BetfairCredDto | null> {
     try {
-      const response = await axios.get(`${process.env.BETFAIR_CREDS_SERVER}/bf_account/${bf_username}`);
+      const response = await axios.get(`${process.env.DB_SERVER}/bf_account/${bf_username}`);
       return response?.data?.result ? response?.data.result[0] : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
