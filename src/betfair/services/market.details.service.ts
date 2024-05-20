@@ -114,7 +114,7 @@ export class MarketDetailsService {
   {
     const  staleMarketDetails={...marketDetails,marketStartTime: marketCatalogue.marketStartTime}
     try{
-    return( await axios.put(`${process.env.API_SERVER_URL}/v1/api/market_details/${marketDetails.marketId}`,
+    return( await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details/${marketDetails.marketId}`,
         staleMarketDetails
       ))?.data;
     }catch (error) {
