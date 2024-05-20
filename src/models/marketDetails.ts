@@ -16,6 +16,10 @@ export class MarketDetails {
   venue: string;
   market_betting_type: MarketBettingType;
   market_type: MarketType;
+  sportId?: number;
+  groupId?: number;
+  eventId?: number;
+  marketId?: number;
 
 }
 

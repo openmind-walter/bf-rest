@@ -5,6 +5,7 @@ import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketSelection, SelectionDetails } from 'src/models';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 
+import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { SportType } from '../../models/sportType';
 
 @Injectable()
@@ -140,6 +141,21 @@ return marketDetails;
   }
 
 
+
+ async activeMarketDetails()
+  {
+    try{
+     const market_details= await axios.get(`${process.env.API_SERVER_URL}/v1/api/statuses/${READY_FOR_SETTLEMENT_STATES}`)
+    return market_details?.data ?? [] as MarketDetails[]
+    }catch (error) {
+      this.logger.error(
+        `Error  find all: ${error}`,
+        MarketDetailsService.name,
+      );
+    }
+
+  }
+
   private async createOrGetMarketType( marketTypeName:string )
   {
     try{
@@ -152,7 +168,6 @@ return marketDetails;
       `Error  createOrGetMarketType: ${error}`,
       MarketDetailsService.name,
     );
-    throw new InternalServerErrorException(error.message);
   }
 
   }

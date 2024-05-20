@@ -6,8 +6,11 @@ import { RedisModule } from 'src/redis/redis.module';
 import { BetfairController } from './betfair.controller';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { BetfairService } from './services/betfair.service';
+import { GroupService } from './services/group.service';
 import { MarketCatalogService } from './services/market-catalog.service';
+import { MarketDetailsService } from './services/market.details.service';
 import { MarketUpdateService } from './services/marketupdate.service';
+import { SportService } from './services/sport.service';
 
 @Module({
   providers: [
@@ -15,7 +18,10 @@ import { MarketUpdateService } from './services/marketupdate.service';
     AuthBetfairService,
     MarketCatalogService,
     LoggerService,
-    MarketUpdateService
+    MarketUpdateService,
+    MarketDetailsService,
+    SportService,
+    GroupService
   ],
   imports: [
     HttpModule, RedisModule,
