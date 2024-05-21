@@ -11,11 +11,18 @@ import { MarketDetails, MarketType } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { NavigationService } from './navigation.service';
 
+
 @Injectable()
 export class MarketDetailsService {
 
   constructor(private logger: LoggerService, private navigationService: NavigationService) { }
 
+  /**
+   * Creates market details for a given market catalogue.
+   * @param marketCatalogue The market catalogue for which to create market details.
+   * @returns A promise that resolves to the created market details.
+   * @throws {InternalServerErrorException} If an error occurs while creating the market details.
+   */
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/${marketCatalogue.marketId}`))?.data;
@@ -34,6 +41,13 @@ export class MarketDetailsService {
 
 
 
+  /**
+   * Adds market details for a given market catalogue.
+   *
+   * @param marketCatalogue - The market catalogue containing the details of the market.
+   * @returns A promise that resolves to the saved market details.
+   * @throws {InternalServerErrorException} If an error occurs while adding the market details.
+   */
   private async addMarketDetails(marketCatalogue: MarketCatalogue): Promise<MarketDetails> {
     try {
       const externalMarketId = marketCatalogue.marketId;
@@ -141,6 +155,13 @@ export class MarketDetailsService {
 
   }
 
+  /**
+   * Updates the market details with the provided marketCatalogue.
+   * @param marketDetails - The current market details.
+   * @param marketCatalogue - The market catalogue containing the updated details.
+   * @returns The updated market details.
+   * @throws InternalServerErrorException if there is an error while updating the market details.
+   */
   private async updateMarketDetails(marketDetails, marketCatalogue: MarketCatalogue) {
     const staleMarketDetails = { ...marketDetails, marketStartTime: marketCatalogue.marketStartTime }
     try {
@@ -158,6 +179,16 @@ export class MarketDetailsService {
   }
 
 
+  /**
+   * Checks if the market is dirty by comparing the market start time in the `marketDetails`
+   * object with the market start time in the `marketCatalogue` object. If the market is dirty,
+   * it updates the `marketDetails` object and returns it. Otherwise, it returns the `marketDetails`
+   * object as is.
+   *
+   * @param marketCatalogue - The market catalogue object.
+   * @param marketDetails - The market details object.
+   * @returns The updated `marketDetails` object if the market is dirty, otherwise the original `marketDetails` object.
+   */
   private async getWithDirtyCheckingInspection(marketCatalogue: MarketCatalogue, marketDetails: MarketDetails) {
     const isMarketDirty =
       marketDetails.market_start_time.getTime()
@@ -170,6 +201,10 @@ export class MarketDetailsService {
 
 
 
+  /**
+   * Retrieves the details of active markets.
+   * @returns {Promise<MarketDetails[]>} A promise that resolves to an array of MarketDetails objects.
+   */
   async activeMarketDetails() {
     try {
       const market_details = await axios.get(`${process.env.API_SERVER_URL}/v1/api/statuses/${READY_FOR_SETTLEMENT_STATES}`)
@@ -183,6 +218,11 @@ export class MarketDetailsService {
 
   }
 
+  /**
+   * Creates or gets a market type based on the provided market type name.
+   * @param marketTypeName - The name of the market type.
+   * @returns A promise that resolves to the MarketType object.
+   */
   private async createOrGetMarketType(marketTypeName: string) {
     try {
       const marketType = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_type/${marketTypeName}`))?.data as MarketType;
@@ -198,6 +238,12 @@ export class MarketDetailsService {
 
   }
 
+  /**
+   * Converts a MarketDetails object to a MarketplaceNavEntry object.
+   * @param market - The MarketDetails object to convert.
+   * @param raceName - The name of the race.
+   * @returns The converted MarketplaceNavEntry object.
+   */
   toNavEntry(market: MarketDetails, raceName: string) {
     const entry = new MarketplaceNavEntry();
     entry.id = market.id;

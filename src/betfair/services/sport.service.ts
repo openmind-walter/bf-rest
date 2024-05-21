@@ -8,28 +8,33 @@ import { Sport } from 'src/models/sport';
 
 @Injectable()
 export class SportService {
-  constructor(private logger: LoggerService  )
-  { }
+  constructor(private logger: LoggerService) { }
 
 
- async getSports()
-  {
-    try{
-       return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data as Sport[];
-    }catch (error) {
-        this.logger.error(
-          `Error   getSports(): ${error}`,
-          SportService.name,
-        );
-      }
+  async getSports() {
+    try {
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data as Sport[];
+    } catch (error) {
+      this.logger.error(
+        `Error   getSports(): ${error}`,
+        SportService.name,
+      );
+    }
+  }
+
+  async getSportDto(id) {
+
+
+
+
   }
 
   toNavEntry(sportDao: Sport): MarketplaceNavEntry {
     const marketplaceNavEntry = new MarketplaceNavEntry();
-    marketplaceNavEntry.id=sportDao.id;
-    marketplaceNavEntry.type=EntryType.EVENT_TYPE;
-    marketplaceNavEntry.name=sportDao.name;
+    marketplaceNavEntry.id = sportDao.id;
+    marketplaceNavEntry.type = EntryType.EVENT_TYPE;
+    marketplaceNavEntry.name = sportDao.name;
     return marketplaceNavEntry;
-}
+  }
 
 }
