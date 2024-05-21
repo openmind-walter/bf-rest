@@ -10,6 +10,7 @@ import { GroupService } from './services/group.service';
 import { MarketCatalogService } from './services/market-catalog.service';
 import { MarketDetailsService } from './services/market.details.service';
 import { MarketUpdateService } from './services/marketupdate.service';
+import { NavigationService } from './services/navigation.service';
 import { SportService } from './services/sport.service';
 
 @Module({
@@ -21,7 +22,8 @@ import { SportService } from './services/sport.service';
     MarketUpdateService,
     MarketDetailsService,
     SportService,
-    GroupService
+    GroupService,
+    NavigationService
   ],
   imports: [
     HttpModule, RedisModule,
@@ -29,4 +31,4 @@ import { SportService } from './services/sport.service';
   ],
   controllers: [BetfairController],
 })
-export class BetfairModule {}
+export class BetfairModule { }
