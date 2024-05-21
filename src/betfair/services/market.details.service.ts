@@ -2,9 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, } from 'src/models';
-import { EntryType } from 'src/models/entryTypeLevel';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
-import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
 import { NavEntry, NavEntryType, extractParentEventName, getNavEntryOfType, getNavEntryProperty } from 'src/models/navEntry';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
@@ -53,8 +51,8 @@ export class MarketDetailsService {
       const externalMarketId = marketCatalogue.marketId;
       const sportId = marketCatalogue.eventType.id;
       const marketStartTime = marketCatalogue.marketStartTime;
-
-      const marketEntery = await this.navigationService.getNavigation()
+     const detils= await this.activeMarketDetails()
+      const marketEntery = await this.navigationService.getNavigation(detils)
 
       const navEntry = new NavEntry(marketEntery);
 
@@ -237,27 +235,6 @@ export class MarketDetailsService {
     }
 
   }
-
-  /**
-   * Converts a MarketDetails object to a MarketplaceNavEntry object.
-   * @param market - The MarketDetails object to convert.
-   * @param raceName - The name of the race.
-   * @returns The converted MarketplaceNavEntry object.
-   */
-  toNavEntry(market: MarketDetails, raceName: string) {
-    const entry = new MarketplaceNavEntry();
-    entry.id = market.id;
-    entry.name = market.marketName;
-    entry.type = EntryType.MARKET;
-    entry.marketStartTime = market.market_start_time?.toString();
-    entry.numberOfWinners = market?.number_of_winners;
-    entry.marketType = market?.market_type.marke_type;
-    entry.marketBettingType = market.market_betting_type;  // to check
-    entry.raceName = raceName;
-    entry.status = market?.market_status?.toString();
-    return entry;
-  }
-
 
 
 

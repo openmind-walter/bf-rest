@@ -1,22 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
-
 import { EntryType } from 'src/models/entryTypeLevel';
 import { MarketDetails } from 'src/models/marketDetails';
 import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
 import { GroupService } from './group.service';
-import { MarketDetailsService } from './market.details.service';
 import { SportService } from './sport.service';
 
 @Injectable()
 export class NavigationService {
 
-  constructor(private logger: LoggerService, private marketDetailsService: MarketDetailsService,
-    private sportService: SportService, private groupService: GroupService) { }
-  async getNavigation() {
+  constructor(private logger: LoggerService,
+    private sportService: SportService, private groupService: GroupService
+  ) { }
+  async getNavigation(details ) {
     try {
-      const details = await this.marketDetailsService.activeMarketDetails();
-
       if (details?.length > 0) {
         const filterInactive = await this.filterInactiveEntries(details)
         const rootNavigation = new MarketplaceNavEntry();
@@ -61,11 +58,6 @@ export class NavigationService {
   }
 
 
-
-
-
-
-
   private async filterEntries(
     details: MarketDetails[],
     groupIds: number[],
@@ -94,13 +86,31 @@ export class NavigationService {
     let entryMarket =
       entryEvent.getChildren(EntryType.MARKET, detailsInfo.id);
     if (entryMarket) {
-      entryMarket = this.marketDetailsService.toNavEntry(detailsInfo, entryEvent?.raceName)
+      entryMarket = this.toNavEntry(detailsInfo, entryEvent?.raceName)
       entery.addChild(entryEvent);
     }
     return entery;
 
   }
 
-
+   /**
+   * Converts a MarketDetails object to a MarketplaceNavEntry object.
+   * @param market - The MarketDetails object to convert.
+   * @param raceName - The name of the race.
+   * @returns The converted MarketplaceNavEntry object.
+   */
+   private toNavEntry(market: MarketDetails, raceName: string) {
+    const entry = new MarketplaceNavEntry();
+    entry.id = market.id;
+    entry.name = market.marketName;
+    entry.type = EntryType.MARKET;
+    entry.marketStartTime = market.market_start_time?.toString();
+    entry.numberOfWinners = market?.number_of_winners;
+    entry.marketType = market?.market_type.marke_type;
+    entry.marketBettingType = market.market_betting_type;  // to check
+    entry.raceName = raceName;
+    entry.status = market?.market_status?.toString();
+    return entry;
+  }
 
 }
