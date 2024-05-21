@@ -1,6 +1,6 @@
 
+import { MarketBettingType } from "src/models";
 import { EntryType, EntryTypeLevel } from "./entryTypeLevel";
-import { MarketBettingType } from "./marketBettingType";
 
 export class MarketplaceNavEntry {
     id?: number;

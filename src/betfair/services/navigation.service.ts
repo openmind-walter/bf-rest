@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import { MarketDetails } from 'src/models';
+import { EntryType } from 'src/models/entryTypeLevel';
 import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
 import { GroupService } from './group.service';
 import { MarketDetailsService } from './market.details.service';
@@ -18,10 +19,13 @@ export class NavigationService {
 
      if( details?.length >0)
       {
-      const  filterInactive = this.filterInactiveEntries(details)
-
+      const  filterInactive = await this.filterInactiveEntries(details)
      const  rootNavigation = new MarketplaceNavEntry();
+     for (let i = 0; i < filterInactive ?.length; i++) {
+      this.addMarketNavigation(details[i],rootNavigation)
+    }
      rootNavigation.name="ROOT";
+     return  rootNavigation;
       }
      return  []
     } catch (error) {
@@ -86,6 +90,20 @@ export class NavigationService {
 
   }
 
+
+  addMarketNavigation(detailsInfo: MarketDetails,entryEvent:MarketplaceNavEntry )
+{
+  let entery=entryEvent;
+   let  entryMarket =
+  entryEvent.getChildren(EntryType.MARKET, detailsInfo.id);
+  if(entryMarket)
+    {
+      entryMarket = this.marketDetailsService.toNavEntry(detailsInfo,entryEvent?.raceName)
+      entery.addChild(entryEvent);
+    }
+   return entery;
+
+}
 
 
 

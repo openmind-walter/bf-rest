@@ -5,6 +5,8 @@ import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketSelection, SelectionDetails } from 'src/models';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 
+import { EntryType } from 'src/models/entryTypeLevel';
+import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { SportType } from '../../models/sportType';
 
@@ -170,6 +172,20 @@ return marketDetails;
     );
   }
 
+  }
+
+  toNavEntry( market: MarketDetails,raceName:string ) {
+    const entry = new MarketplaceNavEntry();
+    entry.id=market.id;
+    entry.name=market.marketName;
+    entry.type=EntryType.MARKET;
+    entry.marketStartTime=market.market_start_time?.toString();
+    entry.numberOfWinners=market?.number_of_winners;
+    entry.marketType= market?.market_type.marke_type;
+    entry.marketBettingType=market.market_betting_type;  // to check
+    entry.raceName=raceName;
+    entry.status=market?.market_status?.toString();
+    return entry;
   }
 
 

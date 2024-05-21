@@ -1,4 +1,4 @@
-import { MarketBettingType } from "src/models";
+import { MarketBettingType, MarketStatus } from "src/models";
 
 
 export class MarketDetails {
@@ -20,7 +20,8 @@ export class MarketDetails {
   groupId?: number;
   eventId?: number;
   marketId?: number;
-
+  market_status? :MarketStatus
+  number_of_winners?:number
 }
 
 export class MarketType {
