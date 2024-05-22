@@ -50,6 +50,7 @@ export class AuthBetfairService {
    */
   async getBetfairAuthRedisToken(): Promise<GetBetfairAuthDto | null> {
     try {
+
       let auth = null;
       const betfairCreds = await this.getBetfairCreds();
       for (const betfairCred of betfairCreds) {
@@ -93,7 +94,7 @@ export class AuthBetfairService {
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
-      const response = await axios.get(`${process.env.API_SERVER_URL}/bf_account`);
+      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account`);
       return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
