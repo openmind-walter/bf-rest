@@ -100,8 +100,7 @@ export class MarketCatalogService {
   }
 
 
-  private async  getCacheMarketcatalogs(local=configuration.betfair.defualtLocal,
-          count=configuration.betfair.marketCatalogNumberMarketsPerRequest)
+  private async  getCacheMarketcatalogs(local=configuration.betfair.defualtLocal)
   {
     try{
     const data= await this.redisService.get(MemcachedKeys.getMarketCatalogueCacheKey(local))
