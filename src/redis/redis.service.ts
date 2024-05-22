@@ -60,4 +60,22 @@ export class RedisService {
   async del(key: string): Promise<number> {
     return await this.redisClient.del(key);
   }
+
+  async getByPattern(pattern): Promise<Record<string, any>> {
+    const keys = await this.redisClient.keys(pattern);
+    if (keys.length === 0) {
+      return {};
+    }
+    const values = await this.redisClient.mget(keys);
+    const result: Record<string, any> = {};
+    keys.forEach((key, index) => {
+      result[key] = values[index] ? JSON.parse(values[index]) : null;
+    });
+    return result;
+  }
+
+
+
+
+
 }

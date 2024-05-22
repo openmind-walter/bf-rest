@@ -46,7 +46,7 @@ export class BetfairService {
 
     } catch (err) {
       this.logger.error(
-        `Error get  SportsAPING   bettingApi : ${err}`,
+        `Error get   bettingApi : ${err}`,
         BetfairService.name,
       );
       throw new InternalServerErrorException(err.message);

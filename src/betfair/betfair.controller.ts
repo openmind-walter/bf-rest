@@ -97,11 +97,10 @@ export class BetfairController {
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      const { maxResults, marketStartTime ,eventTypeId } = dto;
+      const { maxResults, local ,eventTypeId } = dto;
       const response =
         await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(
-          maxResults ? maxResults : undefined,
-          marketStartTime ? marketStartTime : undefined,
+          maxResults ? maxResults : undefined,local,
           eventTypeId
         );
       return new ApiResponseDto(ApiMessage.SUCCESS, response);

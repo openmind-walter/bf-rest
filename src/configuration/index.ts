@@ -2,10 +2,11 @@ export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
     localeSupported: ['en', 'da', 'de', 'it', 'pt', 'ru', 'es', 'sv'],
+    defualtLocal:'en',
     bfResponseCachTime: 180,
     marketCatalogueTtl: 1800,
     updateMarketCatalogueSeconds: 60,
-    marketCatalogNumberMarketsPerRequest: 1,
+    marketCatalogNumberMarketsPerRequest: 100,
     filterEventTypeIds: [
       '6423',
       '3988',
@@ -32,7 +33,7 @@ export default {
       '8',
       '606611',
       '315220',
-      // '2378961',   // poltics
+      '2378961',   // poltics
       '1477',
       '5',
       '6422',

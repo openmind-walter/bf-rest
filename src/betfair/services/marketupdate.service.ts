@@ -25,13 +25,23 @@ try{
     await Promise.all(configuration.betfair.localeSupported.map(async(local,index)=>{
    const  marketCatalogs= await this.marketCatalogService.getMarketUpdate(configuration.betfair.marketCatalogNumberMarketsPerRequest,local);
         if(marketCatalogs)
+   {
        await Promise.all(marketCatalogs.map(async(marketCatalog)=>{
-      await  this.redisService.setex(
-        MemcachedKeys.getMarketCatalogueCacheKey(marketCatalog.marketId,local)
-      ,configuration.betfair.marketCatalogueTtl , JSON.stringify(marketCatalog))
         if(index==0)
        await this.marketDetailsService.createMarketDetails(marketCatalog);
     }))
+    const  marketCacheCatalogs=marketCatalogs.map(marketCatalog=>{
+      delete marketCatalog.description
+     return marketCatalog
+    })
+     await  this.redisService.setex(
+       MemcachedKeys.getMarketCatalogueCacheKey(local)
+     ,configuration.betfair.marketCatalogueTtl , JSON.stringify(marketCacheCatalogs))
+
+
+
+
+  }
     else return;
     }));
 
