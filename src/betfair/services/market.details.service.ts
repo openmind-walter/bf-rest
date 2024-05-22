@@ -1,7 +1,7 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common';
-import { MarketBettingType, MarketCatalogue, MarketSelection, SelectionDetails } from 'src/models';
+import { MarketBettingType, MarketCatalogue, MarketSelection, MarketStatus, SelectionDetails } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { NavEntry, NavEntryType, extractParentEventName, getNavEntryOfType, getNavEntryProperty } from 'src/models/navEntry';
 import { arrayToObjectString, getIndex } from 'src/utlities';
@@ -115,6 +115,7 @@ export class MarketDetailsService {
       marketDetails.venue = venue || '';
       marketDetails.market_betting_type = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ??0;
       marketDetails.market_type_id= market_type_id;
+      marketDetails.market_status=MarketStatus.OPEN
        const  marketId=  (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails))?.data?. result[0]?.INSERT_MARKET_DETAILS;
       if (marketId) {
         marketDetails.id=marketId

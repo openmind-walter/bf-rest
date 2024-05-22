@@ -197,7 +197,7 @@ export declare enum OrderProjection {
   EXECUTION_COMPLETE,
 }
 
-export declare enum MarketStatus {
+export enum MarketStatus {
   INACTIVE,
   OPEN,
   SUSPENDED,
