@@ -193,7 +193,7 @@ export class NavEntry {
     const groupIds: string[] = [];
     let entry: NavEntry | null = this;
     while (entry != null) {
-      if (entry.type.includes('GROUP')) {
+      if (entry.type?.includes('GROUP')) {
         groupIds.push(entry.getId());
       }
       entry = entry.getParent();
@@ -205,7 +205,7 @@ export class NavEntry {
     const eventIds: string[] = [];
     let entry: NavEntry | null = this;
     while (entry != null) {
-      if (entry.type.includes('EVENT')) {
+      if (entry.type?.includes('EVENT')) {
         eventIds.push(entry.getId());
       }
       entry = entry.getParent();
@@ -215,7 +215,7 @@ export class NavEntry {
 
   getEventId(): string | null {
     let entry: NavEntry | null = this;
-    while (entry != null && !entry.type.includes('EVENT')) {
+    while (entry != null && !entry.type?.includes('EVENT')) {
       entry = entry.getParent();
     }
     return entry != null ? entry.getId() : null;
@@ -223,7 +223,7 @@ export class NavEntry {
 
   getRaceId(): string | null {
     let entry: NavEntry | null = this;
-    while (entry != null && !entry.type.includes('RACE')) {
+    while (entry != null && !entry.type?.includes('RACE')) {
       entry = entry.getParent();
     }
     return entry != null ? entry.getId() : null;

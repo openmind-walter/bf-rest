@@ -5,7 +5,7 @@ export default {
     bfResponseCachTime: 180,
     marketCatalogueTtl: 1800,
     updateMarketCatalogueSeconds: 60,
-    marketCatalogNumberMarketsPerRequest: 100,
+    marketCatalogNumberMarketsPerRequest: 1,
     filterEventTypeIds: [
       '6423',
       '3988',

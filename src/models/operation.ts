@@ -15,5 +15,5 @@ export const isCacheable = (operation: Operation) => {
     Operation.LIST_MARKET_TYPES,
     Operation.LIST_MARKET_CATALOGUE,
     Operation.LIST_MARKET_BOOK,
-  ].includes(operation);
+  ]?.includes(operation);
 };

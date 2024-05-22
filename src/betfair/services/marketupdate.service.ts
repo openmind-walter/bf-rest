@@ -22,14 +22,15 @@ export class MarketUpdateService {
   async marketCataloguesUpdate() {
 
 try{
-    await Promise.all(configuration.betfair.localeSupported.map(async(local)=>{
-   const markets= await this.marketCatalogService.getMarketUpdate(configuration.betfair.marketCatalogNumberMarketsPerRequest,local);
-        if(markets)
-       return   await Promise.all(     markets.map(async(marketCatalog)=>{
-      const re=  await  this.redisService.setex(
+    await Promise.all(configuration.betfair.localeSupported.map(async(local,index)=>{
+   const  marketCatalogs= await this.marketCatalogService.getMarketUpdate(configuration.betfair.marketCatalogNumberMarketsPerRequest,local);
+        if(marketCatalogs)
+       await Promise.all(marketCatalogs.map(async(marketCatalog)=>{
+      await  this.redisService.setex(
         MemcachedKeys.getMarketCatalogueCacheKey(marketCatalog.marketId,local)
       ,configuration.betfair.marketCatalogueTtl , JSON.stringify(marketCatalog))
-      return  await this.marketDetailsService.createMarketDetails(marketCatalog)
+        if(index==0)
+       await this.marketDetailsService.createMarketDetails(marketCatalog);
     }))
     else return;
     }));

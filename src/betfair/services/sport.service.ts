@@ -22,7 +22,38 @@ export class SportService {
     }
   }
 
+
+  async getSportBySportId(sport_id) {
+    try {
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports/bySportId/${sport_id}`))?.data.result[0] ;
+    } catch (error) {
+      this.logger.error(
+        `Error   getSports(): ${error}`,
+        SportService.name,
+      );
+    }
+  }
+
   async getSportDto(id) {
+    try {
+      const sports= await this.getSports()
+
+      if( sports?.length >0)
+        {
+       const sportsIds=sports.map(sport=>sport.id);
+
+
+
+
+        }
+
+       return  [];
+    } catch (error) {
+      this.logger.error(
+        `Error    getSportDto ${error}`,
+        SportService.name,
+      );
+    }
 
 
 
@@ -36,5 +67,9 @@ export class SportService {
     marketplaceNavEntry.name = sportDao.name;
     return marketplaceNavEntry;
   }
+
+
+
+
 
 }

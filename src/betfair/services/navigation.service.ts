@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import { EntryType } from 'src/models/entryTypeLevel';
+import { MarketBettingType } from 'src/models/marketBettingType';
 import { MarketDetails } from 'src/models/marketDetails';
 import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
+import { getValueFromIndex } from 'src/utlities';
 import { GroupService } from './group.service';
 import { SportService } from './sport.service';
 
@@ -68,12 +70,12 @@ export class NavigationService {
     const activeGroups = (await this.groupService.getEnabledGroups(groupIds, true))?.map(group => group.id);
     return details.filter(marketDetails => {
       const isRequiredEntriesActive =
-        activeSports.includes(marketDetails.sportId) &&
-        marketIds.includes(marketDetails.marketId);
+        activeSports?.includes(marketDetails.sportId) &&
+        marketIds?.includes(marketDetails.marketId);
       // eventIds.includes(marketDetails.eventId) &&
 
       if (marketDetails.groupId !== undefined) {
-        return isRequiredEntriesActive && activeGroups.includes(marketDetails.groupId);
+        return isRequiredEntriesActive && activeGroups?.includes(marketDetails.groupId);
       }
       return isRequiredEntriesActive;
     });
@@ -102,12 +104,12 @@ export class NavigationService {
    private toNavEntry(market: MarketDetails, raceName: string) {
     const entry = new MarketplaceNavEntry();
     entry.id = market.id;
-    entry.name = market.marketName;
+    entry.name = market.market_name;
     entry.type = EntryType.MARKET;
     entry.marketStartTime = market.market_start_time?.toString();
     entry.numberOfWinners = market?.number_of_winners;
     entry.marketType = market?.market_type.marke_type;
-    entry.marketBettingType = market.market_betting_type;  // to check
+    entry.marketBettingType = getValueFromIndex( MarketBettingType,market.market_betting_type);  // to check
     entry.raceName = raceName;
     entry.status = market?.market_status?.toString();
     return entry;
