@@ -1,4 +1,3 @@
-import { MarketplaceNavEntry } from "./marketplaceNavEntry";
 
 
 export class NavEntry {
@@ -19,47 +18,7 @@ export class NavEntry {
   multiWinner: boolean;
   metaGroup: NavMetaGroup;
 
-  constructor();
-  constructor(id?: string, type?: NavEntryType);
-  constructor(id?: string, name?: string, type?: NavEntryType);
-  constructor(clone?: MarketplaceNavEntry)
-  constructor(idOrClone?: string | MarketplaceNavEntry, name?: string, type?: NavEntryType) {
-    if (idOrClone instanceof NavEntry) {
-      const clone = idOrClone;
-      this.id = clone.id;
-      this.name = clone.name;
-      this.type = clone.type;
-      this.marketType = clone.marketType;
-      this.marketStartTime = clone.marketStartTime;
-      this.numberOfWinners = clone.numberOfWinners;
-      this.countryCode = clone.countryCode;
-      this.venue = clone.venue;
-      this.startTime = clone.startTime;
-      this.parent = clone.parent;
-      this.children = clone.children;
-      this.aliases = clone.aliases;
-      this.showStartTime = clone.showStartTime;
-      this.multiWinner = clone.multiWinner;
-      this.metaGroup = clone.metaGroup;
-    } else {
-      this.id = idOrClone?.toString() || '';
-      this.name = name || '';
-      this.type = type || null;
-      this.marketType = '';
-      this.marketStartTime = new Date();
-      this.numberOfWinners = 0;
-      this.countryCode = '';
-      this.venue = '';
-      this.startTime = new Date();
 
-      this.parent = null;
-      this.children = [];
-      this.aliases = new Map<NavMetaGroup, NavEntry>();
-      this.showStartTime = false;
-      this.multiWinner = false;
-      this.metaGroup = null;
-    }
-  }
 
   getId(): string {
     return this.id;

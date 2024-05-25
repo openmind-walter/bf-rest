@@ -9,7 +9,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
-import { MarketCatalogService } from './services/market-catalog.service';
+import { MarketCatalogService } from './services/market.catalog.service';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -17,6 +17,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
+
   ) { }
 
   @Get('market_status')

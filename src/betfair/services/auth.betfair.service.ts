@@ -2,7 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
-import { MemcachedKeys } from 'src/utlities/memcachedKeys';
+import { CachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { RedisService } from '../../redis/redis.service';
 import { BetfairCredDto } from '../dto/betfairCred';
@@ -54,7 +54,7 @@ export class AuthBetfairService {
       let auth = null;
       const betfairCreds = await this.getBetfairCreds();
       for (const betfairCred of betfairCreds) {
-        auth = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
+        auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
         if (auth) break;
       }
       if (!auth)
@@ -81,7 +81,7 @@ export class AuthBetfairService {
    */
   async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key): Promise<string> {
     return await this.redisService.setBfAuth(
-      MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username),
+      CachedKeys.getBetfairSessionTokenCacheKey(bf_username),
       response.duration,
       { bf_username: bf_username, token: response.responseBody.token, app_key }
     );
@@ -126,7 +126,7 @@ export class AuthBetfairService {
 */
   async clearSessionToken(bf_username) {
     try {
-      return (await this.redisService.del(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username))) == 1 ? true : false;
+      return (await this.redisService.del(CachedKeys.getBetfairSessionTokenCacheKey(bf_username))) == 1 ? true : false;
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedisKey: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -143,7 +143,7 @@ export class AuthBetfairService {
   async getSessionKey(bf_username?: string): Promise<GetBetfairAuthDto | null> {
     try {
       if (!bf_username) return await this.getBetfairAuthRedisToken();
-      const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_username));
+      const sessionToken = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(bf_username));
       if (sessionToken) return sessionToken;
       const bf_cred = await this.getBetfairCred(bf_username)
       if (!bf_cred || !bf_cred?.IS_ACTIVE) return null;
@@ -165,7 +165,7 @@ export class AuthBetfairService {
     try {
       const betfairCreds = await this.getBetfairCreds();
       return await Promise.all(betfairCreds.map(async (bf_cred) => {
-        const sessionToken = await this.redisService.getBfAuth(MemcachedKeys.getBetfairSessionTokenCacheKey(bf_cred.USERNAME));
+        const sessionToken = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(bf_cred.USERNAME));
         if (sessionToken) return sessionToken as GetBetfairAuthDto;
         const sessionLoginToken = new Promise<GetBetfairAuthDto | null>((resolve) => {
           this.login((sessionKey) => resolve(sessionKey), bf_cred);
@@ -176,6 +176,38 @@ export class AuthBetfairService {
 
     } catch (err) {
       this.logger.error(`Error get all betfair token with bf_usernames: ${err}`, AuthBetfairService.name);
+      throw new InternalServerErrorException(err.message);
+    }
+  }
+
+
+
+
+ makeRequest(
+    url: string,
+    def: string,
+    sessionKey: string,
+    appKey: string,
+  ) {
+    try {
+      const formData = def;
+      return axios({
+        method: 'post',
+        url: url,
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'content-length': formData.length,
+          'x-authentication': sessionKey,
+          'x-application': appKey,
+        },
+        data: formData,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Errormake request  to betfair api : ${err}`,
+        AuthBetfairService.name,
+      );
       throw new InternalServerErrorException(err.message);
     }
   }

@@ -8,6 +8,6 @@ import { BetfairModule } from './betfair/betfair.module';
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), BetfairModule],
   controllers: [
-   AppController]
+    AppController]
 })
 export class AppModule { }

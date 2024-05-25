@@ -51,9 +51,9 @@ export class MarketDetailsService {
       const eventTypeId = marketCatalogue.eventType.id;
       const marketStartTime = marketCatalogue.marketStartTime;
      const detils= await this.activeMarketDetails()
-      const marketEntery = await this.navigationService.getNavigation(detils)
+      const marketEntery =null
 
-      const navEntry = new NavEntry(marketEntery);
+      const navEntry =null
       let marketTypeName;
       let marketType;
       let competitionName
@@ -101,7 +101,7 @@ export class MarketDetailsService {
       }
       const parentEventName = extractParentEventName(navEntry) ?? '';
       let marketDetails: MarketDetails=new MarketDetails();
-      const  sportId= (await this.sportService.getSportBySportId(eventTypeId))?.ID
+      const  sportId= (await this.sportService.getSportBySportId(eventTypeId))?.SPORT_ID
       marketDetails.sport_id = Number(sportId);
       marketDetails.event_id = eventId || '';
       marketDetails.parent_events_ids =  eventIds?.length>0? arrayToObjectString( eventIds):null;
@@ -226,6 +226,24 @@ export class MarketDetailsService {
     } catch (error) {
       this.logger.error(
         `Error  createOrGetMarketType: ${error}`,
+        MarketDetailsService.name,
+      );
+    }
+
+  }
+
+
+  async getMarketDetails()
+  {
+    try{
+
+     return  (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details`))?.data?.result as MarketDetails[] ;
+
+
+
+    } catch (error) {
+      this.logger.error(
+        `Error  getMarketDetails: ${error}`,
         MarketDetailsService.name,
       );
     }

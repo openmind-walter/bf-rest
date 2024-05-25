@@ -10,16 +10,18 @@ import {
   Operation
 } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
-import { MemcachedKeys } from 'src/utlities';
+import { CachedKeys, generatePacketID } from 'src/utlities';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
-import { BetfairService } from './betfair.service';
-
+import { AuthBetfairService } from './auth.betfair.service';
+import { SportService } from './sport.service';
+const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class MarketCatalogService {
   constructor(
-    private betfairService: BetfairService,
     private redisService: RedisService,
     private logger: LoggerService,
+    private sportService:SportService,
+    private authBetfairService:AuthBetfairService
   ) {}
 
   COMMON_PROJECTION = [
@@ -32,6 +34,44 @@ export class MarketCatalogService {
     MarketProjection.MARKET_DESCRIPTION
   ];
 
+
+  /**
+   * Sends a request to the Betfair Betting API.
+   * @param method The method to call in the API (e.g., 'listEventTypes', 'listMarketCatalogue').
+   * @param params The parameters to include in the request body.
+   * @param sessionKey The session key obtained from authentication.
+   * @param appKey The application key obtained from configuration.
+   * @returns A Promise that resolves with the response from the API.
+   */
+  async bettingApi(method: string, params: any) {
+    try {
+
+      const response= await this.authBetfairService.getBetfairAuthRedisToken();
+        if(!response) return
+      const  {token,app_key} =response
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + method,
+        params: params,
+        id: generatePacketID(),
+      };
+      return await this.authBetfairService.makeRequest(
+        exchangeUrl,
+        JSON.stringify(def),
+        token,
+        app_key,
+      );
+
+    } catch (err) {
+      this.logger.error(
+        `Error get   bettingApi : ${err}`,
+        MarketCatalogService.name,
+      );
+      throw new InternalServerErrorException(err.message);
+    }
+  }
+
+
   /**
    * Retrieves the market catalog using the provided DTO parameters.
    *
@@ -40,17 +80,16 @@ export class MarketCatalogService {
    */
    private async  listMarketCatalog(dto: GetMarketCatalogDto ,locale='en') {
     try {
+      const   eventTypeIds= (await  this.sportService.getSports())?.map(sport=>sport.SPORT_ID?.toString())
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
         ...filter,
         marketBettingTypes: ['ODDS'],
-        eventTypeIds:configuration.betfair.filterEventTypeIds,
+        eventTypeIds
       } as MarketFilter;
 
-
-
       // Retrieve market catalog from Betfair service
-      const res = await this.betfairService.bettingApi(
+      const res = await this.bettingApi(
         Operation.LIST_MARKET_CATALOGUE,
         {
           filter: filterValue,
@@ -64,7 +103,7 @@ export class MarketCatalogService {
     } catch (error) {
       this.logger.error(
         `Error get   list Market Catalog : ${error}`,
-        BetfairService.name,
+        MarketCatalogService.name,
       );
       throw new InternalServerErrorException(error.message);
     }
@@ -93,7 +132,7 @@ export class MarketCatalogService {
     } catch (error) {
       this.logger.error(
         `Error get Sports Match Odds And Win Highlights : ${error}`,
-        BetfairService.name,
+         MarketCatalogService.name,
       );
       throw new InternalServerErrorException(error.message);
     }
@@ -103,13 +142,13 @@ export class MarketCatalogService {
   private async  getCacheMarketcatalogs(local=configuration.betfair.defualtLocal)
   {
     try{
-    const data= await this.redisService.get(MemcachedKeys.getMarketCatalogueCacheKey(local))
+    const data= await this.redisService.get(CachedKeys.getMarketCatalogueCacheKey(local))
 
              return (data? JSON.parse(data):[] ) as MarketCatalogue[] ;
     } catch (error) {
       this.logger.error(
         `Error getCacheMarketcatalogs : ${error}`,
-        BetfairService.name,
+        MarketCatalogService.name,
       );
       throw new InternalServerErrorException(error.message);
     }
@@ -141,7 +180,7 @@ export class MarketCatalogService {
       return await this.listMarketCatalog(getMarketCatalogDto);
     }
     } catch (error) {
-      this.logger.error(`Error get  Markets : ${error}`, BetfairService.name);
+      this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
     }
   }
 
@@ -164,7 +203,7 @@ export class MarketCatalogService {
            return response?.map(p => p.marketId as string);
     }
     } catch (error) {
-      this.logger.error(`Error get  Marketsids : ${error}`, BetfairService.name);
+      this.logger.error(`Error get  Marketsids : ${error}`, MarketCatalogService.name);
     }
   }
 
@@ -185,7 +224,7 @@ export class MarketCatalogService {
     } catch (error) {
       this.logger.error(
         `Error get Sports Match Odds And Win Highlights : ${error}`,
-        BetfairService.name,
+        MarketCatalogService.name,
       );
       throw new InternalServerErrorException(error.message);
     }

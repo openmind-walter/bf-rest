@@ -1,75 +1,40 @@
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
-import { EntryType } from 'src/models/entryTypeLevel';
-import { MarketplaceNavEntry } from 'src/models/marketplaceNavEntry';
 import { Sport } from 'src/models/sport';
-
 
 @Injectable()
 export class SportService {
-  constructor(private logger: LoggerService) { }
+  constructor(private logger: LoggerService) {}
 
-
-  async getSports() {
+  /**
+   * Fetches the list of all sports from the API server.
+   * @returns {Promise<Sport[]>} A promise that resolves to an array of Sport objects.
+   */
+  async getSports(): Promise<Sport[]> {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data as Sport[];
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data?.result as Sport[];
     } catch (error) {
       this.logger.error(
-        `Error   getSports(): ${error}`,
+        `Error in getSports(): ${error}`,
         SportService.name,
       );
     }
   }
 
-
-  async getSportBySportId(sport_id) {
+  /**
+   * Fetches the sport details by sport ID from the API server.
+   * @param {number | string} sport_id - The ID of the sport to fetch details for.
+   * @returns {Promise<Sport>} A promise that resolves to a Sport object containing the details of the specified sport.
+   */
+  async getSportBySportId(sport_id: number | string): Promise<Sport> {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports/bySportId/${sport_id}`))?.data.result[0] ;
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports/bySportId/${sport_id}`))?.data?.result[0];
     } catch (error) {
       this.logger.error(
-        `Error   getSports(): ${error}`,
+        `Error in getSportBySportId(): ${error}`,
         SportService.name,
       );
     }
   }
-
-  async getSportDto(id) {
-    try {
-      const sports= await this.getSports()
-
-      if( sports?.length >0)
-        {
-       const sportsIds=sports.map(sport=>sport.id);
-
-
-
-
-        }
-
-       return  [];
-    } catch (error) {
-      this.logger.error(
-        `Error    getSportDto ${error}`,
-        SportService.name,
-      );
-    }
-
-
-
-
-  }
-
-  toNavEntry(sportDao: Sport): MarketplaceNavEntry {
-    const marketplaceNavEntry = new MarketplaceNavEntry();
-    marketplaceNavEntry.id = sportDao.id;
-    marketplaceNavEntry.type = EntryType.EVENT_TYPE;
-    marketplaceNavEntry.name = sportDao.name;
-    return marketplaceNavEntry;
-  }
-
-
-
-
-
 }
