@@ -147,7 +147,7 @@ export type Event = {
   openDate: string;
 };
 
-export declare enum MarketBettingType {
+export enum MarketBettingType {
   ODDS = 'ODDS',
   LINE = 'LINE',
   RANGE = 'RANGE',
@@ -197,7 +197,7 @@ export declare enum OrderProjection {
   EXECUTION_COMPLETE,
 }
 
-export declare enum MarketStatus {
+export enum MarketStatus {
   INACTIVE,
   OPEN,
   SUSPENDED,

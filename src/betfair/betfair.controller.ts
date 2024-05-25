@@ -9,7 +9,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
-import { MarketCatalogService } from './services/market-catalog.service';
+import { MarketCatalogService } from './services/market.catalog.service';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -17,6 +17,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
+
   ) { }
 
   @Get('market_status')
@@ -97,11 +98,10 @@ export class BetfairController {
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      const { maxResults, marketStartTime ,eventTypeId } = dto;
+      const { maxResults, local ,eventTypeId } = dto;
       const response =
         await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(
-          maxResults ? maxResults : undefined,
-          marketStartTime ? marketStartTime : undefined,
+          maxResults ? maxResults : undefined,local,
           eventTypeId
         );
       return new ApiResponseDto(ApiMessage.SUCCESS, response);

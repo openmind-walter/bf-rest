@@ -4,8 +4,10 @@ import { AppController } from './app.controller';
 import { BetfairModule } from './betfair/betfair.module';
 
 
+
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), BetfairModule],
-  controllers: [AppController]
+  controllers: [
+    AppController]
 })
 export class AppModule { }

@@ -11,6 +11,9 @@ export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   })
   maxResults?: number;
 
+  @ApiPropertyOptional({ type: String, description: 'Local' })
+  local?:string;
+
   @ApiPropertyOptional({ type: String, description: 'Event Type ID' })
   eventTypeId?: string;
 }
