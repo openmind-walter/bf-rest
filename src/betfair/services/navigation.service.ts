@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { NavMenu } from 'src/models/NavMenu';
+import { NavMenu } from 'src/models/navMenu';
 import { Root } from 'src/models/navigation';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventTypesById, findEventTypesGroupById } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventTypesById, findEventTypesEventById, findEventTypesGroupById, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 
@@ -17,10 +17,36 @@ export class NavigationService {
     private redisService: RedisService
   ) { }
 
-    /**
-   * Fetches the navigation menu from Betfair API using authentication token.
-   * @returns {Promise<Root>} A promise that resolves to a Root object containing the navigation menu.
-   */
+
+  /**
+ * Retrieves the navigation menu from the Betfair API.
+ * @returns A Promise that resolves with the navigation menu data.
+ */
+ private  async  getFilterdRootMenu()
+ {
+   try{
+     const sports= await this.sportService.getSports()
+     if( sports?.length >0)
+       {
+      const sportsIds=sports.map(sport=>sport.SPORT_ID);
+      const rootMenuString= await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
+
+      if(rootMenuString)
+       {
+      const rootMenu=JSON.parse(rootMenuString);
+       return findEventTypesById( rootMenu,sportsIds)
+       }
+      }
+      return  [];
+   } catch (error) {
+     this.logger.error(
+       `Error   navigation getGroup ${error}`,
+       NavigationService.name,
+     );
+   }
+ }
+
+
   async getNavigationMenu() {
     try {
 
@@ -51,20 +77,12 @@ export class NavigationService {
    */
 async getSport(id){
   try{
-    const sports= await this.sportService.getSports()
-    if( sports?.length >0)
+    const  eventTypes= await this.getFilterdRootMenu()
+     if(eventTypes)
       {
-     const sportsIds=sports.map(sport=>sport.SPORT_ID);
-     const rootMenuString= await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
-
-     if(rootMenuString)
-      {
-     const rootMenu=JSON.parse(rootMenuString);
-       const  eventType= findEventTypesById( rootMenu,sportsIds)?.find(eventType=>eventType.id?.toString()==id?.toString())
-
+       const  eventType= eventTypes ?.find(eventType=>eventType.id?.toString()==id?.toString())
        return convertEventTypeToNavMenu(eventType)
       }
-     }
      return  null;
   } catch (error) {
     this.logger.error(
@@ -73,6 +91,9 @@ async getSport(id){
     );
   }
 }
+
+
+
   /**
    * Fetches group details by group ID and finds the event types grouped by the specified ID.
    * @param {number | string} id - The ID of the group to fetch details for.
@@ -81,19 +102,10 @@ async getSport(id){
 async  getGroup(id)
 {
   try{
-    const sports= await this.sportService.getSports()
-    if( sports?.length >0)
-      {
-     const sportsIds=sports.map(sport=>sport.SPORT_ID);
-     const rootMenuString= await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
-
-     if(rootMenuString)
-      {
-     const rootMenu=JSON.parse(rootMenuString);
-       const  eventTypes= findEventTypesById( rootMenu,sportsIds)
+    const  eventTypes= await this.getFilterdRootMenu()
+     if(eventTypes)
        return findEventTypesGroupById( eventTypes,id)
-      }
-     }
+      else
      return  [];
   } catch (error) {
     this.logger.error(
@@ -110,22 +122,27 @@ async  getGroup(id)
    */
 async getSports() {
   try {
-    const sports= await this.sportService.getSports()
-
-    if( sports?.length >0)
-      {
-     const sportsIds=sports.map(sport=>sport.SPORT_ID);
-
-     const rootMenuString= await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
-     if(rootMenuString)
-      {
-
-        const rootMenu=JSON.parse(rootMenuString);
-       const  eventTypes= findEventTypesById( rootMenu,sportsIds)
-             return  eventTypes?.map(eventType=>new NavMenu(eventType.id,eventType.name,'EVENT_TYPE',[]));
-      }
-     }
+    const  eventTypes= await this.getFilterdRootMenu();
+     return eventTypes;
+    if(eventTypes)
+    return  getEventTypeType(eventTypes)
+      else
      return  [];
+  } catch (error) {
+    this.logger.error(
+      `Error   navigation getSports ${error}`,
+      NavigationService.name,
+    );
+  }
+}
+
+
+async getEvent(id)
+{
+  try{
+    const  eventTypes= await this.getFilterdRootMenu()
+    if(eventTypes)
+     return   findEventTypesEventById(eventTypes,id)
   } catch (error) {
     this.logger.error(
       `Error   navigation getSports ${error}`,
