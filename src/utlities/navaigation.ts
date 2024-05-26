@@ -1,59 +1,60 @@
 
-import { BaseNode, NavEventType, Root } from "src/models/navigation";
-import { NavMenu } from "src/models/NavMenu";
+import { EventType } from "src/models";
+import { NavEventType, NavMetaGroupType, Root } from "src/models/navigation";
+import { NavMenu, NavMenuType } from "src/models/navMenu";
 
-export function findEventTypeById(root: Root, ids: number[]): NavEventType | null {
-  const searchNode = (node: any, id: number): BaseNode | null => {
-    if (node.id === id) {
-      return node;
-    }
-    if ('children' in node) {
-      for (const child of node.children) {
-        const found = searchNode(child, id);
-        if (found) {
-          return found;
-        }
+
+
+
+function isNavMetaGroupType(str: string): NavMetaGroupType | null {
+  const normalizedStr = str.toLowerCase();
+  for (const key in NavMetaGroupType) {
+    if (NavMetaGroupType.hasOwnProperty(key)) {
+      const value = NavMetaGroupType[key as keyof typeof NavMetaGroupType].toLowerCase();
+      if (normalizedStr.includes(value)) {
+        return NavMetaGroupType[key as keyof typeof NavMetaGroupType];
       }
     }
-    return null;
-  };
-
-  let currentNode: BaseNode | null = root;
-  for (const id of ids) {
-    if (!currentNode || currentNode.type !== 'GROUP') {
-      return null; // If the current node is not a group or is null, we can't proceed
-    }
-    currentNode = searchNode(currentNode, id);
-    if (!currentNode) {
-      return null; // If the node is not found, return null
-    }
   }
-
-  return currentNode && currentNode.type === 'EVENT_TYPE' ? (currentNode as NavEventType) : null;
+  return null;
 }
 
 
-export function convertEventTypeToNavMenu(eventType:NavEventType): NavMenu[] {
 
-  const groupTypes:NavMenu[] = [];
-  if(eventType?.children)
-    {
-      eventType?.children?.forEach(child=>{
-        if (child.type == "GROUP")
-        groupTypes.push( new NavMenu(child.id,child.name,child.type, [ new  NavMenu(eventType.id,eventType.name,eventType.type,[]) ]))
-      })
 
-    }
-  return  groupTypes  ;
+
+
+
+export function convertEventTypeToNavMenu(eventType: NavEventType): NavMenu[] {
+
+  const groupTypes: NavMenu[] = [];
+  if (eventType?.children) {
+    eventType?.children?.forEach(child => {
+      if (child.type == NavMenuType.GROUP)
+        {
+        //  const metaGroup= isNavMetaGroupType(child.name)
+          groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
+            [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])],{},null,null))
+        }
+    })
+
+  }
+  return groupTypes;
 }
-
+export  function getEventTypeType(events: EventType[])
+{
+  return events?.map(eventType=>{
+    // const metaGroup= isNavMetaGroupType(eventType.name)
+    return new NavMenu(eventType.id,eventType.name,NavMenuType.EVENT_TYPE,[],{},null,null)
+  });
+}
 
 export function findEventTypesById(root: Root, ids: (string | number)[]): NavEventType[] {
-  const eventTypes:NavEventType[] = [];
+  const eventTypes: NavEventType[] = [];
   function traverse(node: any) {
-    if(node?.children)
+    if (node?.children)
       node.children.forEach(child => {
-        if (child.type == 'EVENT_TYPE' && ids.map(id=>id.toString()).includes(child?.id?.toString())) {
+        if (child.type == NavMenuType.EVENT_TYPE && ids.map(id => id.toString()).includes(child?.id?.toString())) {
           eventTypes.push(child as NavEventType);
         }
       });
@@ -64,26 +65,77 @@ export function findEventTypesById(root: Root, ids: (string | number)[]): NavEve
 
 
 
-export function findEventTypesGroupById( eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
-  const navMenus:NavMenu[] = [];
-  for ( let eventType  of eventTypes)
-    {
-      if(eventType?.children &&  navMenus.length ==0)
-        eventType.children.forEach(child => {
-          if (child.type == "GROUP" && id==child?.id?.toString()) {
-            if(child?.children)
-              {
-                  child .children.forEach((son:any)=> {
-                      navMenus.push( new NavMenu(son.id,son.name,son.type, [ new  NavMenu(eventType.id,eventType.name,eventType.type,[]),
-                      new  NavMenu(child.id,child .name,child.type,[])])
-                                          )
-                })
-              }
+export function findEventTypesGroupById(eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
+  const navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && navMenus.length == 0)
+      eventType.children.forEach(child => {
+    const parent=[new NavMenu(eventType.id, eventType.name,
+      eventType.type as NavMenuType,[],{},null,null),
+new NavMenu(child.id, child.name, child.type as NavMenuType)]
+
+        if (child.type == NavMenuType.GROUP && id == child?.id?.toString()) {
+          if (child?.children) {
+            child.children.forEach((son: any) => {
+              let  countryCode=null
+              // let m
+               if(son?.type==NavMenuType.EVENT || son?.type==NavMenuType.RACE )  countryCode=son?. countryCode
+              //  if(son)
+              navMenus.push(new NavMenu(son.id, son.name, son.type, parent
+              ,{},null,countryCode
+          )
+              )
+            })
           }
-        });
-    }
-  return  navMenus;
+        }
+      });
+  }
+  return navMenus;
 }
+
+
+
+export function findEventTypesEventById(eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
+  const navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && navMenus.length == 0)
+      eventType.children.forEach(child => {
+        if (child.type == NavMenuType.GROUP) {
+          if (child?.children) {
+            child.children.forEach((son: any) => {
+             if(son.id==id) {
+              const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
+                             new NavMenu(child.id, child.name, child.type as NavMenuType, [])]
+              const findMarket=(son, parent=[])=>{
+                if (son?.children) {
+                  son.children.forEach((baby: any) => {
+                    if (baby.type == NavMenuType.MARKET)
+                   {
+                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type,parent,{},baby.numberOfWinners))
+                  }
+                     else{
+                      let  countryCode=null
+                      if(son?.type==NavMenuType.EVENT || son?.type==NavMenuType.RACE )  countryCode=son?. countryCode
+                      const newParent=[...parent,new NavMenu(son.id, son.name, son.type, parent,{},null,countryCode)]
+                        findMarket(baby,newParent)
+                       }
+                  })
+                }
+              }
+              if (son.type == NavMenuType.MARKET)
+                navMenus.push(new NavMenu(son.id, son.name, son.type,parentMain,{},son.numberOfWinners))
+                else   findMarket(son,parentMain)
+            }
+            })
+          }
+        }
+      });
+  }
+  return navMenus;
+}
+
+
+
 
 
 

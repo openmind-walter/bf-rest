@@ -72,11 +72,12 @@ export class MarketCatalogService {
   }
 
 
-  /**
-   * Retrieves the market catalog using the provided DTO parameters.
-   *
-   * @param dto The DTO containing the parameters for listing market catalog.
-   * @returns The result of listing market catalog.
+   /**
+   * Retrieves the sports match odds and win highlights.
+   * @param maxResults Maximum number of results to retrieve.
+   * @param local Locale for the request.
+   * @param eventTypeId Optional. The ID of the event type to filter results.
+   * @returns A list of market catalog entries.
    */
    private async  listMarketCatalog(dto: GetMarketCatalogDto ,locale='en') {
     try {
@@ -108,7 +109,11 @@ export class MarketCatalogService {
       throw new InternalServerErrorException(error.message);
     }
   }
-
+ /**
+   * Retrieves cached market catalogs from Redis.
+   * @param local Locale for the request.
+   * @returns A list of market catalogs.
+   */
   async getSportsMatchOddsAndWinHighlights(
     maxResults =configuration.betfair.marketCatalogNumberMarketsPerRequest,
     local=configuration.betfair.defualtLocal,
@@ -137,8 +142,11 @@ export class MarketCatalogService {
       throw new InternalServerErrorException(error.message);
     }
   }
-
-
+  /**
+   * Retrieves the market catalogue for specific market IDs.
+   * @param marketIds The IDs of the market.
+   * @returns The market catalogue for the specified market IDs.
+   */
   private async  getCacheMarketcatalogs(local=configuration.betfair.defualtLocal)
   {
     try{
@@ -153,8 +161,6 @@ export class MarketCatalogService {
       throw new InternalServerErrorException(error.message);
     }
  }
-
-
 
 
   /**
@@ -183,7 +189,11 @@ export class MarketCatalogService {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
     }
   }
-
+  /**
+   * Retrieves the market IDs.
+   * @param maxResults Optional. Maximum number of results to retrieve.
+   * @returns A list of market IDs.
+   */
   async getMarketIds(maxResults?:number) {
     try {
        let  marketCatalogs = await  this.getCacheMarketcatalogs();
@@ -207,6 +217,12 @@ export class MarketCatalogService {
     }
   }
 
+    /**
+   * Retrieves updated market catalog.
+   * @param maxResults Maximum number of results to retrieve.
+   * @param local Locale for the request.
+   * @returns A list of updated market catalogs.
+   */
   async getMarketUpdate(
     maxResults = configuration.betfair.marketCatalogNumberMarketsPerRequest,
     local=configuration.betfair.defualtLocal

@@ -57,8 +57,23 @@ interface Market {
   type: 'MARKET';
 }
 
+enum MarketType {
+  FIXTURES = "Fixtures",
+  FORECAST = "Forecast",
+  REV_FORECAST = "Rev_forecast",
+  RACE_WIN_DIST = "Race_win_dist",
+  MATCH_BET = "Match_bet",
+  WITHOUT_FAV = "Without_fav"
+}
 
-
+export enum NavMetaGroupType   {
+  FIXTURES = "Fixtures",
+  FORECAST = "Forecast",
+  REV_FORECAST = "Rev forecast",
+  RACE_WIN_DIST = "Race win dist",
+  MATCH_BET = "Match bet",
+  WITHOUT_FAV = "Without fav"
+}
 
 
 export {

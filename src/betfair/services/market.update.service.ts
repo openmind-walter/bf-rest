@@ -40,8 +40,8 @@ try{
      await  this.redisService.setex(
       CachedKeys.getMarketCatalogueCacheKey(local)
      ,configuration.betfair.marketCatalogueTtl , JSON.stringify(marketCatalogs))
-
-     const marketIds= marketCatalogs.map(market=>market.marketId)
+     const marketIds= marketCatalogs.map(market=>market.marketId).join(',')
+    await  this.redisService.publish(CachedKeys.getBetfairMarketIdsCacheKey(),marketIds)
      await  this.redisService.setex(
       CachedKeys. getBetfairMarketIdsCacheKey()
      ,configuration.betfair.marketActiveIdsTtl , JSON.stringify(marketIds))

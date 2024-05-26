@@ -19,6 +19,10 @@ export class RedisService {
     return await this.redisClient.setex(key, seconds, value);
   }
 
+  async publish(channel: string, message: string): Promise<void> {
+    await this.redisClient.publish(channel, message);
+  }
+
   async setBfMarket(bfKey: BfResponseCacheKey, valueBf) {
     const { bfResponseCachTime } = configuration.betfair;
     const key = JSON.stringify(bfKey);
