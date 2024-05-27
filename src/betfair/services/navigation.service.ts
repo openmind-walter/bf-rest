@@ -125,7 +125,6 @@ export class NavigationService {
   async getSports() {
     try {
       const eventTypes = await this.getFilterdRootMenu();
-      return eventTypes;
       if (eventTypes)
         return getEventTypeType(eventTypes)
       else
