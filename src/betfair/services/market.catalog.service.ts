@@ -64,7 +64,13 @@ export class MarketCatalogService {
           app_key,
         );
       }
-      else return
+      else {
+        this.logger.error(
+          `Error get  betting Api request  token : ${token}  or   app_key :${app_key}   not provided`,
+          MarketCatalogService.name,
+        );
+        return null
+      }
     } catch (err) {
       this.logger.error(
         `Error get   bettingApi : ${err}`,
