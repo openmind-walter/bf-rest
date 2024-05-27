@@ -6,7 +6,6 @@ import configuration from 'src/configuration';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
-import { MarketDetailsService } from './market.details.service';
 import { NavigationService } from './navigation.service';
 @Injectable()
 export class MarketUpdateService {
@@ -14,7 +13,6 @@ export class MarketUpdateService {
   constructor(private marketCatalogService:MarketCatalogService,
     private redisService: RedisService,
     private logger: LoggerService,
-    private marketDetailsService:MarketDetailsService,
     private navigationService:NavigationService
   )
   {
