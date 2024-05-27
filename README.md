@@ -27,9 +27,8 @@ To configure the application, follow these steps:
 
 ### Redis Configuration
 
-- `REDIS_HOST`: The host address for the Redis server.
-- `REDIS_PORT`: The port number for the Redis server.
-- `REDIS_PASSWORD`: (Optional) Password for accessing Redis, if applicable.
+- `REDIS_BE_URL`: The host address for the Redis server.
+
 
 ### Server Configuration
 
