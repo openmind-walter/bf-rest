@@ -9,7 +9,7 @@ export class SportType {
 
   constructor(id: number, name: string) {
     this.id = id;
-    this.name = name;
+     this.name = name;
   }
 
 }
