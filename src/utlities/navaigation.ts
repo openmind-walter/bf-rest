@@ -97,12 +97,16 @@ export function findEventTypesEventById(eventTypes: NavEventType[], id: (string 
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
       eventType.children.forEach(child => {
+
         if (child.type == NavMenuType.GROUP) {
+          console.log(child)
           if (child?.children) {
             child.children.forEach((son: any) => {
               if (son.id == id) {
                 const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
-                new NavMenu(child.id, child.name, child.type as NavMenuType, [])]
+                new NavMenu(child.id, child.name, child.type as NavMenuType,
+                  [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
+                )]
                 const findMarket = (son, parent = []) => {
                   if (son?.children) {
                     son.children.forEach((baby: any) => {
