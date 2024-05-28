@@ -48,7 +48,7 @@ export class NavigationService {
     try {
 
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      if (response) {
+      if (!response) {
         {
           this.logger.error(
             `Error get  betfair  navigation Api request  token not provided`,
@@ -67,7 +67,7 @@ export class NavigationService {
 
     } catch (err) {
       this.logger.error(
-        `Error get    : ${err}`,
+        `Error get   getNavigationMenu  : ${err}`,
         NavigationService.name,
       );
 
