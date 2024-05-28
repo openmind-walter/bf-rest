@@ -27,19 +27,8 @@ export class AuthBetfairService {
   private async login(callback: (getBetfairTokenDto: GetBetfairAuthDto) => void, betfairCred: BetfairCredDto) {
     try {
       const session = new Betfair.BetfairSession(betfairCred.APP_KEY);
-
-
-
-      session.on('login', () => {
-        console.log('Login successful');
-      });
-
-      session.on('keepAlive', () => {
-        console.log('KeepAlive successful');
-      });
       session.login(betfairCred.USERNAME, betfairCred.PASSWORD, async (err, response: BetfairAuth) => {
         if (response) {
-          console.log(response)
           await this.setBetfairAuthRedis(response, betfairCred.USERNAME, betfairCred.APP_KEY);
           if (callback) callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY });
         } else if (err) {
@@ -60,20 +49,20 @@ export class AuthBetfairService {
    */
   async getBetfairAuthRedisToken(): Promise<GetBetfairAuthDto | null> {
     try {
-
       let auth = null;
       const betfairCreds = await this.getBetfairCreds();
-      // for (const betfairCred of betfairCreds) {
-      //   auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
-      //   if (auth) break;
-      // }
-      if (!auth)
+      for (const betfairCred of betfairCreds) {   
+        auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
+        if (auth) break;
+      }
+      if (!auth){
         for (const betfairCred of betfairCreds) {
           auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
             this.login((sessionKey) => resolve(sessionKey), betfairCred);
           });
           if (auth) break;
         }
+      }
       return auth; // return token if found, otherwise null
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedis token: ${err}`, AuthBetfairService.name);
@@ -90,10 +79,11 @@ export class AuthBetfairService {
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
   async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key): Promise<string> {
-    console.log('on set',response)
+
+  
     return await this.redisService.setBfAuth(
       CachedKeys.getBetfairSessionTokenCacheKey(bf_username),
-      response.duration,
+        Number(process.env.BF_TOKEN_TTL)||432000,
       { bf_username: bf_username, token: response.responseBody.token, app_key }
     );
   }
@@ -106,7 +96,6 @@ export class AuthBetfairService {
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account`);
-      console.log('===============>',response)
       return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
@@ -178,7 +167,8 @@ export class AuthBetfairService {
       const betfairCreds = await this.getBetfairCreds();
       return await Promise.all(betfairCreds.map(async (bf_cred) => {
         const sessionToken = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(bf_cred.USERNAME));
-        if (sessionToken) return sessionToken as GetBetfairAuthDto;
+        if (sessionToken){
+          return sessionToken as GetBetfairAuthDto};
         const sessionLoginToken = new Promise<GetBetfairAuthDto | null>((resolve) => {
           this.login((sessionKey) => resolve(sessionKey), bf_cred);
         });
@@ -194,7 +184,16 @@ export class AuthBetfairService {
 
 
 
-
+  /**
+ * Makes a POST request to the specified URL with the provided data and headers.
+ * 
+ * @param {string} url - The URL to which the request is made.
+ * @param {string} def - The JSON string representing the data to be sent in the request body.
+ * @param {string} sessionKey - The session key for authentication with the Betfair API.
+ * @param {string} appKey - The application key for accessing the Betfair API.
+ * @returns {Promise} - The Axios promise representing the HTTP request.
+ * @throws {InternalServerErrorException} - Throws an error if the request fails.
+ */
  makeRequest(
     url: string,
     def: string,

@@ -48,16 +48,16 @@ export class NavigationService {
     try {
 
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      const { token, app_key } = response
-      if (!token || !app_key) {
+      if (response) {
         {
           this.logger.error(
-            `Error get  betfair  navigation Api request  token : ${token}  or   app_key :${app_key}   not provided`,
+            `Error get  betfair  navigation Api request  token not provided`,
             NavigationService.name,
           );
           return null
         }
       }
+      const { token, app_key } = response
       return (await this.authBetfairService.makeRequest(
         configuration.betfair.navigationUrl,
         "",
