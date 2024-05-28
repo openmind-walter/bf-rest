@@ -109,7 +109,7 @@ export class MarketCatalogService {
           locale
         },
       );
-      return res.data?.result;
+      return res ?res.data?.result:null;
     } catch (error) {
       this.logger.error(
         `Error get   list Market Catalog : ${error}`,
@@ -234,6 +234,7 @@ export class MarketCatalogService {
     maxResults = configuration.betfair.marketCatalogNumberMarketsPerRequest,
     local = configuration.betfair.defualtLocal
   ) {
+
     try {
       const startTime = subMinutes(new Date(), 2);
       const getMarketCatalogDto =

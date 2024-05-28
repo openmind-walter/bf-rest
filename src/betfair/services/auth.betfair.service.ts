@@ -27,9 +27,19 @@ export class AuthBetfairService {
   private async login(callback: (getBetfairTokenDto: GetBetfairAuthDto) => void, betfairCred: BetfairCredDto) {
     try {
       const session = new Betfair.BetfairSession(betfairCred.APP_KEY);
-      session.keepAlive();
+
+
+
+      session.on('login', () => {
+        console.log('Login successful');
+      });
+
+      session.on('keepAlive', () => {
+        console.log('KeepAlive successful');
+      });
       session.login(betfairCred.USERNAME, betfairCred.PASSWORD, async (err, response: BetfairAuth) => {
         if (response) {
+          console.log(response)
           await this.setBetfairAuthRedis(response, betfairCred.USERNAME, betfairCred.APP_KEY);
           if (callback) callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY });
         } else if (err) {
@@ -53,10 +63,10 @@ export class AuthBetfairService {
 
       let auth = null;
       const betfairCreds = await this.getBetfairCreds();
-      for (const betfairCred of betfairCreds) {
-        auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
-        if (auth) break;
-      }
+      // for (const betfairCred of betfairCreds) {
+      //   auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
+      //   if (auth) break;
+      // }
       if (!auth)
         for (const betfairCred of betfairCreds) {
           auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
@@ -80,6 +90,7 @@ export class AuthBetfairService {
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
   async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key): Promise<string> {
+    console.log('on set',response)
     return await this.redisService.setBfAuth(
       CachedKeys.getBetfairSessionTokenCacheKey(bf_username),
       response.duration,
@@ -95,6 +106,7 @@ export class AuthBetfairService {
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account`);
+      console.log('===============>',response)
       return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);

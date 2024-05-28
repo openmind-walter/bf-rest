@@ -13,7 +13,8 @@ export class NavMenu {
     this.name = name;
     this.type = type;
     if(metaGroup)
-    if(countryCode)  this.metaGroup=metaGroup
+      this.metaGroup=metaGroup
+    if(countryCode)
       this.countryCode=countryCode
     if(numberOfWinners)
       {
