@@ -47,28 +47,27 @@ export class MarketCatalogService {
     try {
 
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      if (!response) 
-        {
-          this.logger.error(
-            `Error get  betting Api request  token  not provided`,
-            MarketCatalogService.name,
-          );
-          return null
-        }
-
-        const def = {
-          jsonrpc: '2.0',
-          method: 'SportsAPING/v1.0/' + method,
-          params: params,
-          id: generatePacketID(),
-        };
-        const { token, app_key } = response
-        return await this.authBetfairService.makeRequest(
-          exchangeUrl,
-          JSON.stringify(def),
-          token,
-          app_key,
+      if (!response) {
+        this.logger.error(
+          `Error get  betting Api request  token  not provided`,
+          MarketCatalogService.name,
         );
+        return null
+      }
+
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + method,
+        params: params,
+        id: generatePacketID(),
+      };
+      const { token, app_key } = response
+      return await this.authBetfairService.makeRequest(
+        exchangeUrl,
+        JSON.stringify(def),
+        token,
+        app_key,
+      );
     } catch (err) {
       this.logger.error(
         `Error get   bettingApi : ${err}`,
@@ -107,7 +106,7 @@ export class MarketCatalogService {
           locale
         },
       );
-      return res ?res.data?.result:null;
+      return res ? res.data?.result : null;
     } catch (error) {
       this.logger.error(
         `Error get   list Market Catalog : ${error}`,
@@ -131,7 +130,7 @@ export class MarketCatalogService {
       if (marketCatalog) {
         if (eventTypeId)
           marketCatalog = marketCatalog.filter(m => m.eventType.id === eventTypeId);
-        const marketCatalogs=marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
+        const marketCatalogs = marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
         return marketCatalogs?.map(market => {
           delete market.description
           return market
@@ -181,9 +180,15 @@ export class MarketCatalogService {
   async getMarkets(marketIds: string[]) {
     try {
       let marketCatalogs = await this.getCacheMarketcatalogs();
-      if (marketCatalogs.length > 0)
-        return marketCatalogs?.filter(p => marketIds.includes(p.marketId));
+      if (marketCatalogs.length > 0 && marketCatalogs?.filter(p => marketIds.includes(p.marketId)).length > 0)
+        {
+          console.log('   out  ====>');
+
+          return marketCatalogs?.filter(p => marketIds.includes(p.marketId));
+        }
+    
       else {
+        console.log('   in  ====>');
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
             { marketIds: marketIds },
