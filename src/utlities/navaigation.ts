@@ -1,44 +1,58 @@
 
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, NavMetaGroupType, Root } from "src/models/navigation";
+import { isValidDateWithinThreeHours } from ".";
 
 
 
-
-function isNavMetaGroupType(str: string): NavMetaGroupType | null {
-  const normalizedStr = str.toLowerCase();
-  for (const key in NavMetaGroupType) {
-    if (NavMetaGroupType.hasOwnProperty(key)) {
-      const value = NavMetaGroupType[key as keyof typeof NavMetaGroupType].toLowerCase();
-      if (normalizedStr.includes(value)) {
-        return NavMetaGroupType[key as keyof typeof NavMetaGroupType];
-      }
+function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
+  const seenIds = new Set<string>();
+  return navMenus.filter(navMenu => {
+    if (seenIds.has(navMenu.id)) {
+      return false;
+    } else {
+      seenIds.add(navMenu.id);
+      return true;
     }
-  }
-  return null;
+  });
 }
 
 
+function checkIdEventMarket(event: EventType) { 
+  const isValid = [];
+  if (event?.children) {
+    event?.children?.forEach(child => {
+      if (child.type != NavMenuType.MARKET) return true;
+      isValid.push(isValidDateWithinThreeHours(child.marketStartTime))
+    }
+
+    )
+    return isValid.find(i => i == true)
+  }
+  else return false
+}
 
 
-
-
-
-export function convertEventTypeToNavMenu(eventType: NavEventType): NavMenu[] {
+export function convertEventTypeToNavMenu(eventType): NavMenu[] {
 
   const groupTypes: NavMenu[] = [];
   if (eventType?.children) {
     eventType?.children?.forEach(child => {
-      if (child.type == NavMenuType.GROUP) {
+      if (child.type ==NavMenuType.GROUP ) {
+
+       
         //  const metaGroup= isNavMetaGroupType(child.name)
         groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
-          [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null, null))
+          [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null))
       }
     })
 
   }
   return groupTypes;
 }
+
+
+
 export function getEventTypeType(events: EventType[]) {
   return events?.map(eventType => {
     // const metaGroup= isNavMetaGroupType(eventType.name)
@@ -90,49 +104,158 @@ export function findEventTypesGroupById(eventTypes: NavEventType[], id: (string 
   return navMenus;
 }
 
+export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | number), isMarket?: boolean): NavMenu[] {
 
-
-export function findEventTypesEventById(eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
   const navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
-      eventType.children.forEach(child => {
+      eventType.children.forEach((child:any) => {
 
-        if (child.type == NavMenuType.GROUP) {
-          console.log(child)
-          if (child?.children) {
-            child.children.forEach((son: any) => {
-              if (son.id == id) {
-                const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
-                new NavMenu(child.id, child.name, child.type as NavMenuType,
-                  [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
-                )]
-                const findMarket = (son, parent = []) => {
-                  if (son?.children) {
-                    son.children.forEach((baby: any) => {
-                      if (baby.type == NavMenuType.MARKET) {
-                        navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
-                      }
-                      else {
-                        let countryCode = null
-                        if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
-                        const newParent = [...parent, new NavMenu(son.id, son.name, son.type, parent, {}, null, countryCode)]
-                        findMarket(baby, newParent)
-                      }
-                    })
-                  }
-                }
-                if (son.type == NavMenuType.MARKET)
-                  navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain, {}, son.numberOfWinners))
-                else findMarket(son, parentMain)
-              }
-            })
+        const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
+        new NavMenu(child.id, child.name, child.type as NavMenuType, [],{},null,child .countryCode 
+
+        )]
+
+        if (child?.type == NavMenuType.GROUP && child?.children && id == child?.id?.toString()) {
+
+          child.children.forEach((son: any) => {
+            let countryCode = null
+            if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) 
+              countryCode = son?.countryCode
+            if (son.type == NavMenuType.EVENT) {
+
+              if (checkIdEventMarket(son))
+            navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
+              , {}, null, countryCode
+            )
+            )
           }
+          else   if (son.type == NavMenuType.MARKET ) {  if(isValidDateWithinThreeHours(son?.marketStartTime)) 
+            navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
+              , {}, null, countryCode
+            ))
+          
+
+        }
+        else
+        navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
+          , {}, null, countryCode
+        ))
+     
+          })
+        }
+        else {
+          const findMarket = (son, parent = []) => {
+            if (son?.children && son.id == id) {
+              son.children.forEach((baby: any) => {
+
+                if (baby.type == NavMenuType.MARKET ) {
+                  if(!isMarket) return
+                  if(isValidDateWithinThreeHours(baby?.marketStartTime))
+                  navMenus.push(new NavMenu(baby.id, baby.name, baby.type,[...parent, new NavMenu(son.id, son.name, son.type, [], {},null,son?.countryCode)], {}, baby.numberOfWinners))
+                } else if (baby.type == NavMenuType.EVENT) {
+
+                  if (checkIdEventMarket(baby))
+                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById([...parent, new NavMenu(son.id, son.name, son.type, [], {})]), {}, baby.numberOfWinners))
+
+                }
+                else
+                  navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById([...parent, new NavMenu(son.id, son.name, son.type, [], {})]), {}, baby.numberOfWinners))
+
+              })
+              return navMenus;
+            } else {
+
+              if (son?.children) {
+                let countryCode = null
+                if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
+                if (!parent.find(m => m.id == son.id))
+                  parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
+
+                son.children.forEach((baby: any) => {
+
+                  findMarket(baby, parent)
+                })
+
+              }
+            }
+          }
+
+          findMarket(child, parentMain)
         }
       });
   }
   return navMenus;
 }
+
+
+
+
+
+
+export function findEventTypesEventById(eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
+
+  const navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && navMenus.length == 0     &&  Number(eventType.id) == id)
+      eventType.children?.forEach(child => {
+
+
+        if (child?.children) {
+
+          child.children?.forEach((son: any) => {
+
+            const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
+            new NavMenu(child.id, child.name, child.type as NavMenuType), new NavMenu(son.id, son.name, son.type as NavMenuType, [], {}, null,
+              son?.countryCode
+            )]
+            const findMarket = (son, parent = []) => {
+            
+                son?.children?.forEach((baby: any) => {
+                  if (baby.type == NavMenuType.MARKET) {
+                    if(isValidDateWithinThreeHours( baby.marketStartTime))
+                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
+                  }
+                  else {
+                    let countryCode = null
+                    if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
+                    const newParent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode)]
+                    findMarket(baby, findUniqueNavMenusById(newParent))
+                  }
+                })
+              
+
+            }
+            findMarket(son, parentMain)
+
+          })
+
+        }
+
+      });
+  }
+  return navMenus;
+}
+
+
+
+
+
+export function fliterSports(events:NavEventType[])
+{
+   return events.reduce((acc,eventType)=>{
+
+   const  data=findEventTypesEventById(events,eventType.id)
+
+   if(data?.length>0)
+      acc.push(eventType)
+  
+   return acc;
+  },[]as NavEventType[])
+
+}
+
+
 
 
 

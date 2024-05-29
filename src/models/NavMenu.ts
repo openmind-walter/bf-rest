@@ -22,6 +22,7 @@ export class NavMenu {
      this.multiWinner=this.numberOfWinners>1;
       }
     this.parents = parents;
+    if(type!=NavMenuType.MARKET)
     this.aliases = aliases;
   }
 }

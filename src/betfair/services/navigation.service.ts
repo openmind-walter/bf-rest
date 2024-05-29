@@ -5,7 +5,7 @@ import { NavMenu } from 'src/models';
 import { Root } from 'src/models/navigation';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventTypesById, findEventTypesEventById, findEventTypesGroupById, getEventTypeType } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 
@@ -106,7 +106,7 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return findEventTypesGroupById(eventTypes, id)
+        return findGroupEventMarket(eventTypes, id)
       else
         return [];
     } catch (error) {
@@ -126,7 +126,10 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu();
       if (eventTypes)
-        return getEventTypeType(eventTypes)
+        {
+          const activeMarketEvent=fliterSports(eventTypes)
+          return getEventTypeType(activeMarketEvent)
+        }   
       else
         return [];
     } catch (error) {
@@ -142,7 +145,7 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return findEventTypesEventById(eventTypes, id)
+        return  findGroupEventMarket(eventTypes, id,true)
     } catch (error) {
       this.logger.error(
         `Error   navigation getSports ${error}`,

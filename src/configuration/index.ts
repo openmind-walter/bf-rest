@@ -8,7 +8,7 @@ export default {
     marketCatalogueTtl: 1800,
     marketActiveIdsTtl:432000,
     updateMarketCatalogueSeconds: 60,
-    marketCatalogNumberMarketsPerRequest: 500,
+    marketCatalogNumberMarketsPerRequest: 100,
     filterEventTypeIds: [
       '6423',
       '3988',

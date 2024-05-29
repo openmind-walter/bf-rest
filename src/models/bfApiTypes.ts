@@ -53,6 +53,7 @@ export type RunnerCatalogue = {
 };
 
 export type EventType = {
+  children: any;
   id: string;
   name: string;
 };
