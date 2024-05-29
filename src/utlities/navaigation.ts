@@ -38,13 +38,13 @@ export function convertEventTypeToNavMenu(eventType): NavMenu[] {
   const groupTypes: NavMenu[] = [];
   if (eventType?.children) {
     eventType?.children?.forEach(child => {
-      if (child.type ==NavMenuType.GROUP ) {
+      // if (child.type ==NavMenuType.GROUP ) {
 
        
         //  const metaGroup= isNavMetaGroupType(child.name)
         groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
           [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null))
-      }
+      // }
     })
 
   }
@@ -105,11 +105,12 @@ export function findEventTypesGroupById(eventTypes: NavEventType[], id: (string 
 }
 
 export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | number), isMarket?: boolean): NavMenu[] {
-
   const navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
-      eventType.children.forEach((child:any) => {
+       eventType.children.forEach((child:any) => {
+
+       
 
         const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
         new NavMenu(child.id, child.name, child.type as NavMenuType, [],{},null,child .countryCode 
@@ -117,6 +118,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
         )]
 
         if (child?.type == NavMenuType.GROUP && child?.children && id == child?.id?.toString()) {
+
+  
 
           child.children.forEach((son: any) => {
             let countryCode = null
@@ -147,6 +150,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
         else {
           const findMarket = (son, parent = []) => {
             if (son?.children && son.id == id) {
+
+         
               son.children.forEach((baby: any) => {
 
                 if (baby.type == NavMenuType.MARKET ) {
@@ -160,6 +165,9 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
 
                 }
                 else
+                {
+                  
+                }
                   navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById([...parent, new NavMenu(son.id, son.name, son.type, [], {})]), {}, baby.numberOfWinners))
 
               })
