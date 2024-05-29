@@ -47,30 +47,28 @@ export class MarketCatalogService {
     try {
 
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      if (!response) return
-      const { token, app_key } = response
+      if (!response) 
+        {
+          this.logger.error(
+            `Error get  betting Api request  token  not provided`,
+            MarketCatalogService.name,
+          );
+          return null
+        }
 
-      if (token && app_key) {
         const def = {
           jsonrpc: '2.0',
           method: 'SportsAPING/v1.0/' + method,
           params: params,
           id: generatePacketID(),
         };
+        const { token, app_key } = response
         return await this.authBetfairService.makeRequest(
           exchangeUrl,
           JSON.stringify(def),
           token,
           app_key,
         );
-      }
-      else {
-        this.logger.error(
-          `Error get  betting Api request  token : ${token}  or   app_key :${app_key}   not provided`,
-          MarketCatalogService.name,
-        );
-        return null
-      }
     } catch (err) {
       this.logger.error(
         `Error get   bettingApi : ${err}`,
@@ -130,10 +128,14 @@ export class MarketCatalogService {
   ) {
     try {
       let marketCatalog = await this.getCacheMarketcatalogs(local);
-      if (marketCatalog?.length > 0) {
+      if (marketCatalog) {
         if (eventTypeId)
           marketCatalog = marketCatalog.filter(m => m.eventType.id === eventTypeId);
-        return marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
+        const marketCatalogs=marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
+        return marketCatalogs?.map(market => {
+          delete market.description
+          return market
+        })
       } else {
         const response = await this.getMarketUpdate(maxResults, local)
         return response?.map(market => {
@@ -158,7 +160,6 @@ export class MarketCatalogService {
   private async getCacheMarketcatalogs(local = configuration.betfair.defualtLocal) {
     try {
       const data = await this.redisService.get(CachedKeys.getMarketCatalogueCacheKey(local))
-
       return (data ? JSON.parse(data) : []) as MarketCatalogue[];
     } catch (error) {
       this.logger.error(
