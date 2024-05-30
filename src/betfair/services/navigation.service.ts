@@ -5,16 +5,19 @@ import { NavMenu } from 'src/models';
 import { Root } from 'src/models/navigation';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
+import { MarketCatalogService } from './market.catalog.service';
+import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 
 @Injectable()
 export class NavigationService {
   constructor(private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private redisService: RedisService
+    private redisService: RedisService,
+    private marketCatalogService: MarketCatalogService,
   ) { }
 
 
@@ -125,11 +128,10 @@ export class NavigationService {
   async getSports() {
     try {
       const eventTypes = await this.getFilterdRootMenu();
-      if (eventTypes)
-        {
-          const activeMarketEvent=fliterSports(eventTypes)
-          return getEventTypeType(activeMarketEvent)
-        }   
+      if (eventTypes) {
+        const activeMarketEvent = fliterSports(eventTypes)
+        return getEventTypeType(activeMarketEvent)
+      }
       else
         return [];
     } catch (error) {
@@ -145,13 +147,53 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return  findGroupEventMarket(eventTypes, id,true)
+        return findGroupEventMarket(eventTypes, id, true)
     } catch (error) {
       this.logger.error(
         `Error   navigation getSports ${error}`,
         NavigationService.name,
       );
     }
+  }
+
+  /**
+ * Retrieves event and market details based on the given event ID.
+ *
+ * @param id - The ID of the event to retrieve details for.
+ * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
+ */
+
+  async getEventMarket(id) {
+    const eventTypes = await this.getFilterdRootMenu()
+    if (eventTypes) {
+      const eventNav = findNavEvent(eventTypes, id)
+      if (!eventNav) return null
+      const { event, parent, marketIds } = eventNav;
+      const markets = await this.marketCatalogService.getMarkets(marketIds)
+      if (markets) {
+        let marketEvent = new MarketEvent()
+        marketEvent.id = event.id;
+        marketEvent.name = event.name
+        marketEvent.countryCode=  markets[0]?.event?.countryCode
+        marketEvent.openDate = markets[0]?.event?.openDate
+        marketEvent.timezone = markets[0]?.event?.timezone
+        marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
+
+
+    
+        return new EventMarketDto(marketEvent, parent, markets)
+      }
+      return null
+    }
+
+    try {
+    } catch (error) {
+      this.logger.error(
+        `Error   navigation  getEventMarke ${error}`,
+        NavigationService.name,
+      );
+    }
+
   }
 
 

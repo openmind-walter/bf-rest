@@ -10,7 +10,7 @@ import {
   Operation
 } from 'src/models';
 import { RedisService } from 'src/redis/redis.service';
-import { CachedKeys, generatePacketID } from 'src/utlities';
+import { CachedKeys, generatePacketID, getUkDateNow } from 'src/utlities';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
@@ -214,7 +214,7 @@ export class MarketCatalogService {
       if (marketCatalogs.length > 0)
         return marketCatalogs?.map(p => p.marketId as string);
       else {
-        const startTime = new Date();
+        const startTime = getUkDateNow();
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
             { marketStartTime: { from: startTime } },
@@ -242,7 +242,7 @@ export class MarketCatalogService {
   ) {
 
     try {
-      const startTime = subMinutes(new Date(), 2);
+      const startTime = getUkDateNow();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
           { marketStartTime: { from: startTime } },

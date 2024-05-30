@@ -4,7 +4,7 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 
 import { RedisService } from 'src/redis/redis.service';
-import { CachedKeys, sleep } from 'src/utlities';
+import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
 @Injectable()
@@ -41,18 +41,23 @@ export class MarketUpdateService {
             configuration.betfair.marketCatalogueTtl,
             JSON.stringify(marketCatalogs),
           );
-          const marketIds = marketCatalogs
+             
+          if(local ==configuration.betfair.defualtLocal)
+          {  const marketIds = marketCatalogs
             .map((market) => market.marketId)
             .join(',');
           await this.redisService.publish(
             CachedKeys.getBetfairMarketIdsCacheKey(),
             marketIds,
           );
+        
           await this.redisService.setex(
             CachedKeys.getBetfairMarketIdsCacheKey(),
             configuration.betfair.marketActiveIdsTtl,
             JSON.stringify(marketIds),
           );
+         console.log(formatToCustomDateString(new Date()),MarketUpdateService.name,' active market ids updated')
+        }
         }
         await sleep(5000);
       }

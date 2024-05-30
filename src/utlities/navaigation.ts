@@ -166,9 +166,9 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
                 }
                 else
                 {
-                  
-                }
                   navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById([...parent, new NavMenu(son.id, son.name, son.type, [], {})]), {}, baby.numberOfWinners))
+                }
+
 
               })
               return navMenus;
@@ -195,6 +195,59 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
   }
   return navMenus;
 }
+
+
+export interface EventNavResult {
+  event: { id: string ; name: string } | null;
+  marketIds: string [];
+  parent: { id: string | number; name: string } | null;
+}
+
+export function findNavEvent(eventTypes: NavEventType[], id: string | number):EventNavResult {
+  let event: { id: string ; name: string } | null = null;
+  let marketIds: (string )[] = [];
+  let parent: { id: string ; name: string } | null = null;
+
+  for (let eventType of eventTypes) {
+    if (eventType?.children) {
+      eventType.children.forEach((child: any) => {
+        parent = { id: eventType.id, name: eventType.name };
+
+        const findEvent = (son: any) => {
+          if (son.id == id && son?.type == NavMenuType.EVENT) {
+            event = { id: son.id, name: son.name };
+
+            const findMarket = (son: any) => {
+              if (son?.children) {
+                son.children.forEach((baby: any) => {
+                  if (baby.type == NavMenuType.MARKET) {
+                    if (isValidDateWithinThreeHours(baby?.marketStartTime)) {
+                      marketIds.push(baby.id);
+                    }
+                  } else {
+                    findMarket(baby); 
+                  }
+                });
+              }
+            };
+
+            findMarket(son);
+          } else {
+            if (son?.children) {
+              son.children.forEach((baby: any) => {
+                findEvent(baby);
+              });
+            }
+          }
+        };
+
+        findEvent(child);
+      });
+    }
+  }
+  return  marketIds?.length >0? { event, marketIds, parent }:null;
+}
+
 
 
 

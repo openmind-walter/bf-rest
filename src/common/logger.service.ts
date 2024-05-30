@@ -21,7 +21,7 @@ export class LoggerService {
     this.logger.error({ message, stack_trace });
   }
 
-  info(data) {
+  info(data , stack_trace) {
     this.logger.info(data);
   }
 }
