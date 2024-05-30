@@ -1,5 +1,8 @@
 export * from './memcachedKeys';
 import { parseISO, addHours, isBefore, isEqual } from 'date-fns';
+
+import { format } from 'date-fns';
+import { fromZonedTime } from 'date-fns-tz'
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -37,7 +40,12 @@ export  function  sleep(ms: number): Promise<void> {
 }
 
 
+export function getUkDateNow()
+{
+  const now = new Date();
+  return fromZonedTime (now, 'Europe/London');
 
+}
 
 
 /**
@@ -47,9 +55,14 @@ export  function  sleep(ms: number): Promise<void> {
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinThreeHours(dateStr: string): boolean {
-  const now = new Date();
+  const now = getUkDateNow()
   const dateToCheck = parseISO(dateStr);
-  const threeHoursFromNow = addHours(now, 3);
-   
-  return isBefore(dateToCheck, threeHoursFromNow) || isEqual(dateToCheck, threeHoursFromNow);
+  const threeHoursFromNowInUTC = addHours(now, 3);
+  return isBefore(dateToCheck, threeHoursFromNowInUTC) || isEqual(dateToCheck, threeHoursFromNowInUTC);
+}
+
+
+
+export function formatToCustomDateString(date: Date): string {
+  return format(date, 'MM/dd/yyyy, hh:mm:ss a');
 }
