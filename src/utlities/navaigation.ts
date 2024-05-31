@@ -214,7 +214,7 @@ export function findNavEvent(eventTypes: NavEventType[], id: string | number):Ev
         parent = { id: eventType.id, name: eventType.name };
 
         const findEvent = (son: any) => {
-          if (son.id == id && son?.type == NavMenuType.EVENT) {
+          if (son.id == id && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
             event = { id: son.id, name: son.name };
 
             const findMarket = (son: any) => {
