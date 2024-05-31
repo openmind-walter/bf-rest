@@ -5,7 +5,7 @@ const BETFAIR_NAVIGATION_PREFIX_KEY = "betfair_navigation";
 
 const BETFAIR_ACTIVE_MARKET_IDS = "bf_active_market_ids";
 
-
+const ACTIVE_SPORT_IDS = "active_sport_ids";
 
 
 export class CachedKeys {
@@ -26,6 +26,8 @@ export class CachedKeys {
     return BETFAIR_ACTIVE_MARKET_IDS;
   }
 
-
+  static getSportIdsCacheKey() {
+    return ACTIVE_SPORT_IDS;
+  }
 
 }
