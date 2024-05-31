@@ -182,8 +182,7 @@ export class MarketCatalogService {
       let marketCatalogs = await this.getCacheMarketcatalogs();
       if (marketCatalogs.length > 0 && marketCatalogs?.filter(p => marketIds.includes(p.marketId)).length > 0)
         {
-         const  markets= marketCatalogs?.filter(p => marketIds.includes(p.marketId));
-          return markets?.length==1 ?markets[0]: markets
+          return marketCatalogs?.filter(p => marketIds.includes(p.marketId));
         }
     
       else {
@@ -194,9 +193,7 @@ export class MarketCatalogService {
             MarketSort.FIRST_TO_START,
             marketIds.length,
           );
-          const  markets=  await this.listMarketCatalog(getMarketCatalogDto);
-
-        return markets?.length==1 ?markets[0]: markets
+        return await this.listMarketCatalog(getMarketCatalogDto);
       }
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
