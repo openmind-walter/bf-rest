@@ -42,6 +42,7 @@ export function convertEventTypeToNavMenu(eventType): NavMenu[] {
 
        
         //  const metaGroup= isNavMetaGroupType(child.name)
+        if (checkIdEventMarket(child)) 
         groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
           [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null))
       // }
@@ -158,7 +159,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
                   navMenus.push(new NavMenu(baby.id, baby.name, baby.type,[...parent, new NavMenu(son.id, son.name, son.type, [], {},null,son?.countryCode)], {}, baby.numberOfWinners))
                 } else if (baby.type == NavMenuType.EVENT) {
 
-                  if (checkIdEventMarket(baby))
+                  if (checkIdEventMarket(baby)) 
                     navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById([...parent, new NavMenu(son.id, son.name, son.type, [], {})]), {}, baby.numberOfWinners))
 
                 }
