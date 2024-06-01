@@ -10,8 +10,6 @@ import { MarketCatalogService } from './services/market.catalog.service';
 import { MarketUpdateService } from './services/market.update.service';
 import { NavigationService } from './services/navigation.service';
 import { SportService } from './services/sport.service';
-import { PostgresService } from './services/postgres.service';
-
 
 
 @Module({
@@ -21,8 +19,7 @@ import { PostgresService } from './services/postgres.service';
     LoggerService,
     MarketUpdateService,
     SportService,
-    NavigationService,
-    PostgresService 
+    NavigationService
   ],
   imports: [
     HttpModule, RedisModule,
