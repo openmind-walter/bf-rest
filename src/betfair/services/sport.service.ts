@@ -2,16 +2,18 @@ import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import { Sport } from 'src/models/sport';
+import { RedisService } from 'src/redis/redis.service';
+import { CachedKeys } from 'src/utlities';
 
 @Injectable()
 export class SportService {
-  constructor(private logger: LoggerService) {}
+  constructor(private logger: LoggerService, private redisService: RedisService) { }
 
   /**
    * Fetches the list of all sports from the API server.
    * @returns {Promise<Sport[]>} A promise that resolves to an array of Sport objects.
    */
-  async getSports(): Promise<Sport[]> {
+  private async getSports(): Promise<Sport[]> {
     try {
       return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data?.result as Sport[];
     } catch (error) {
@@ -36,5 +38,43 @@ export class SportService {
         SportService.name,
       );
     }
+  }
+/**
+ * Updates the cached sport IDs in Redis.
+
+ * @returns {Promise<string[]>} - An array of sport IDs. If an error occurs, it logs the error
+ *                                and the function does not return a value.
+ */
+  async updateCachedSports() {
+    try {
+      const sportIds = (await this.getSports())?.map(sport => sport?.SPORT_ID)
+      if (sportIds) {
+        await this.redisService.setex(CachedKeys.getSportIdsCacheKey(), 30000000, sportIds.join(','))
+        return sportIds;
+      } 
+    } catch (error) {
+      this.logger.error(
+        `Error in updateCachedSport: ${error}`,
+        SportService.name,
+      );
+    }
+  }
+
+  /**
+ * Retrieves cached sport IDs from Redis.
+ * @returns {Promise<string[]>} - An array of sport IDs.
+ * @throws This function logs an error if an exception occurs during the retrieval process.
+ */
+  async getCachedSports() {
+    try {
+      const sportIds = await this.redisService.get(CachedKeys.getSportIdsCacheKey())
+       return sportIds? sportIds.split(','): await this.updateCachedSports()
+    } catch (error) {
+      this.logger.error(
+        `Error in  getCachedSport: ${error}`,
+        SportService.name,
+      );
+    }
+
   }
 }

@@ -27,9 +27,8 @@ export class NavigationService {
  */
   private async getFilterdRootMenu() {
     try {
-      const sports = await this.sportService.getSports()
-      if (sports?.length > 0) {
-        const sportsIds = sports.map(sport => sport.SPORT_ID);
+      const sportsIds = await this.sportService.getCachedSports();
+      if (sportsIds?.length > 0) {
         const rootMenuString = await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
 
         if (rootMenuString) {

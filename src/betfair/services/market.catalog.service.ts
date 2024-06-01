@@ -87,7 +87,7 @@ export class MarketCatalogService {
   */
   private async listMarketCatalog(dto: GetMarketCatalogDto, locale = 'en') {
     try {
-      const eventTypeIds = (await this.sportService.getSports())?.map(sport => sport.SPORT_ID?.toString())
+      const eventTypeIds = (await this.sportService.getCachedSports())
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
         ...filter,
