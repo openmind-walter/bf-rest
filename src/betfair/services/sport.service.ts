@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
+import configuration from 'src/configuration';
 import { Sport } from 'src/models/sport';
-import { RedisService } from 'src/redis/redis.service';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { CachedKeys } from 'src/utlities';
 
 @Injectable()
 export class SportService {
-  constructor(private logger: LoggerService, private redisService: RedisService) { }
+  constructor(private logger: LoggerService, private redisMultiService: RedisMultiService) { }
 
   /**
    * Fetches the list of all sports from the API server.
@@ -39,19 +40,19 @@ export class SportService {
       );
     }
   }
-/**
- * Updates the cached sport IDs in Redis.
-
- * @returns {Promise<string[]>} - An array of sport IDs. If an error occurs, it logs the error
- *                                and the function does not return a value.
- */
+  /**
+   * Updates the cached sport IDs in Redis.
+  
+   * @returns {Promise<string[]>} - An array of sport IDs. If an error occurs, it logs the error
+   *                                and the function does not return a value.
+   */
   async updateCachedSports() {
     try {
       const sportIds = (await this.getSports())?.map(sport => sport?.SPORT_ID)
       if (sportIds) {
-        await this.redisService.setex(CachedKeys.getSportIdsCacheKey(), 30000000, sportIds.join(','))
+        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey(), 30000000, sportIds.join(','))
         return sportIds;
-      } 
+      }
     } catch (error) {
       this.logger.error(
         `Error in updateCachedSport: ${error}`,
@@ -67,8 +68,8 @@ export class SportService {
  */
   async getCachedSports() {
     try {
-      const sportIds = await this.redisService.get(CachedKeys.getSportIdsCacheKey())
-       return sportIds? sportIds.split(','): await this.updateCachedSports()
+      const sportIds = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getSportIdsCacheKey())
+      return sportIds ? sportIds.split(',') : await this.updateCachedSports()
     } catch (error) {
       this.logger.error(
         `Error in  getCachedSport: ${error}`,
