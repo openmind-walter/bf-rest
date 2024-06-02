@@ -6,8 +6,6 @@ const BETFAIR_NAVIGATION_PREFIX_KEY = "betfair_navigation";
 const BETFAIR_ACTIVE_MARKET_IDS = "bf_active_market_ids";
 
 const ACTIVE_SPORT_IDS = "active_sport_ids";
-const SPORT_CHANGE="db:changes:sport"
-const BETFAIR_SESSION="betfair_token_quote"
 
 
 export class CachedKeys {
@@ -20,9 +18,6 @@ export class CachedKeys {
     return BETFAIR_SESSION_PREFIX_KEY + bf_username;
   }
 
-  static getBetfairSessionCacheKey() {
-    return BETFAIR_SESSION;
-  }
   static getBetfairNavigationCacheKey() {
     return BETFAIR_NAVIGATION_PREFIX_KEY;
   }
@@ -33,9 +28,6 @@ export class CachedKeys {
 
   static getSportIdsCacheKey() {
     return ACTIVE_SPORT_IDS;
-  }
-  static getSportDBChangeCacheKey() {
-    return SPORT_CHANGE;
   }
 
 }

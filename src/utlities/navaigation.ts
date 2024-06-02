@@ -302,15 +302,15 @@ export function findEventTypesEventById(eventTypes: NavEventType[], id: (string 
 
 export function fliterSports(events:NavEventType[])
 {
-  return events.reduce((acc,eventType)=>{
-    const node = events?.find(eventType => eventType.id?.toString() == eventType.id?.toString())
-    const data= convertEventTypeToNavMenu(eventType)
-  //  const  data=findEventTypesEventById(events,eventType.id)
+   return events.reduce((acc,eventType)=>{
+
+   const  data=findEventTypesEventById(events,eventType.id)
+
    if(data?.length>0)
-      acc.push(eventType)  
+      acc.push(eventType)
+  
    return acc;
   },[]as NavEventType[])
-
 
 }
 

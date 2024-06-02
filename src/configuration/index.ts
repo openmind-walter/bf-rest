@@ -43,16 +43,6 @@ export default {
       '10',
       '2',   //Tennis
       '998917',
-    ]
-
+    ],
   },
-
-  redis:{
-    client:{
-     clientFrontEndSub:process.env.REDIS_FE_URL +'_subscribe',
-     clientFrontEndPub:process.env.REDIS_FE_URL +'_publish',
-     clientFrontEnd:process.env.REDIS_FE_URL,
-     clientBackEnd:process.env.REDIS_BE_URL 
-    }
- }
 };

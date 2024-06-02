@@ -3,21 +3,21 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { NavMenu } from 'src/models';
 import { Root } from 'src/models/navigation';
+import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys } from 'src/utlities';
 import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { MarketCatalogService } from './market.catalog.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
-import { RedisMultiService } from 'src/redis/redis.multi.service';
 
 @Injectable()
 export class NavigationService {
   constructor(private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
+    private redisService: RedisService,
     private marketCatalogService: MarketCatalogService,
-    private redisMultiService:RedisMultiService
   ) { }
 
 
@@ -29,7 +29,7 @@ export class NavigationService {
     try {
       const sportsIds = await this.sportService.getCachedSports();
       if (sportsIds?.length > 0) {
-        const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getBetfairNavigationCacheKey())
+        const rootMenuString = await this.redisService.get(CachedKeys.getBetfairNavigationCacheKey())
 
         if (rootMenuString) {
           const rootMenu = JSON.parse(rootMenuString);
