@@ -1,3 +1,5 @@
+import { MarketStatus } from "src/models";
+
 export class MarketDetailsDTO {
   COMPETITION_NAME: string;
   EVENT_ID: string;
@@ -6,34 +8,36 @@ export class MarketDetailsDTO {
   ID: number;
   MARKET_BETTING_TYPE: number;
   MARKET_NAME: string;
-  MARKET_START_TIME: string;
-  MARKET_STATUS: string | null;
+  MARKET_START_TIME: string | Date;
+  MARKET_STATUS: string | null | MarketStatus;
   MARKET_TYPE_ID: number;
   NUMBER_OF_WINNERS: number;
-  PARENT_EVENTS_IDS: string[];
+  PARENT_EVENTS_IDS: string[] | string;
   PARENT_EVENT_NAME: string;
   RACE_NAME: string;
   SPORT_ID: number;
   VENUE: string;
 
-  constructor(data: {
-      COMPETITION_NAME: string;
-      EVENT_ID: string;
-      EVENT_NAME: string;
-      EXTERNAL_MARKET_ID: string;
-      ID: number;
-      MARKET_BETTING_TYPE: number;
-      MARKET_NAME: string;
-      MARKET_START_TIME: string;
-      MARKET_STATUS: string | null;
-      MARKET_TYPE_ID: number;
-      NUMBER_OF_WINNERS: number;
-      PARENT_EVENTS_IDS: string[];
-      PARENT_EVENT_NAME: string;
-      RACE_NAME: string;
-      SPORT_ID: number;
-      VENUE: string;
+
+  constructor(data?: {
+    COMPETITION_NAME: string;
+    EVENT_ID: string;
+    EVENT_NAME: string;
+    EXTERNAL_MARKET_ID: string;
+    ID: number;
+    MARKET_BETTING_TYPE: number;
+    MARKET_NAME: string;
+    MARKET_START_TIME: string;
+    MARKET_STATUS: string | null;
+    MARKET_TYPE_ID: number;
+    NUMBER_OF_WINNERS: number;
+    PARENT_EVENTS_IDS: string[];
+    PARENT_EVENT_NAME: string;
+    RACE_NAME: string;
+    SPORT_ID: number;
+    VENUE: string;
   }) {
+    if (data) {
       this.COMPETITION_NAME = data.COMPETITION_NAME;
       this.EVENT_ID = data.EVENT_ID;
       this.EVENT_NAME = data.EVENT_NAME;
@@ -50,5 +54,7 @@ export class MarketDetailsDTO {
       this.RACE_NAME = data.RACE_NAME;
       this.SPORT_ID = data.SPORT_ID;
       this.VENUE = data.VENUE;
+    }
+
   }
 }

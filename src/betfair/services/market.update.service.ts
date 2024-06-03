@@ -2,11 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
+import { MarketDetailsService } from './market.details.service';
 import { NavigationService } from './navigation.service';
-import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { SportService } from './sport.service';
 
 @Injectable()
@@ -17,7 +18,8 @@ export class MarketUpdateService {
     private logger: LoggerService,
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
-    private sportSerice: SportService
+    private sportSerice: SportService,
+    private marketDetailsService: MarketDetailsService
 
   ) {
     this.naviagationUpdate();
@@ -51,11 +53,10 @@ export class MarketUpdateService {
           local,
         );
         if (marketCatalogs) {
-          //   to  do
-          //       if(configuration.betfair.localeSupported=='en')
-          //    await Promise.all(marketCatalogs.map(async(marketCatalog)=>{
-          //    await this.marketDetailsService.createMarketDetails(marketCatalog);
-          // }))
+          if (configuration.betfair.defualtLocal === local)
+            await Promise.all(marketCatalogs.map(async (marketCatalog) => {
+              await this.marketDetailsService.createMarketDetails(marketCatalog);
+            }))
           await this.redisService.setex(
             CachedKeys.getMarketCatalogueCacheKey(local),
             configuration.betfair.marketCatalogueTtl,
