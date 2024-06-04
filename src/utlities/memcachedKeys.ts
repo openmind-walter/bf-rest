@@ -5,7 +5,7 @@ const BETFAIR_NAVIGATION_PREFIX_KEY = "betfair_navigation";
 
 const BETFAIR_ACTIVE_MARKET_IDS = "bf_active_market_ids";
 
-const ACTIVE_SPORT_IDS = "active_sport_ids";
+const ACTIVE_SPORT_IDS = "active_sport";
 const SPORT_CHANGE="db:changes:sport"
 const BETFAIR_SESSION="betfair_token_quote"
 

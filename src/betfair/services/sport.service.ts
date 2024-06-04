@@ -91,9 +91,6 @@ export class SportService {
 
   async getCachedSports() {
     try {
-      const  f=await this.updateCachedSports();
-      if( f)
-        {
           const sportsData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getSportIdsCacheKey())
           if(sportsData)
             {
@@ -101,11 +98,7 @@ export class SportService {
             }
             else 
             
-          return  await this.updateCachedSports;
-
-        }
-
-        
+          return  await this.updateCachedSports;  
     } catch (error) {
       this.logger.error(
         `Error in  getCachedSport: ${error}`,
