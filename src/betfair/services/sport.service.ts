@@ -75,7 +75,7 @@ export class SportService {
       const sportsData = await this. getCachedSports();
        if(sportsData)
         {
-           return JSON.parse(sportsData)?.map(sport => sport?.SPORT_ID)
+           return sportsData?.map(sport => sport?.SPORT_ID)
         }
     } catch (error) {
       this.logger.error(

@@ -27,7 +27,7 @@ export class NavigationService {
  */
   private async getFilterdRootMenu() {
     try {
-      const sportsIds = await this.sportService.getCachedSports();
+      const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
         const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getBetfairNavigationCacheKey())
 
