@@ -97,6 +97,7 @@ export class MarketUpdateService {
   @Cron('0 0-23/1 * * *')
   async naviagationUpdate() {
     try {
+      await  this.sportSerice.updateCachedSports();
       const naviagations = await this.navigationService.getNavigationMenu();
 
       if (naviagations) {

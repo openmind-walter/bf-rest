@@ -15,7 +15,9 @@ import { SportService } from './sport.service';
 
 @Injectable()
 export class MarketDetailsService {
-  constructor(private logger: LoggerService, private navigationService: NavigationService, private sportService: SportService) { }
+  constructor(private logger: LoggerService, private navigationService: NavigationService ,private sportService:SportService) {
+    this.sportService.updateCachedSports();
+   }
   /**
    * Creates market details for a given market catalogue.
    * @param marketCatalogue The market catalogue for which to create market details.
@@ -55,48 +57,20 @@ export class MarketDetailsService {
       const marketStartTime = marketCatalogue.marketStartTime;
       const eventMarket = await this.navigationService.getEventMarket(eventTypeId)
 
-
-
-
-
-
-      //  const detils= await this.activeMarketDetails()
-      const marketEntery = null
-
       const navEntry = null
       let marketTypeName;
       let marketType;
-      let competitionName
-      let marketName;
       let raceName: string | null = null;
       let eventIds
-      let eventId;
-      let eventName
-      let venue
-
+      const marketName = marketCatalogue.marketName;
+      const competitionName = marketCatalogue?.competition?.name
+       const  eventId = marketCatalogue.event.id;
+       const  eventName = marketCatalogue.event.name;
+        const venue = marketCatalogue.event.venue;
+   
       const isRacingSport = SportType.RACING_SPORTS.has(Number(eventTypeId));
-      if (isRacingSport) {
+      if (isRacingSport) 
         raceName = marketCatalogue.marketName;
-        competitionName = marketCatalogue?.competition?.name
-        //  getNavEntryProperty(navEntry, NavEntryType.GROUP, NavEntry.getName)
-        marketName = marketCatalogue.marketName;
-      } else {
-        marketName = marketCatalogue.marketName;
-        competitionName = marketCatalogue?.competition?.name
-
-      }
-      if (getNavEntryOfType(navEntry, NavEntryType.EVENT)) {
-        eventId = navEntry.getEventId();
-        eventName = getNavEntryProperty(navEntry, NavEntryType.EVENT, NavEntry.getName);
-        venue = navEntry.getVenue();
-
-      }
-      else {
-        eventId = marketCatalogue.event.id;
-        eventName = marketCatalogue.event.name;
-        venue = marketCatalogue.event.venue;
-      }
-
 
       marketTypeName = marketCatalogue.description.marketType;
       marketType = await this.createOrGetMarketType(marketTypeName)
@@ -109,11 +83,15 @@ export class MarketDetailsService {
           eventIds = [eventId];
         }
       }
+
       const parentEventName = extractParentEventName(navEntry) ?? '';
       let marketDetails = new MarketDetailsDTO();
-      const sportId = (await this.sportService.getSportBySportId(eventTypeId))?.SPORT_ID
-      marketDetails.SPORT_ID = Number(sportId);
-      marketDetails.EVENT_ID = eventId || '';
+   
+      const  sportId= (await this.sportService.getSportBySportId(eventTypeId))
+      console.log('=========>',sportId)
+      marketDetails.SPORT_ID= Number(sportId);
+      marketDetails.EVENT_ID = eventId || ''; //to do
+      //to do
       marketDetails.PARENT_EVENTS_IDS = eventIds?.length > 0 ? arrayToObjectString(eventIds) : null;
       marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
       marketDetails.MARKET_NAME = marketName;
@@ -126,28 +104,35 @@ export class MarketDetailsService {
       marketDetails.MARKET_BETTING_TYPE = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ?? 0;
       marketDetails.MARKET_TYPE_ID = market_type_id;
       marketDetails.MARKET_STATUS = MarketStatus.OPEN
-      const marketId = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails))?.data?.result[0]?.INSERT_MARKET_DETAILS;
+      const marketId =null;
+      const d= (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails));
+      // console.log(d)
       if (marketId) {
         marketDetails.ID = marketId
         const marketCatalogueRunners = marketCatalogue.runners
         await Promise.all(marketCatalogueRunners?.map(async (runner) => {
           let selectionDetails: SelectionDetails = new SelectionDetails();
-          selectionDetails.external_selection_id = runner?.selectionId;
-          selectionDetails.selection_name = runner?.runnerName;
+          selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
+          selectionDetails.SELECTION_NAME= runner?.runnerName;
           const selectionId = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails))?.data?.result[0]?.INSERT_SELECTION_DETAILS;
 
           if (selectionId) {
             let marketSelection: MarketSelection = new MarketSelection()
-            marketSelection.selection_details_id = selectionId
-            marketSelection.handicap = runner?.handicap;
-            marketSelection.market_details_id = marketId
+            marketSelection.MARKET_DETAILS_ID = selectionId
+            marketSelection.HANDICAP = runner?.handicap;
+            marketSelection.HANDICAP = marketId
             await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
           }
         }))
         return marketDetails
       }
+      else
+     { this.logger.error(
+        `Error unable to create  MarketDetails : `,
+        MarketDetailsService.name,
+      );
       return null;
-
+    }
     }
     catch (error) {
       this.logger.error(
@@ -229,7 +214,7 @@ export class MarketDetailsService {
    */
   private async createOrGetMarketType(marketTypeName: string) {
     try {
-      const marketType = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_type/OVER_UNDER_25`))?.data as MarketType;
+      const marketType = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_type/${marketTypeName}`))?.data as MarketType;
       if (marketType) return marketType;
       else
         return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_type`, { market_type: marketTypeName }))?.data as MarketType;
@@ -239,7 +224,6 @@ export class MarketDetailsService {
         MarketDetailsService.name,
       );
     }
-
   }
 
 
