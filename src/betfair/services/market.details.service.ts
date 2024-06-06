@@ -3,19 +3,18 @@ import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
-import { NavEntry, NavEntryType, extractParentEventName, getNavEntryOfType, getNavEntryProperty } from 'src/models/navEntry';
+import {  extractParentEventName, getNavEntryOfType, getNavEntryProperty } from 'src/models/navEntry';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { arrayToObjectString, getIndex } from 'src/utlities';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
-import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
 
 
 @Injectable()
 export class MarketDetailsService {
-  constructor(private logger: LoggerService, private navigationService: NavigationService ,private sportService:SportService) {
+  constructor(private logger: LoggerService,private sportService:SportService) {
     this.sportService.updateCachedSports();
    }
   /**
@@ -55,7 +54,7 @@ export class MarketDetailsService {
       const externalMarketId = marketCatalogue.marketId;
       const eventTypeId = marketCatalogue.eventType.id;
       const marketStartTime = marketCatalogue.marketStartTime;
-      const eventMarket = await this.navigationService.getEventMarket(eventTypeId)
+      // const eventMarket = await this.navigationService.getEventMarket(eventTypeId)
 
       const navEntry = null
       let marketTypeName;
@@ -87,9 +86,8 @@ export class MarketDetailsService {
       const parentEventName = extractParentEventName(navEntry) ?? '';
       let marketDetails = new MarketDetailsDTO();
    
-      const  sportId= (await this.sportService.getSportBySportId(eventTypeId))
-      console.log('=========>',sportId)
-      marketDetails.SPORT_ID= Number(sportId);
+      const  sport= (await this.sportService.getSportBySportId(eventTypeId))
+      marketDetails.SPORT_ID= Number(sport?.SPORT_ID);
       marketDetails.EVENT_ID = eventId || ''; //to do
       //to do
       marketDetails.PARENT_EVENTS_IDS = eventIds?.length > 0 ? arrayToObjectString(eventIds) : null;
@@ -104,11 +102,10 @@ export class MarketDetailsService {
       marketDetails.MARKET_BETTING_TYPE = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ?? 0;
       marketDetails.MARKET_TYPE_ID = market_type_id;
       marketDetails.MARKET_STATUS = MarketStatus.OPEN
-      const marketId =null;
-      const d= (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails));
+      const marketId = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails));
       // console.log(d)
       if (marketId) {
-        marketDetails.ID = marketId
+        marketDetails.ID = Number(marketId)
         const marketCatalogueRunners = marketCatalogue.runners
         await Promise.all(marketCatalogueRunners?.map(async (runner) => {
           let selectionDetails: SelectionDetails = new SelectionDetails();
@@ -120,7 +117,7 @@ export class MarketDetailsService {
             let marketSelection: MarketSelection = new MarketSelection()
             marketSelection.MARKET_DETAILS_ID = selectionId
             marketSelection.HANDICAP = runner?.handicap;
-            marketSelection.HANDICAP = marketId
+            marketSelection.HANDICAP =  Number(marketId)
             await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
           }
         }))

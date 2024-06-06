@@ -1,5 +1,4 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import { subMinutes } from 'date-fns';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import {
@@ -9,19 +8,22 @@ import {
   MarketSort,
   Operation
 } from 'src/models';
-import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys, generatePacketID, getUkDateNow } from 'src/utlities';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { MarketDetailsService } from './market.details.service';
+
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class MarketCatalogService {
   constructor(
-    private redisService: RedisService,
+    private redisMultiService: RedisMultiService,
     private logger: LoggerService,
     private sportService: SportService,
-    private authBetfairService: AuthBetfairService
+    private authBetfairService: AuthBetfairService,
+    private marketDetailsService:MarketDetailsService
   ) { }
 
   COMMON_PROJECTION = [
@@ -126,8 +128,8 @@ export class MarketCatalogService {
     eventTypeId?: string,
   ) {
     try {
-      let marketCatalog = await this.getCacheMarketcatalogs(local);
-      if (marketCatalog) {
+      let marketCatalog = (await this.getCacheMarketcatalogs(local))?.slice(-maxResults);
+      if (marketCatalog?.length==maxResults) {
         if (eventTypeId)
           marketCatalog = marketCatalog.filter(m => m.eventType.id === eventTypeId);
         const marketCatalogs = marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
@@ -137,10 +139,17 @@ export class MarketCatalogService {
         })
       } else {
         const response = await this.getMarketUpdate(maxResults, local)
-        return response?.map(market => {
-          delete market.description
-          return market
-        })
+        if(response )
+          {
+            await Promise.all(response .map(async (marketCatalog) => {
+              return await this.marketChachUpdate(marketCatalog);
+            }))  
+          } 
+
+          return response?.map(market => {
+            delete market.description
+            return market
+          })
       }
 
     } catch (error) {
@@ -158,7 +167,8 @@ export class MarketCatalogService {
    */
   private async getCacheMarketcatalogs(local = configuration.betfair.defualtLocal) {
     try {
-      const data = await this.redisService.get(CachedKeys.getMarketCatalogueCacheKey(local))
+      const data = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,  
+        CachedKeys.getMarketCatalogueCacheKey(local))
       return (data ? JSON.parse(data) : []) as MarketCatalogue[];
     } catch (error) {
       this.logger.error(
@@ -180,12 +190,12 @@ export class MarketCatalogService {
   async getMarkets(marketIds: string[]) {
     try {
       let marketCatalogs = await this.getCacheMarketcatalogs();
-      if (marketCatalogs.length > 0 && marketCatalogs?.filter(p => marketIds.includes(p.marketId)).length > 0)
-        {
-          return marketCatalogs?.filter(p => marketIds.includes(p.marketId));
-        }
-    
-      else {
+      if (marketCatalogs.length > 0 && marketCatalogs?.filter(p => marketIds.includes(p.marketId)).length == marketIds.length)
+       {
+     
+        marketCatalogs= marketCatalogs?.filter(p => marketIds.includes(p.marketId));
+      }
+     else {
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
             { marketIds: marketIds },
@@ -193,7 +203,14 @@ export class MarketCatalogService {
             MarketSort.FIRST_TO_START,
             marketIds.length,
           );
-        return await this.listMarketCatalog(getMarketCatalogDto);
+     const data=await this.listMarketCatalog(getMarketCatalogDto);
+        if(data)
+          {
+            await Promise.all(data.map(async (marketCatalog) => {
+              return await this.marketChachUpdate(marketCatalog);
+            }))  
+          } 
+          return data;
       }
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
@@ -258,6 +275,45 @@ export class MarketCatalogService {
 
   }
 
+
+  async marketChachUpdate(marketCatalog:MarketCatalogue,local=configuration.betfair.defualtLocal) {
+    try {
+      let  marketCatalogsCache=  await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,  
+        CachedKeys.getMarketCatalogueCacheKey(local));
+        if(!marketCatalogsCache) marketCatalogsCache="[]";
+        const marketCatalogs= JSON.parse(marketCatalogsCache) as MarketCatalogue[]
+        if(marketCatalogs.find(m=>m.marketId==marketCatalog.marketId)) return;
+          await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+            CachedKeys.getMarketCatalogueCacheKey(local),
+            configuration.betfair.marketCatalogueTtl,
+            JSON.stringify( [ ...marketCatalogs,marketCatalog]),
+          );
+
+          const marketIds = marketCatalogs
+          .map((market) => market.marketId)
+          .join(',');
+        await this.redisMultiService.publish(configuration.redis.client.clientFrontEndPub,
+          CachedKeys.getBetfairMarketIdsCacheKey(),
+          marketIds,
+        );
+        await this.redisMultiService.publish(configuration.redis.client.clientFrontEndPub,
+          CachedKeys.getBetfairMarketIdsCacheKey(),
+          marketIds,
+        );
+
+        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+          CachedKeys.getBetfairMarketIdsCacheKey(),   configuration.betfair.marketActiveIdsTtl,
+          marketIds,
+        );
+        await this.marketDetailsService.createMarketDetails(marketCatalog)
+  
+    } catch (error) {
+      this.logger.error(
+        `error marketCataloguesUpdate : ${error}`,
+      MarketCatalogService.name,
+      );
+    }
+  }
 
 
 

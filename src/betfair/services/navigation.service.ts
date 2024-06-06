@@ -4,7 +4,7 @@ import configuration from 'src/configuration';
 import { NavMenu } from 'src/models';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, findMarketlen, findNavEvent, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { MarketCatalogService } from './market.catalog.service';
@@ -126,7 +126,10 @@ export class NavigationService {
     */
   async getSports() {
     try {
+
+    
       const eventTypes = await this.getFilterdRootMenu();
+    //  
       if (eventTypes) {
         const activeMarketEvent = fliterSports(eventTypes)
         return getEventTypeType(activeMarketEvent)

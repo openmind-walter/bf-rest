@@ -6,9 +6,10 @@ import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
-import { MarketDetailsService } from './market.details.service';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
+
+
 
 @Injectable()
 export class MarketUpdateService {
@@ -19,11 +20,11 @@ export class MarketUpdateService {
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
     private sportSerice: SportService,
-    private marketDetailsService: MarketDetailsService
 
   ) {
     this.naviagationUpdate();
     this.subscribeDBSportUpdate();
+  
   }
 
   /**
@@ -39,23 +40,31 @@ export class MarketUpdateService {
       }
     )
   }
+  
+
+
+
+
+
+
 
   /**
    * Periodically updates the market catalogues every minute.
    * Fetches market updates and updates the cache with market catalogues and active market IDs.
    */
-  @Cron(CronExpression.EVERY_MINUTE)
-  async marketCataloguesUpdate() {
+  // @Cron(CronExpression.EVERY_MINUTE)
+  private async marketCataloguesUpdate() {
     try {
       for (const local of configuration.betfair.localeSupported) {
         const marketCatalogs = await this.marketCatalogService.getMarketUpdate(
           configuration.betfair.marketCatalogNumberMarketsPerRequest,
           local,
         );
+      
         if (marketCatalogs) {
           if (configuration.betfair.defualtLocal === local)
             await Promise.all(marketCatalogs.map(async (marketCatalog) => {
-              await this.marketDetailsService.createMarketDetails(marketCatalog);
+              // await this.marketDetailsService.createMarketDetails(marketCatalog);
             }))
           await this.redisService.setex(
             CachedKeys.getMarketCatalogueCacheKey(local),
@@ -95,7 +104,7 @@ export class MarketUpdateService {
    * Fetches the navigation menu and updates the cache with the navigation data.
    */
   @Cron('0 0-23/1 * * *')
-  async naviagationUpdate() {
+ private  async naviagationUpdate() {
     try {
       await  this.sportSerice.updateCachedSports();
       const naviagations = await this.navigationService.getNavigationMenu();

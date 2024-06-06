@@ -1,5 +1,5 @@
 export * from './memcachedKeys';
-import { parseISO, addHours, isBefore, isEqual } from 'date-fns';
+import { parseISO, addHours, isBefore, isEqual, addDays } from 'date-fns';
 
 import { format } from 'date-fns';
 import { fromZonedTime } from 'date-fns-tz'
@@ -55,13 +55,12 @@ export function getUkDateNow()
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinThreeHours(dateStr: string): boolean {
+    return  true;
   const now = getUkDateNow()
   const dateToCheck = parseISO(dateStr);
   const threeHoursFromNowInUTC = addHours(now, 3);
   return isBefore(dateToCheck, threeHoursFromNowInUTC) || isEqual(dateToCheck, threeHoursFromNowInUTC);
 }
-
-
 
 export function formatToCustomDateString(date: Date): string {
   return format(date, 'MM/dd/yyyy, hh:mm:ss a');

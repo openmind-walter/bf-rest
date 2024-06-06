@@ -5,7 +5,7 @@ import configuration from 'src/configuration';
 import { Sport } from 'src/models/sport';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { CachedKeys } from 'src/utlities';
-import { json } from 'stream/consumers';
+
 
 @Injectable()
 export class SportService {
