@@ -27,6 +27,10 @@ export class MarketUpdateService {
   
   }
 
+
+
+
+
   /**
  * This function subscribes to a specific Redis topic  it calls the `updateCachedSports`
  *  method of the SportService to refresh the cached sports data.
@@ -106,6 +110,19 @@ export class MarketUpdateService {
   @Cron('0 0-23/1 * * *')
  private  async naviagationUpdate() {
     try {
+
+      const   activeMarketIds=await this.navigationService.getNavigationMarketids();
+
+      await this.redisMultiService.publish(configuration.redis.client.clientFrontEndPub,
+        CachedKeys.getBetfairMarketIdsCacheKey(),
+        activeMarketIds?.join(','),
+      );
+
+      await this.redisMultiService.set(configuration.redis.client.clientBackendEndPub,
+        CachedKeys.getBetfairMarketIdsCacheKey(),   configuration.betfair.marketActiveIdsTtl,
+        activeMarketIds?.join(','),
+      );
+
       await  this.sportSerice.updateCachedSports();
       const naviagations = await this.navigationService.getNavigationMenu();
 
@@ -115,6 +132,20 @@ export class MarketUpdateService {
           3900,
           JSON.stringify(naviagations),
         );
+
+
+        const marketIds= await  this.navigationService.getNavigationMarketids();
+        if(marketIds.length>0)
+      {   console.log(marketIds?.length)  
+        await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
+          CachedKeys.getBetfairMarketIdsCacheKey(),
+          3900,
+          marketIds.join(','),
+        );
+           await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
+          CachedKeys.getBetfairMarketIdsCacheKey(),marketIds.join(','));
+      }
+
         console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
       }
     } catch (error) {

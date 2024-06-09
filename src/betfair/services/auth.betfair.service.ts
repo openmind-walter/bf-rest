@@ -95,21 +95,6 @@ export class AuthBetfairService {
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
-      // return  [
-      //   {
-      //       USERNAME: 'BFGBP1002',
-      // PASSWORD: 'Grey74@fire#',
-      //   APP_KEY: 'tXHRtAnahkXCLgB2',
-      //    COUNTRY: 'UK',
-      //     LANG: 'en',
-      //    CREATED_ON: new Date(),
-      //    ACCOUNT_TYPE:'bf',
-      //    CURRENCY:'o',
-      //    ID:11,
-      //    IS_ACTIVE:true,
-      //    IS_SELF_FUNDED:false,
-      //   }
-      // ]
      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account`);
      return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
     } catch (err) {

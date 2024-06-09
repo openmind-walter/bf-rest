@@ -55,10 +55,10 @@ export function getUkDateNow()
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinThreeHours(dateStr: string): boolean {
-    return  true;
+  return true;
   const now = getUkDateNow()
   const dateToCheck = parseISO(dateStr);
-  const threeHoursFromNowInUTC = addHours(now, 3);
+  const threeHoursFromNowInUTC = addDays(now, 1);
   return isBefore(dateToCheck, threeHoursFromNowInUTC) || isEqual(dateToCheck, threeHoursFromNowInUTC);
 }
 
