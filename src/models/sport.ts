@@ -1,12 +1,13 @@
 export class Sport {
-  id: number;
+
   SPORT_ID: number;
   name: string;
   type: string;
   is_active: boolean;
+  ID?: number;
 
   constructor(id: number, sport_id: number, name: string, type: string = 'BF', is_active: boolean = true) {
-      this.id = id;
+      this.ID = id;
       this.SPORT_ID = sport_id;
       this.name = name;
       this.type = type;

@@ -3,18 +3,20 @@ import axios from 'axios';
 import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
-import { NavEntry, NavEntryType, extractParentEventName, getNavEntryOfType, getNavEntryProperty } from 'src/models/navEntry';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
 import { arrayToObjectString, getIndex } from 'src/utlities';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
-import { NavigationService } from './navigation.service';
+import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
 import { SportService } from './sport.service';
+import { NavigationService } from './navigation.service';
 
 
 @Injectable()
 export class MarketDetailsService {
-  constructor(private logger: LoggerService, private navigationService: NavigationService, private sportService:SportService) { }
+  constructor(private logger: LoggerService,private sportService:SportService ,private navigationService:NavigationService ) {
+    this.sportService.updateCachedSports();
+   }
   /**
    * Creates market details for a given market catalogue.
    * @param marketCatalogue The market catalogue for which to create market details.
@@ -23,8 +25,10 @@ export class MarketDetailsService {
    */
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
-      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue.event.id}`))?.data?.result[0];
-      if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
+
+      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue.event.id?.toString()}`))?.data?.result[0];
+        if(marketDetails) return   
+      // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
     }
     catch (error) {
@@ -46,99 +50,76 @@ export class MarketDetailsService {
    * @returns A promise that resolves to the saved market details.
    * @throws {InternalServerErrorException} If an error occurs while adding the market details.
    */
-  private async addMarketDetails(marketCatalogue: MarketCatalogue): Promise<MarketDetails> {
+  private async addMarketDetails(marketCatalogue: MarketCatalogue): Promise<MarketDetailsDTO> {
     try {
+
       const externalMarketId = marketCatalogue.marketId;
       const eventTypeId = marketCatalogue.eventType.id;
       const marketStartTime = marketCatalogue.marketStartTime;
-     const detils= await this.activeMarketDetails()
-      const marketEntery =null
-
-      const navEntry =null
-      let marketTypeName;
-      let marketType;
-      let competitionName
-      let marketName;
+      const isRacingSport = SportType.RACING_SPORTS.has(Number(eventTypeId));
       let raceName: string | null = null;
-      let eventIds
-      let eventId;
-      let eventName
-      let venue
-
-      const isRacingSport = SportType.RACING_SPORTS.has(Number(eventTypeId ));
-      if (isRacingSport) {
+      if (isRacingSport) 
         raceName = marketCatalogue.marketName;
-        competitionName = getNavEntryProperty(navEntry, NavEntryType.GROUP, NavEntry.getName)
-        marketName = getNavEntryProperty(navEntry, NavEntryType.MARKET, NavEntry.getName) ??
-          marketCatalogue.marketName;
-      } else {
-        marketName = marketCatalogue.marketName;
-        competitionName = marketCatalogue?.competition?.name ?? getNavEntryProperty(navEntry, NavEntryType.GROUP, NavEntry.getName)
+     const marketTypeName = marketCatalogue?.description?.marketType;
+     const  marketType = await this.createOrGetMarketType(marketTypeName);
+     if(!marketType ) return null
+      const market_type_id = marketType?.ID;
+      let marketDetails = new MarketDetailsDTO();
+      const  sport= (await this.sportService.getSportBySportId(eventTypeId))
 
-      }
-      if (getNavEntryOfType(navEntry, NavEntryType.EVENT)) {
-        eventId = navEntry.getEventId();
-        eventName = getNavEntryProperty(navEntry, NavEntryType.EVENT, NavEntry.getName);
-        venue = navEntry.getVenue();
-
-      }
-      else {
-        eventId = marketCatalogue.event.id;
-        eventName = marketCatalogue.event.name;
-        venue = marketCatalogue.event.venue;
-      }
-
-
-      marketTypeName = marketCatalogue.description.marketType;
-      marketType = await this.createOrGetMarketType(marketTypeName)
-      const market_type_id=   marketType?.result[0]?.ID
-
-      if (navEntry) {
-        eventIds = navEntry.getEventIds();
-      } else {
-        if (eventId) {
-          eventIds = [eventId];
+      marketDetails.SPORT_ID= Number(sport?.ID);
+      marketDetails.EVENT_ID =  marketCatalogue?.event?.id || ''; //to review
+      let events=await this.navigationService.getEventsOfMarket(externalMarketId)
+      let eventIds = null;
+      let parentEventName=''
+      if( events?.length > 0)
+        {
+      eventIds=arrayToObjectString(events?.map(e=>e?.id)) 
+      parentEventName=events[events.length-1]?.name
         }
-      }
-      const parentEventName = extractParentEventName(navEntry) ?? '';
-      let marketDetails: MarketDetails=new MarketDetails();
-      const  sportId= (await this.sportService.getSportBySportId(eventTypeId))?.SPORT_ID
-      marketDetails.sport_id = Number(sportId);
-      marketDetails.event_id = eventId || '';
-      marketDetails.parent_events_ids =  eventIds?.length>0? arrayToObjectString( eventIds):null;
-      marketDetails.external_market_id = externalMarketId;
-      marketDetails.market_name = marketName;
-      marketDetails.market_start_time = new Date(marketStartTime);
-      marketDetails.event_name = eventName || '';
-      marketDetails.parent_event_name = parentEventName;
-      marketDetails.competition_name = competitionName || '';
-      marketDetails.race_name = raceName || '';
-      marketDetails.venue = venue || '';
-      marketDetails.market_betting_type = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ??0;
-      marketDetails.market_type_id= market_type_id;
-      marketDetails.market_status=MarketStatus.OPEN
-       const  marketId=  (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails))?.data?. result[0]?.INSERT_MARKET_DETAILS;
+      const marketName = marketCatalogue.marketName;
+      marketDetails.PARENT_EVENTS_IDS =  eventIds
+      marketDetails.COMPETITION_NAME
+      marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
+      marketDetails.MARKET_NAME = marketName;
+      marketDetails.MARKET_START_TIME = new Date(marketStartTime);
+      marketDetails.EVENT_NAME = marketCatalogue?.event?.name || '';
+       marketDetails.PARENT_EVENT_NAME = parentEventName;
+      marketDetails.COMPETITION_NAME = marketCatalogue?.competition?.name || '';
+      marketDetails.RACE_NAME = raceName || '';
+      marketDetails.VENUE = marketCatalogue?.event?.venue || '';
+      marketDetails.MARKET_BETTING_TYPE = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ?? 0;
+      marketDetails.MARKET_TYPE_ID = market_type_id;
+      marketDetails.MARKET_STATUS = MarketStatus.OPEN
+       const saveMaketDetsils =await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
+      const marketId = saveMaketDetsils?.data?.result[0]?. INSERT_MARKET_DETAILS;
       if (marketId) {
-        marketDetails.id=marketId
+        marketDetails.ID = Number(marketId)
         const marketCatalogueRunners = marketCatalogue.runners
         await Promise.all(marketCatalogueRunners?.map(async (runner) => {
-          let selectionDetails: SelectionDetails= new SelectionDetails();
-          selectionDetails.external_selection_id = runner?.selectionId;
-          selectionDetails.selection_name = runner?.runnerName;
-          const selectionId= (await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails))?.data?.result[0]?.INSERT_SELECTION_DETAILS;
-
+          let selectionDetails: SelectionDetails = new SelectionDetails();
+          selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
+          selectionDetails.SELECTION_NAME= runner?.runnerName;
+          const saveSelection =await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails)
+          const selectionId =  saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
-            let marketSelection: MarketSelection =new MarketSelection()
-            marketSelection.selection_details_id=selectionId
-            marketSelection.handicap = runner?.handicap;
-            marketSelection.market_details_id=marketId
-          await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection) ;
+            let marketSelection: MarketSelection = new MarketSelection()
+            marketSelection.SELECTION_DETAILS_ID = selectionId
+            marketSelection.HANDICAP = runner?.handicap;
+            marketSelection.MARKET_DETAILS_ID = marketId
+            await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_selection`, marketSelection);
+ 
           }
         }))
-           return marketDetails
+        return marketDetails
       }
-       return null;
-
+      else
+     { this.logger.error(
+        `Error unable to create  MarketDetails : `,
+        MarketDetailsService.name,
+      );
+      return null;
+    }
     }
     catch (error) {
       this.logger.error(
@@ -185,7 +166,7 @@ export class MarketDetailsService {
    * @returns The updated `marketDetails` object if the market is dirty, otherwise the original `marketDetails` object.
    */
   private async getWithDirtyCheckingInspection(marketCatalogue: MarketCatalogue, marketDetails: MarketDetails) {
-    const isMarketDirty =new Date(
+    const isMarketDirty = new Date(
       marketDetails.market_start_time)?.getTime()
       != new Date(marketCatalogue.marketStartTime)?.getTime();
     if (isMarketDirty) {
@@ -218,30 +199,26 @@ export class MarketDetailsService {
    * @param marketTypeName - The name of the market type.
    * @returns A promise that resolves to the MarketType object.
    */
-  private async createOrGetMarketType(marketTypeName: string) {
+  private async createOrGetMarketType(MARKET_TYPE: string) {
     try {
-      const marketType = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_type/OVER_UNDER_25`))?.data as MarketType;
-      if (marketType) return marketType;
-      else
-        return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_type`, { market_type: marketTypeName }))?.data as MarketType;
+      const marketType = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_type/${MARKET_TYPE}`))?.data ;
+      if (marketType?.result?.length>0) return (marketType?.result[0]);
+      else{
+       const response=(await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_type`, { MARKET_TYPE }))?.data;
+       if(response) return  await this.createOrGetMarketType(MARKET_TYPE)
+    }
     } catch (error) {
       this.logger.error(
         `Error  createOrGetMarketType: ${error}`,
         MarketDetailsService.name,
       );
     }
-
   }
 
 
-  async getMarketDetails()
-  {
-    try{
-
-     return  (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details`))?.data?.result as MarketDetails[] ;
-
-
-
+  async getMarketDetails() {
+    try {
+      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details`))?.data?.result as MarketDetails[];
     } catch (error) {
       this.logger.error(
         `Error  getMarketDetails: ${error}`,

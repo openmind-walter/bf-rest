@@ -1,13 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { NavMenu } from 'src/models';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getEventTypeType } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getActiveMarketIds, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
-import { MarketCatalogService } from './market.catalog.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 
@@ -16,7 +14,6 @@ export class NavigationService {
   constructor(private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private marketCatalogService: MarketCatalogService,
     private redisMultiService:RedisMultiService
   ) { }
 
@@ -25,9 +22,9 @@ export class NavigationService {
  * Retrieves the navigation menu from the Betfair API.
  * @returns A Promise that resolves with the navigation menu data.
  */
-  private async getFilterdRootMenu() {
+   async getFilterdRootMenu() {
     try {
-      const sportsIds = await this.sportService.getCachedSports();
+      const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
         const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getBetfairNavigationCacheKey())
 
@@ -126,7 +123,10 @@ export class NavigationService {
     */
   async getSports() {
     try {
+
+    
       const eventTypes = await this.getFilterdRootMenu();
+    //  
       if (eventTypes) {
         const activeMarketEvent = fliterSports(eventTypes)
         return getEventTypeType(activeMarketEvent)
@@ -162,13 +162,11 @@ export class NavigationService {
  * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
  */
 
-  async getEventMarket(id) {
+  async getEventMarket( eventNav, markets) {
     const eventTypes = await this.getFilterdRootMenu()
     if (eventTypes) {
-      const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return null
-      const { event, parent, marketIds } = eventNav;
-      const markets = await this.marketCatalogService.getMarkets(marketIds)
+      const { event, parent } = eventNav;
       if (markets) {
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
@@ -194,6 +192,23 @@ export class NavigationService {
     }
 
   }
+
+
+  async getNavigationMarketids()
+  {
+    const eventTypes = await this.getFilterdRootMenu()
+    return getActiveMarketIds(eventTypes )
+  }
+
+
+  async getEventsOfMarket(marketId)
+  {
+    const eventTypes = await this.getFilterdRootMenu()
+    return  findEventsOfMarket(eventTypes,marketId)
+  }
+
+
+
 
 
 

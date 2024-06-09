@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
-import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { SportService } from './sport.service';
+
+
 
 @Injectable()
 export class MarketUpdateService {
@@ -17,12 +19,17 @@ export class MarketUpdateService {
     private logger: LoggerService,
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
-    private sportSerice: SportService
+    private sportSerice: SportService,
 
   ) {
     this.naviagationUpdate();
     this.subscribeDBSportUpdate();
+  
   }
+
+
+
+
 
   /**
  * This function subscribes to a specific Redis topic  it calls the `updateCachedSports`
@@ -37,25 +44,32 @@ export class MarketUpdateService {
       }
     )
   }
+  
+
+
+
+
+
+
 
   /**
    * Periodically updates the market catalogues every minute.
    * Fetches market updates and updates the cache with market catalogues and active market IDs.
    */
-  @Cron(CronExpression.EVERY_MINUTE)
-  async marketCataloguesUpdate() {
+  // @Cron(CronExpression.EVERY_MINUTE)
+  private async marketCataloguesUpdate() {
     try {
       for (const local of configuration.betfair.localeSupported) {
         const marketCatalogs = await this.marketCatalogService.getMarketUpdate(
           configuration.betfair.marketCatalogNumberMarketsPerRequest,
           local,
         );
+      
         if (marketCatalogs) {
-          //   to  do
-          //       if(configuration.betfair.localeSupported=='en')
-          //    await Promise.all(marketCatalogs.map(async(marketCatalog)=>{
-          //    await this.marketDetailsService.createMarketDetails(marketCatalog);
-          // }))
+          if (configuration.betfair.defualtLocal === local)
+            await Promise.all(marketCatalogs.map(async (marketCatalog) => {
+              // await this.marketDetailsService.createMarketDetails(marketCatalog);
+            }))
           await this.redisService.setex(
             CachedKeys.getMarketCatalogueCacheKey(local),
             configuration.betfair.marketCatalogueTtl,
@@ -94,8 +108,22 @@ export class MarketUpdateService {
    * Fetches the navigation menu and updates the cache with the navigation data.
    */
   @Cron('0 0-23/1 * * *')
-  async naviagationUpdate() {
+ private  async naviagationUpdate() {
     try {
+
+      const   activeMarketIds=await this.navigationService.getNavigationMarketids();
+
+      await this.redisMultiService.publish(configuration.redis.client.clientFrontEndPub,
+        CachedKeys.getBetfairMarketIdsCacheKey(),
+        activeMarketIds?.join(','),
+      );
+
+      await this.redisMultiService.set(configuration.redis.client.clientBackendEndPub,
+        CachedKeys.getBetfairMarketIdsCacheKey(),   configuration.betfair.marketActiveIdsTtl,
+        activeMarketIds?.join(','),
+      );
+
+      await  this.sportSerice.updateCachedSports();
       const naviagations = await this.navigationService.getNavigationMenu();
 
       if (naviagations) {
@@ -104,6 +132,20 @@ export class MarketUpdateService {
           3900,
           JSON.stringify(naviagations),
         );
+
+
+        const marketIds= await  this.navigationService.getNavigationMarketids();
+        if(marketIds.length>0)
+      {  
+        await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
+          CachedKeys.getBetfairMarketIdsCacheKey(),
+          3900,
+          marketIds.join(','),
+        );
+           await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
+          CachedKeys.getBetfairMarketIdsCacheKey(),marketIds.join(','));
+      }
+
         console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
       }
     } catch (error) {

@@ -2,12 +2,13 @@ import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { NavigationService } from './services/navigation.service';
+import { MarketEventService } from './services/marketevent.service';
 
 
 @ApiTags('Navigation')
 @Controller('navigation')
 export class NavigationController {
-  constructor(  private  navigationService:NavigationService){}
+  constructor(  private  navigationService:NavigationService,private  marketEventService:MarketEventService){}
   @Get('sports')
   async getSports()
   {
@@ -62,7 +63,7 @@ export class NavigationController {
   async getEventMarket(@Param('id') id: string)
   {
     try {
-      const data = await await  this.navigationService.getEventMarket(id);
+      const data = await await  this.marketEventService.getEventMarket(id);
       if (!data) {
         throw new NotFoundException(`Event markets with id not found`);
       }
