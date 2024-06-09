@@ -1,0 +1,54 @@
+
+import { Injectable } from '@nestjs/common';
+import { NavigationService } from './navigation.service';
+import { MarketCatalogService } from './market.catalog.service';
+import { LoggerService } from 'src/common';
+import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
+import { findNavEvent } from 'src/utlities/navaigation';
+
+@Injectable()
+export class MarketEventService { 
+    constructor( private navigationService:NavigationService, private marketCatalogService:MarketCatalogService ,private logger:LoggerService) { }
+
+
+    /**
+ * Retrieves event and market details based on the given event ID.
+ *
+ * @param id - The ID of the event to retrieve details for.
+ * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
+ */
+
+  async getEventMarket(id) {
+    const eventTypes = await this.navigationService.getFilterdRootMenu()
+    if (eventTypes) {
+      const eventNav = findNavEvent(eventTypes, id)
+      if (!eventNav) return null
+      const { event, parent, marketIds } = eventNav;
+      const markets = await this.marketCatalogService.getMarkets(marketIds)
+      if (markets) {
+        let marketEvent = new MarketEvent()
+        marketEvent.id = event.id;
+        marketEvent.name = event.name
+        marketEvent.countryCode=  markets[0]?.event?.countryCode
+        marketEvent.openDate = markets[0]?.event?.openDate
+        marketEvent.timezone = markets[0]?.event?.timezone
+        marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
+
+
+    
+        return new EventMarketDto(marketEvent, parent, markets)
+      }
+      return null
+    }
+
+    try {
+    } catch (error) {
+      this.logger.error(
+        `Error   navigation  getEventMarke ${error}`,
+        NavigationService.name,
+      );
+    }
+
+  }
+
+}

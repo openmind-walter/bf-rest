@@ -135,15 +135,13 @@ export class MarketCatalogService {
             {
               {
                 const response = await this.getMarketUpdate(maxResults, local)
-                await  this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-                  configuration.redis.topic.defaultbetfairCatlog,
-                  configuration.betfair.marketCatalogueTtl,JSON.stringify( response ))
-
-                if(response )
-                      return await this.marketChachUpdate(response);
-                
-                  
-        
+                if(response )  
+                   {            
+                    this.marketChachUpdate(response);
+                    await  this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+                      configuration.redis.topic.defaultbetfairCatlog,
+                      configuration.betfair.marketCatalogueTtl,JSON.stringify( response ))
+                   }          
                   return response?.map(market => {
                     delete market.description
                     return market
@@ -212,7 +210,7 @@ export class MarketCatalogService {
             marketIds.length,
           );
      const data=await this.listMarketCatalog(getMarketCatalogDto);
-        if(data) await this.marketChachUpdate(data);
+        if(data)  this.marketChachUpdate(data);
              
           return data;
       }
@@ -294,7 +292,7 @@ export class MarketCatalogService {
                 configuration.betfair.marketCatalogueTtl,
                 JSON.stringify( [ ...marketCatalogs,marketCatalog]),
               );
-            // await this.marketDetailsService.createMarketDetails(marketCatalog)
+             await this.marketDetailsService.createMarketDetails(marketCatalog)
             }
 
       }))

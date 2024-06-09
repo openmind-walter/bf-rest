@@ -136,7 +136,7 @@ export class MarketUpdateService {
 
         const marketIds= await  this.navigationService.getNavigationMarketids();
         if(marketIds.length>0)
-      {   console.log(marketIds?.length)  
+      {  
         await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
           CachedKeys.getBetfairMarketIdsCacheKey(),
           3900,

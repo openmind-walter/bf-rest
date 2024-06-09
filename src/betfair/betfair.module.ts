@@ -11,6 +11,7 @@ import { MarketDetailsService } from './services/market.details.service';
 import { MarketUpdateService } from './services/market.update.service';
 import { NavigationService } from './services/navigation.service';
 import { SportService } from './services/sport.service';
+import { MarketEventService } from './services/marketevent.service';
 
 
 @Module({
@@ -21,7 +22,8 @@ import { SportService } from './services/sport.service';
     MarketUpdateService,
     SportService,
     NavigationService,
-    MarketDetailsService
+    MarketDetailsService,
+    MarketEventService
   ],
   imports: [
     HttpModule, RedisModule,

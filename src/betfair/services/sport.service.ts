@@ -10,7 +10,7 @@ import { CachedKeys } from 'src/utlities';
 @Injectable()
 export class SportService {
   constructor(private logger: LoggerService, private redisMultiService: RedisMultiService) { }
-
+  
   /**
    * Fetches the list of all sports from the API server.
    * @returns {Promise<Sport[]>} A promise that resolves to an array of Sport objects.
