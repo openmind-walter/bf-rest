@@ -2,9 +2,10 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
+import configuration from 'src/configuration';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { CachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
-import { RedisService } from '../../redis/redis.service';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
 
@@ -13,7 +14,7 @@ import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
 export class AuthBetfairService {
 
   constructor(
-    private redisService: RedisService,
+    private redisService: RedisMultiService,
     private logger: LoggerService,
   ) {
   }
@@ -42,6 +43,14 @@ export class AuthBetfairService {
     }
   }
 
+  async getStoredBfAuth(): Promise<GetBetfairAuthDto[] | null> {
+    const bf_token_st = await this.redisService.get(configuration.redis.client.clientBackEnd,
+      CachedKeys.getBetfairSessionCacheKey());
+    if (!bf_token_st) return null;
+    return JSON.parse(bf_token_st)
+
+  }
+
   /**
    * Retrieves Betfair authentication token from Redis.
    *
@@ -49,21 +58,16 @@ export class AuthBetfairService {
    */
   async getBetfairAuthRedisToken(): Promise<GetBetfairAuthDto | null> {
     try {
-      let auth = null;
+      const bf_tokens = await this.getStoredBfAuth()
+      if (bf_tokens?.length > 0) return bf_tokens[0] as GetBetfairAuthDto;
       const betfairCreds = await this.getBetfairCreds();
-      for (const betfairCred of betfairCreds) {   
-        auth = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(betfairCred.USERNAME));
-        if (auth) break;
+      for (const betfairCred of betfairCreds) {
+        const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
+          this.login((sessionKey) => resolve(sessionKey), betfairCred);
+        });
+        if (auth) return auth;
       }
-      if (!auth){
-        for (const betfairCred of betfairCreds) {
-          auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
-            this.login((sessionKey) => resolve(sessionKey), betfairCred);
-          });
-          if (auth) break;
-        }
-      }
-      return auth; // return token if found, otherwise null
+
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedis token: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -78,13 +82,29 @@ export class AuthBetfairService {
    * @param appKey Betfair application key.
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
-  async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key): Promise<string> {
+  async setBetfairAuthRedis(response: BetfairAuth, bf_username: string, app_key: string): Promise<string> {
+    const auth = { bf_username, token: response.responseBody.token, app_key };
 
-  
-    return await this.redisService.setBfAuth(
-      CachedKeys.getBetfairSessionTokenCacheKey(bf_username),
-        Number(process.env.BF_TOKEN_TTL)||432000,
-      { bf_username: bf_username, token: response.responseBody.token, app_key }
+    const bf_tokens = await this.getStoredBfAuth();
+
+    // Initialize auths with the filtered array or an empty array
+    const auths = (bf_tokens ?? []).filter(a => a.bf_username !== bf_username);
+
+    // Add the new auth
+    auths.push(auth);
+    // Set the value in Redis
+    return await this.updateStoreBfAuth(auths);
+  }
+
+
+
+  private async updateStoreBfAuth(bf_tokens_updated: GetBetfairAuthDto[]) {
+    if (!bf_tokens_updated?.length) return
+    return await this.redisService.set(
+      configuration.redis.client.clientBackEnd,
+      CachedKeys.getBetfairSessionCacheKey(),
+      Number(process.env.BF_TOKEN_TTL) || 432000,
+      JSON.stringify(bf_tokens_updated)
     );
   }
 
@@ -95,8 +115,8 @@ export class AuthBetfairService {
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
-     const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account`);
-     return response?.data?.result ? (response?.data.result  as BetfairCredDto[]).filter(b=>b.IS_ACTIVE==true): null;
+      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/quote`);
+      return response?.data?.result ? (response?.data.result as BetfairCredDto[]).filter(b => b.IS_ACTIVE == true) : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
       return [];
@@ -127,7 +147,10 @@ export class AuthBetfairService {
 */
   async clearSessionToken(bf_username) {
     try {
-      return (await this.redisService.del(CachedKeys.getBetfairSessionTokenCacheKey(bf_username))) == 1 ? true : false;
+      const bf_tokens = await this.getStoredBfAuth();
+      if (bf_tokens.filter(b => b.bf_username == bf_username)?.length == 0) return false;
+      const bfTokensFiltered = bf_tokens.filter(b => b.bf_username == bf_username)
+      return await this.updateStoreBfAuth(bfTokensFiltered);
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedisKey: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -144,7 +167,7 @@ export class AuthBetfairService {
   async getSessionKey(bf_username?: string): Promise<GetBetfairAuthDto | null> {
     try {
       if (!bf_username) return await this.getBetfairAuthRedisToken();
-      const sessionToken = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(bf_username));
+      const sessionToken = (await this.getStoredBfAuth())?.find(s => s.bf_username == bf_username)
       if (sessionToken) return sessionToken;
       const bf_cred = await this.getBetfairCred(bf_username)
       if (!bf_cred || !bf_cred?.IS_ACTIVE) return null;
@@ -166,9 +189,10 @@ export class AuthBetfairService {
     try {
       const betfairCreds = await this.getBetfairCreds();
       return await Promise.all(betfairCreds.map(async (bf_cred) => {
-        const sessionToken = await this.redisService.getBfAuth(CachedKeys.getBetfairSessionTokenCacheKey(bf_cred.USERNAME));
-        if (sessionToken){
-          return sessionToken as GetBetfairAuthDto};
+        const sessionToken = (await this.getStoredBfAuth())?.find(s => s.bf_username == bf_cred.USERNAME)
+        if (sessionToken) {
+          return sessionToken as GetBetfairAuthDto
+        };
         const sessionLoginToken = new Promise<GetBetfairAuthDto | null>((resolve) => {
           this.login((sessionKey) => resolve(sessionKey), bf_cred);
         });
@@ -186,7 +210,7 @@ export class AuthBetfairService {
 
   /**
  * Makes a POST request to the specified URL with the provided data and headers.
- * 
+ *
  * @param {string} url - The URL to which the request is made.
  * @param {string} def - The JSON string representing the data to be sent in the request body.
  * @param {string} sessionKey - The session key for authentication with the Betfair API.
@@ -194,7 +218,7 @@ export class AuthBetfairService {
  * @returns {Promise} - The Axios promise representing the HTTP request.
  * @throws {InternalServerErrorException} - Throws an error if the request fails.
  */
- makeRequest(
+  makeRequest(
     url: string,
     def: string,
     sessionKey: string,

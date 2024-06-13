@@ -32,9 +32,9 @@ export class RedisService {
 
 
 
-  async setBfAuth(id:string, seconds: number,valueBf:GetBetfairAuthDto) {
+  async setBfAuth(id: string, seconds: number, valueBf: GetBetfairAuthDto) {
     const value = JSON.stringify(valueBf);
-    return await this.redisClient.setex( id,seconds, value);
+    return await this.redisClient.setex(id, seconds, value);
 
 
   }
