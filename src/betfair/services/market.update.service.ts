@@ -3,7 +3,6 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
-import { RedisService } from 'src/redis/redis.service';
 import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
@@ -15,7 +14,7 @@ import { SportService } from './sport.service';
 export class MarketUpdateService {
   constructor(
     private marketCatalogService: MarketCatalogService,
-    private redisService: RedisService,
+    private redisService: RedisMultiService,
     private logger: LoggerService,
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
@@ -70,7 +69,8 @@ export class MarketUpdateService {
             await Promise.all(marketCatalogs.map(async (marketCatalog) => {
               // await this.marketDetailsService.createMarketDetails(marketCatalog);
             }))
-          await this.redisService.setex(
+          await this.redisService.set(
+            configuration.redis.client.clientFrontEnd,
             CachedKeys.getMarketCatalogueCacheKey(local),
             configuration.betfair.marketCatalogueTtl,
             JSON.stringify(marketCatalogs),
@@ -81,11 +81,13 @@ export class MarketUpdateService {
               .map((market) => market.marketId)
               .join(',');
             await this.redisService.publish(
+              configuration.redis.client.clientFrontEndPub,
               CachedKeys.getBetfairMarketIdsCacheKey(),
               marketIds,
             );
 
-            await this.redisService.setex(
+            await this.redisService.set(
+              configuration.redis.client.clientFrontEnd,
               CachedKeys.getBetfairMarketIdsCacheKey(),
               configuration.betfair.marketActiveIdsTtl,
               JSON.stringify(marketIds),

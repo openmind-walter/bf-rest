@@ -88,11 +88,15 @@ export class BetfairController {
   ) {
     try {
       const { maxResults, local ,eventTypeId } = dto;
-      const response =
+      let response =
         await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(
           maxResults ? maxResults : undefined,local,
           eventTypeId
         );
+        response= response?.map(market => {
+           delete market.description
+          return market
+        })
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
