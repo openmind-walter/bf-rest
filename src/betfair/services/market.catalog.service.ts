@@ -3,6 +3,7 @@ import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import {
   MarketCatalogue,
+  MarketCatalogueCacheKey,
   MarketFilter,
   MarketProjection,
   MarketSort,
@@ -128,10 +129,10 @@ export class MarketCatalogService {
     eventTypeId?: string,
   ) {
     try { 
-        
+         const  catchKey= new  MarketCatalogueCacheKey(maxResults, local, eventTypeId).getkey()
       let marketCatalogStored =  await  this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
-          configuration.redis.topic.defaultbetfairCatlog)
-          if(!marketCatalogStored)
+        catchKey)
+        if(!marketCatalogStored)
             {
               {
                 const response = await this.getMarketUpdate(maxResults, local)
@@ -139,23 +140,17 @@ export class MarketCatalogService {
                    {            
                     this.marketChachUpdate(response);
                     await  this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-                      configuration.redis.topic.defaultbetfairCatlog,
+                      catchKey,
                       configuration.betfair.marketCatalogueTtl,JSON.stringify( response ))
                    }          
-                  return response?.map(market => {
-                    delete market.description
-                    return market
-                  })
+                  return response
               }
             }
         let marketCatalog= JSON.parse(marketCatalogStored) as MarketCatalogue[]
         if (eventTypeId)
           marketCatalog = marketCatalog.filter(m => m.eventType.id === eventTypeId);
         const marketCatalogs = marketCatalog?.length ? marketCatalog.slice(-maxResults) : [];
-        return marketCatalogs?.map(market => {
-          delete market.description
-          return market
-        })
+        return marketCatalogs
       } 
 
     catch (error) {
@@ -285,7 +280,7 @@ export class MarketCatalogService {
           CachedKeys.getMarketCatalogueCacheKey(local));
           if(!marketCatalogsCache) marketCatalogsCache="[]";
           const marketCatalogs= JSON.parse(marketCatalogsCache) as MarketCatalogue[]
-          if(!marketCatalogs.find(m=>m.marketId==marketCatalog.marketId))
+          if(!marketCatalogs.find(m=>m.marketId==marketCatalog.marketId))       
             {
               await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
                 CachedKeys.getMarketCatalogueCacheKey(local),

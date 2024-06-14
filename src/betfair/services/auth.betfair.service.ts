@@ -99,7 +99,6 @@ export class AuthBetfairService {
 
 
   private async updateStoreBfAuth(bf_tokens_updated: GetBetfairAuthDto[]) {
-    if (!bf_tokens_updated?.length) return
     return await this.redisService.set(
       configuration.redis.client.clientBackEnd,
       CachedKeys.getBetfairSessionCacheKey(),
@@ -116,7 +115,7 @@ export class AuthBetfairService {
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/quote`);
-      return response?.data?.result ? (response?.data.result as BetfairCredDto[]).filter(b => b.IS_ACTIVE == true) : null;
+      return response?.data?.result?.length>0 ? (response?.data.result as BetfairCredDto[]).filter(b => b.IS_ACTIVE == true) : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
       return [];
@@ -148,9 +147,10 @@ export class AuthBetfairService {
   async clearSessionToken(bf_username) {
     try {
       const bf_tokens = await this.getStoredBfAuth();
-      if (bf_tokens.filter(b => b.bf_username == bf_username)?.length == 0) return false;
-      const bfTokensFiltered = bf_tokens.filter(b => b.bf_username == bf_username)
-      return await this.updateStoreBfAuth(bfTokensFiltered);
+      if (!bf_tokens.find(b => b.bf_username == bf_username)) return false;
+      const bfTokensFiltered = bf_tokens.filter(b => b.bf_username !== bf_username)
+       await this.updateStoreBfAuth(bfTokensFiltered);
+      return true
     } catch (err) {
       this.logger.error(`Error getting betfairAuthRedisKey: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);

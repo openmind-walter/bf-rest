@@ -1,8 +1,8 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class GetSportsMatchOddsAndWinHighlightsQueryDto {
-  @ApiPropertyOptional({ type: Date, description: 'Start time of the market' })
-  marketStartTime?: Date;
+  // @ApiPropertyOptional({ type: Date, description: 'Start time of the market' })
+  // marketStartTime?: Date;
 
   @ApiPropertyOptional({
     type: Number,
