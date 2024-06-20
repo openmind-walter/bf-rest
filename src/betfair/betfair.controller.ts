@@ -94,8 +94,7 @@ export class BetfairController {
           eventTypeId
         );
         response= response?.map(market => {
-           delete market.description
-          return market
+          return {...market, description:null}
         })
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
