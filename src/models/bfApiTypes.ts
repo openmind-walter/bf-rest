@@ -167,8 +167,8 @@ export enum MarketSort {
 }
 
 export type MarketTimeRange = {
-  from: string;
-  to: string;
+  from: string | Date;
+  to?: string | Date;
 };
 
 export declare enum OrderStatus {
