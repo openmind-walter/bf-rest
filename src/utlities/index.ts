@@ -65,3 +65,11 @@ export function isValidDateWithinThreeHours(dateStr: string): boolean {
 export function formatToCustomDateString(date: Date): string {
   return format(date, 'MM/dd/yyyy, hh:mm:ss a');
 }
+
+export function formatString(input: string): string {
+  if(!input)  return  input
+  const trimmedString = input.trim();
+  const escapedString = trimmedString.replace(/'/g, "''");
+  const formattedString = ''+`${escapedString}`;
+  return formattedString;
+}

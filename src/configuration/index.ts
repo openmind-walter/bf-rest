@@ -5,7 +5,7 @@ export default {
     localeSupported: ['en', 'da', 'de', 'it', 'pt', 'ru', 'es', 'sv'],
     defualtLocal:'en',
     bfResponseCachTime: 180,
-    marketCatalogueTtl: 1800,
+    marketCatalogueTtl: 180,
     marketActiveIdsTtl:432000,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,

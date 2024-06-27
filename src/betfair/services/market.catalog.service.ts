@@ -107,7 +107,7 @@ export class MarketCatalogService {
           sort,
           maxResults,
           locale
-        },
+        },  
       );
       return res ? res.data?.result : null;
     } catch (error) {
@@ -298,6 +298,44 @@ export class MarketCatalogService {
         `error marketCataloguesUpdate : ${error}`,
       MarketCatalogService.name,
       );
+    }
+  }
+
+
+
+
+
+   /**
+   * Retrieves the market catalogue for aspecific market IDs.
+   *
+   * @param marketIds The IDs of the market.
+   * @param locale Optional. The locale of the market.
+   * @returns The market catalogue for the specified market ID.
+   */
+   async getMarketsByEvent(eventId:string) {
+    try {
+      let eventMarketStored =null
+        await  this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
+        CachedKeys.getEventMarketsCacheKey(eventId))
+      if (eventMarketStored )
+       {
+        return  JSON.parse(eventMarketStored);
+      }
+     else {
+         const getMarketCatalogDto =
+          GetMarketCatalogDto.getMarketCatalogDtoInstance(
+            { eventIds:[eventId]},
+            this.COMMON_PROJECTION,
+            MarketSort.FIRST_TO_START
+          );
+     const data=await this.listMarketCatalog(getMarketCatalogDto);
+        if(data)  this.marketChachUpdate(data);
+        await  this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+          CachedKeys.getEventMarketsCacheKey(eventId),180,JSON.stringify(data))
+          return data;
+      }
+    } catch (error) {
+      this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
     }
   }
 

@@ -55,10 +55,10 @@ export class GetMarketCatalogDto {
   maxResults: number = 100;
 
   static getMarketCatalogDtoInstance(
-    filter,
+    filter:MarketFilter,
     marketProjection,
     sort,
-    maxResults,
+    maxResults:number=100,
   ): GetMarketCatalogDto {
     const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
     getMarketCatalogDto.filter = filter ? filter : null;

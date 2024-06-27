@@ -24,7 +24,7 @@ export class MarketEventService {
       const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return null
       const { event, parent, marketIds } = eventNav;
-      const markets = await this.marketCatalogService.getMarkets(marketIds)
+      const markets = await this.marketCatalogService.getMarketsByEvent(id)
       if (markets) {
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
