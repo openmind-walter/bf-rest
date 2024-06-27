@@ -4,7 +4,7 @@ import { LoggerService } from 'src/common';
 import { MarketBettingType, MarketCatalogue, MarketStatus, } from 'src/models';
 import { READY_FOR_SETTLEMENT_STATES } from 'src/models/marketStatus';
 import { MarketSelection, SelectionDetails } from 'src/models/selectionDetails';
-import { arrayToObjectString, getIndex } from 'src/utlities';
+import { arrayToObjectString, formatString, getIndex } from 'src/utlities';
 import { MarketDetails, MarketType } from '../../models/marketDetails';
 import { SportType } from '../../models/sportType';
 import { MarketDetailsDTO } from '../dto/MarketDetails.dto';
@@ -27,7 +27,7 @@ export class MarketDetailsService {
     try {
 
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue.event.id?.toString()}`))?.data?.result[0];
-        if(marketDetails) return   
+      if(marketDetails) return   
       // if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
     }
@@ -77,17 +77,18 @@ export class MarketDetailsService {
       eventIds=arrayToObjectString(events?.map(e=>e?.id)) 
       parentEventName=events[events.length-1]?.name
         }
-      const marketName = marketCatalogue.marketName;
+
+      const marketName = formatString(marketCatalogue.marketName);
       marketDetails.PARENT_EVENTS_IDS =  eventIds
       marketDetails.COMPETITION_NAME
       marketDetails.EXTERNAL_MARKET_ID = externalMarketId;
       marketDetails.MARKET_NAME = marketName;
       marketDetails.MARKET_START_TIME = new Date(marketStartTime);
-      marketDetails.EVENT_NAME = marketCatalogue?.event?.name || '';
-       marketDetails.PARENT_EVENT_NAME = parentEventName;
-      marketDetails.COMPETITION_NAME = marketCatalogue?.competition?.name || '';
-      marketDetails.RACE_NAME = raceName || '';
-      marketDetails.VENUE = marketCatalogue?.event?.venue || '';
+      marketDetails.EVENT_NAME = formatString(marketCatalogue?.event?.name) || '';
+       marketDetails.PARENT_EVENT_NAME = formatString(parentEventName);
+      marketDetails.COMPETITION_NAME = formatString(marketCatalogue?.competition?.name) || '';
+      marketDetails.RACE_NAME = formatString(raceName) || '';
+      marketDetails.VENUE = formatString(marketCatalogue?.event?.venue) || '';
       marketDetails.MARKET_BETTING_TYPE = getIndex(MarketBettingType, marketCatalogue.description.bettingType) ?? 0;
       marketDetails.MARKET_TYPE_ID = market_type_id;
       marketDetails.MARKET_STATUS = MarketStatus.OPEN
@@ -114,7 +115,9 @@ export class MarketDetailsService {
         return marketDetails
       }
       else
-     { this.logger.error(
+     {
+      // console.log(saveMaketDetsils)
+      this.logger.error(
         `Error unable to create  MarketDetails : `,
         MarketDetailsService.name,
       );

@@ -322,8 +322,7 @@ export class MarketCatalogService {
         return  JSON.parse(eventMarketStored);
       }
      else {
-      console.log('in')
-        const getMarketCatalogDto =
+         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
             { eventIds:[eventId]},
             this.COMMON_PROJECTION,
