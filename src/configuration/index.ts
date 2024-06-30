@@ -2,10 +2,12 @@ export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
     navigationUrl:"https://api.betfair.com/exchange/betting/rest/v1/en/navigation/menu.json",
-    localeSupported: ['en', 'da', 'de', 'it', 'pt', 'ru', 'es', 'sv'],
+    localeSupported: ['en', 'da'
+      //  'de',  'it', 'pt', 'ru', 'es', 'sv'
+      ],
     defualtLocal:'en',
-    bfResponseCachTime: 180,
-    marketCatalogueTtl: 180,
+    bfResponseCachTime: 800,
+    marketCatalogueTtl: 380,
     marketActiveIdsTtl:432000,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100

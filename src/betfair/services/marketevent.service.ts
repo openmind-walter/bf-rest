@@ -5,6 +5,7 @@ import { MarketCatalogService } from './market.catalog.service';
 import { LoggerService } from 'src/common';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
+import { EventMarketFilter } from '../dto/eventMarketFilter';
 
 @Injectable()
 export class MarketEventService { 
@@ -18,13 +19,14 @@ export class MarketEventService {
  * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
  */
 
-  async getEventMarket(id) {
+  async getEventMarket(id,local?) {
+
     const eventTypes = await this.navigationService.getFilterdRootMenu()
     if (eventTypes) {
       const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return null
       const { event, parent, marketIds } = eventNav;
-      const markets = await this.marketCatalogService.getMarketsByEvent(id)
+      const markets = await this.marketCatalogService.getMarketsByEvent(id,local)
       if (markets) {
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
