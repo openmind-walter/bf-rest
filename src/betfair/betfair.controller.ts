@@ -10,6 +10,8 @@ import { ApiMessage, ApiResponseDto } from 'src/common';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market.catalog.service';
+import { MarketFilter } from 'src/models';
+import { MarketStatusFilter } from './dto/marketStatusFilter';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -21,13 +23,13 @@ export class BetfairController {
   ) { }
 
   @Get('market_status')
-  async getMarkets(@Query('ids') ids: string) {
+  async getMarkets(@Query()  marketStatusFilter:  MarketStatusFilter) {
     try {
-      const idArray = ids ? ids.split(',').map((id) => id) : [];
+      const idArray =  marketStatusFilter.ids ?  marketStatusFilter.ids.split(',').map((id) => id) : [];
       if (idArray.length === 0) {
         throw new NotFoundException('No valid IDs provided');
       }
-        let markets = await this.marketCatalogService.getMarkets(idArray);
+        let markets = await this.marketCatalogService.getMarkets(idArray,marketStatusFilter?.local);
         markets = markets?.length==1?markets[0]: markets   
       if (! markets) {
         throw new NotFoundException(`Market with IDs not found`);
@@ -87,12 +89,8 @@ export class BetfairController {
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      const { maxResults, local ,eventTypeId } = dto;
       let response =
-        await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(
-          maxResults ? maxResults : undefined,local,
-          eventTypeId
-        );
+        await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(dto);
         response= response?.map(market => {
           return {...market, description:null}
         })
@@ -101,7 +99,4 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, err?.message);
     }
   }
-
-
-
 }
