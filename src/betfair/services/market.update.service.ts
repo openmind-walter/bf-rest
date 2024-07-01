@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
+import { Cron } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
@@ -21,11 +21,10 @@ export class MarketUpdateService {
     private sportService: SportService,
 
   ) {
-   
+
     this.naviagationUpdate();
-    this. marketCataloguesUpdate() 
     this.subscribeDBSportUpdate();
-  
+
   }
 
 
@@ -43,7 +42,7 @@ export class MarketUpdateService {
       }
     )
   }
-  
+
 
 
   /**
@@ -54,28 +53,28 @@ export class MarketUpdateService {
   private async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
-      if( sportsIds)
-      for (const local of configuration.betfair.localeSupported) {
-        const marketCatalogs = (await Promise.all(
-          sportsIds.map(async (sportsId) => {
-            return this.marketCatalogService.getMarketUpdate(
-              configuration.betfair.marketCatalogNumberMarketsPerRequest,
-              local,
-              [sportsId]
+      if (sportsIds?.length)
+        for (const local of configuration.betfair.localeSupported) {
+          const marketCatalogs = (await Promise.all(
+            sportsIds.map(async (sportsId) => {
+              return this.marketCatalogService.getMarketUpdate(
+                configuration.betfair.marketCatalogNumberMarketsPerRequest,
+                local,
+                [sportsId]
+              );
+            })
+          )).flat().sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
+          if (marketCatalogs?.length) {
+            await this.redisService.set(
+              configuration.redis.client.clientFrontEnd,
+              CachedKeys.getMarketCatalogueCacheKey(local),
+              configuration.betfair.marketCatalogueTtl,
+              JSON.stringify(marketCatalogs),
             );
-          })
-        )).flat().sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-        if (marketCatalogs?.length) {
-          await this.redisService.set(
-            configuration.redis.client.clientFrontEnd,
-            CachedKeys.getMarketCatalogueCacheKey(local),
-            configuration.betfair.marketCatalogueTtl,
-            JSON.stringify(marketCatalogs),
-          );
-          console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Market cache updated',local)    
+            console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Market cache updated', local)
+          }
+          await sleep(5000);
         }
-        await sleep(5000); 
-      }
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
@@ -89,31 +88,34 @@ export class MarketUpdateService {
    * Fetches the navigation menu and updates the cache with the navigation data.
    */
   @Cron('0 0-23/1 * * *')
- private  async naviagationUpdate() {
+  private async naviagationUpdate() {
     try {
-      await  this.sportService.updateCachedSports();
-      const naviagations = await this.navigationService.getNavigationMenu();
-
-      if (naviagations) {
-        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-          CachedKeys.getBetfairNavigationCacheKey(),
-          3900,
-          JSON.stringify(naviagations),
-        );
-        const marketIds= await  this.navigationService.getNavigationMarketids();
-        if(marketIds.length>0)
-      {  
-        await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
-          CachedKeys.getBetfairMarketIdsCacheKey(),
-          3900,
-          marketIds.join(','),
-        );
-           await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
-          CachedKeys.getBetfairMarketIdsCacheKey(),marketIds.join(','));
+      const sports = await this.sportService.updateCachedSports();
+      if (sports?.length) {
+        await this.marketCataloguesUpdate()
+        const naviagations = await this.navigationService.getNavigationMenu();
+        if (naviagations) {
+          await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+            CachedKeys.getBetfairNavigationCacheKey(),
+            3900,
+            JSON.stringify(naviagations),
+          );
+          const marketIds = await this.navigationService.getNavigationMarketids();
+          if (marketIds?.length > 0) {
+            await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
+              CachedKeys.getBetfairMarketIdsCacheKey(),
+              3900,
+              marketIds.join(','),
+            );
+            await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
+              CachedKeys.getBetfairMarketIdsCacheKey(), marketIds.join(','));
+          }
+          console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
+        }
       }
 
-        console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
-      }
+
+
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,

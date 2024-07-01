@@ -10,7 +10,7 @@ import { CachedKeys } from 'src/utlities';
 @Injectable()
 export class SportService {
   constructor(private logger: LoggerService, private redisMultiService: RedisMultiService) { }
-  
+
   /**
    * Fetches the list of all sports from the API server.
    * @returns {Promise<Sport[]>} A promise that resolves to an array of Sport objects.
@@ -33,10 +33,9 @@ export class SportService {
   async getSportBySportId(sport_id: number | string) {
     try {
       const sports = await this.getCachedSports()
-      if(sports)
-       {
-       return  sports?.find(sport=>sport?.SPORT_ID ==sport_id) as Sport
-       }
+      if (sports) {
+        return sports?.find(sport => sport?.SPORT_ID == sport_id) as Sport
+      }
     } catch (error) {
       this.logger.error(
         `Error in getSportBySportId(): ${error}`,
@@ -46,14 +45,14 @@ export class SportService {
   }
   /**
    * Updates the cached sport IDs in Redis.
-  
+
    * @returns {Promise<string[]>} - An array of sport IDs. If an error occurs, it logs the error
    *                                and the function does not return a value.
    */
   async updateCachedSports() {
     try {
-      const sports = (await this.getSports());
-      if (sports) {
+      const sports = await this.getSports();
+      if (sports?.length) {
         await this.redisMultiService.set(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey(), 30000000, JSON.stringify(sports))
         return sports;
       }
@@ -72,11 +71,10 @@ export class SportService {
  */
   async getCachedSportsID() {
     try {
-      const sportsData = await this. getCachedSports();
-       if(sportsData)
-        {
-           return sportsData?.map(sport => sport?.SPORT_ID)
-        }
+      const sportsData = await this.getCachedSports();
+      if (sportsData?.length > 0) {
+        return sportsData?.map(sport => sport?.SPORT_ID)
+      }
     } catch (error) {
       this.logger.error(
         `Error in  getCachedSport: ${error}`,
@@ -91,14 +89,13 @@ export class SportService {
 
   async getCachedSports() {
     try {
-          const sportsData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getSportIdsCacheKey())
-          if(sportsData)
-            {
-               return JSON.parse(sportsData)
-            }
-            else 
-            
-          return  await this.updateCachedSports;  
+      const sportsData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey())
+      if (sportsData) {
+        return JSON.parse(sportsData)
+      }
+      else
+
+        return await this.updateCachedSports;
     } catch (error) {
       this.logger.error(
         `Error in  getCachedSport: ${error}`,
