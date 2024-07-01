@@ -21,10 +21,29 @@ export class MarketUpdateService {
     private sportService: SportService,
 
   ) {
-
-    this.naviagationUpdate();
+    this.updateActiveSports();
     this.subscribeDBSportUpdate();
+  }
 
+
+  async updateActiveSports() {
+    try {
+      const sports = await this.sportService.updateCachedSports();
+      if (sports?.length) {
+        await this.marketCataloguesUpdate()
+        await this.naviagationUpdate();
+      }
+      else
+        this.logger.error(
+          ` Update  Active Sports from API Server `,
+          MarketUpdateService.name,
+        );
+    } catch (error) {
+      this.logger.error(
+        ` Update  Active Sports : ${error}`,
+        MarketUpdateService.name,
+      );
+    }
   }
 
 
@@ -90,29 +109,26 @@ export class MarketUpdateService {
   @Cron('0 0-23/1 * * *')
   private async naviagationUpdate() {
     try {
-      const sports = await this.sportService.updateCachedSports();
-      if (sports?.length) {
-        await this.marketCataloguesUpdate()
-        const naviagations = await this.navigationService.getNavigationMenu();
-        if (naviagations) {
-          await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-            CachedKeys.getBetfairNavigationCacheKey(),
+      const naviagations = await this.navigationService.getNavigationMenu();
+      if (naviagations) {
+        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+          CachedKeys.getBetfairNavigationCacheKey(),
+          3900,
+          JSON.stringify(naviagations),
+        );
+        const marketIds = await this.navigationService.getNavigationMarketids();
+        if (marketIds?.length > 0) {
+          await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
+            CachedKeys.getBetfairMarketIdsCacheKey(),
             3900,
-            JSON.stringify(naviagations),
+            marketIds.join(','),
           );
-          const marketIds = await this.navigationService.getNavigationMarketids();
-          if (marketIds?.length > 0) {
-            await this.redisMultiService.set(configuration.redis.client.clientBackEnd,
-              CachedKeys.getBetfairMarketIdsCacheKey(),
-              3900,
-              marketIds.join(','),
-            );
-            await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
-              CachedKeys.getBetfairMarketIdsCacheKey(), marketIds.join(','));
-          }
-          console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
+          await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
+            CachedKeys.getBetfairMarketIdsCacheKey(), marketIds.join(','));
         }
+        console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
       }
+
 
 
 
