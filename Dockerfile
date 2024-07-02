@@ -33,7 +33,7 @@
 # CMD [ "node", "./dist/main"]
 
 # Stage 1: Build the application
-FROM node:20-slim AS build
+FROM node:20-alpine AS build
 
 # Set the working directory in the container
 WORKDIR /app
@@ -51,7 +51,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Create a production image
-FROM node:20-slim
+FROM node:20-alpine
 
 # Set the working directory in the container
 WORKDIR /app
