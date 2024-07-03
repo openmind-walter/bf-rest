@@ -99,7 +99,7 @@ export class MarketCatalogService {
         ...filter,
         marketBettingTypes: ['ODDS'],
         eventTypeIds
-      } as MarketFilter;
+      } ;
 
       // Retrieve market catalog from Betfair service
       const res = await this.bettingApi(

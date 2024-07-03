@@ -123,11 +123,14 @@ export class NavigationService {
     */
   async getSports() {
     try {
-
-    
-      const eventTypes = await this.getFilterdRootMenu();
-    //  
-      if (eventTypes) {
+      let eventTypes= await this.getFilterdRootMenu();
+    if(eventTypes?.length==0)
+      {
+      this.sportService.updateCachedSports().then(async()=>{
+         eventTypes= await this.getFilterdRootMenu();
+      })
+    }
+      if (eventTypes?.length>0) {
         const activeMarketEvent = fliterSports(eventTypes)
         return getEventTypeType(activeMarketEvent)
       }

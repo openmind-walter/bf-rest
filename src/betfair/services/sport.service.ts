@@ -20,7 +20,7 @@ export class SportService {
       return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data?.result as Sport[];
     } catch (error) {
       this.logger.error(
-        `Error in getSports(): ${error}`,
+        `in get Sports from API service: ${error}`,
         SportService.name,
       );
     }
@@ -33,12 +33,12 @@ export class SportService {
   async getSportBySportId(sport_id: number | string) {
     try {
       const sports = await this.getCachedSports()
-      if (sports) {
+      if (sports?.length>0) {
         return sports?.find(sport => sport?.SPORT_ID == sport_id) as Sport
       }
     } catch (error) {
       this.logger.error(
-        `Error in getSportBySportId(): ${error}`,
+        ` get Sport by sport by id: ${error}`,
         SportService.name,
       );
     }
@@ -52,10 +52,15 @@ export class SportService {
   async updateCachedSports() {
     try {
       const sports = await this.getSports();
-      if (sports?.length) {
-        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey(), 30000000, JSON.stringify(sports))
+      if (sports?.length>0) {
+        await this.redisMultiService.set(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey(),  282800, JSON.stringify(sports))
         return sports;
       }
+      else 
+      this.logger.error(
+        `Unable to get sports from API service`,
+        SportService.name,
+      );
     } catch (error) {
       this.logger.error(
         `Error in updateCachedSport: ${error}`,
@@ -77,31 +82,30 @@ export class SportService {
       }
     } catch (error) {
       this.logger.error(
-        `Error in  getCachedSport: ${error}`,
+        `in  get cached sport: ids ${error}`,
         SportService.name,
       );
     }
 
   }
 
-
-
-
-  async getCachedSports() {
+  async getCachedSports(): Promise<Sport[] | undefined> {
     try {
-      const sportsData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheKey())
-      if (sportsData) {
-        return JSON.parse(sportsData)
-      }
-      else
-
-        return await this.updateCachedSports;
-    } catch (error) {
-      this.logger.error(
-        `Error in  getCachedSport: ${error}`,
-        SportService.name,
+      const sportsData = await this.redisMultiService.get(
+        configuration.redis.client.clientFrontEnd,
+        CachedKeys.getSportIdsCacheKey()
       );
+  
+      if (sportsData) {
+        const sports: Sport[] = JSON.parse(sportsData);
+        if (sports.length > 0) {
+          return sports;
+        }
+      }
+      return await this.updateCachedSports();
+    } catch (error) {
+      this.logger.error(`in get Cached Sports : ${error}`, SportService.name);
+      return undefined;
     }
-
   }
 }
