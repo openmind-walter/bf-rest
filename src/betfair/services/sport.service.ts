@@ -95,8 +95,7 @@ export class SportService {
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getSportIdsCacheKey()
       );
-  
-      if (sportsData) {
+      if (sportsData && sportsData?.length>0) {
         const sports: Sport[] = JSON.parse(sportsData);
         if (sports.length > 0) {
           return sports;

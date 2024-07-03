@@ -2,7 +2,8 @@ export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
     navigationUrl:"https://api.betfair.com/exchange/betting/rest/v1/en/navigation/menu.json",
-    localeSupported: ['en', 'da'
+    localeSupported: ['en',
+      //  'da'
       //  'de',  'it', 'pt', 'ru', 'es', 'sv'
       ],
     defualtLocal:'en',
