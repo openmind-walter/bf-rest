@@ -15,6 +15,14 @@ export class RedisMultiService implements OnModuleDestroy {
     // Add more clients as needed
   }
 
+  async getFieldFromHashMap( client:string,hashKey: string, fieldKey: string) {
+    const redis=  this.getClient(client);
+    if(redis)
+    {
+    const response= await redis.hget(hashKey, fieldKey);
+     return  response?JSON.parse(response):null
+  }
+  }
 
   async get( client:string,key: string): Promise<string> {
     const redis=  this.getClient(client);

@@ -14,6 +14,7 @@ export default {
 
   },
   redis:{
+    bfHashMapKey:'mc_hash_map',
     client:{
      clientFrontEndSub:process.env.REDIS_FE_URL +'_subscribe',
      clientFrontEndPub:process.env.REDIS_FE_URL +'_publish',

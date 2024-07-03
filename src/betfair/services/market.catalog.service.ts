@@ -139,7 +139,7 @@ export class MarketCatalogService {
       const marketCatalogStored = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, cacheKey);
   
       if (marketCatalogStored) {
-        return JSON.parse(marketCatalogStored);
+      return  await this.addMarketchange(JSON.parse(marketCatalogStored));
       }
   
       const storedMcCatalogs = await this.redisMultiService.get(
@@ -174,8 +174,7 @@ export class MarketCatalogService {
           configuration.betfair.marketCatalogueTtl,
           JSON.stringify(marketCatalogs)
         );
-  
-        return marketCatalogs;
+        return await  this.addMarketchange(marketCatalogs);
       } else {
         marketCatalogs = await this.getMarketUpdate(maxResults, local, eventTypeId ? [eventTypeId] : null, marketStartTimeTo);
         this.marketChachUpdate( marketCatalogs );
@@ -196,6 +195,23 @@ export class MarketCatalogService {
       throw new InternalServerErrorException(error.message);
     }
   }
+
+
+  async addMarketchange( marketCatalogs)
+  {
+          if(marketCatalogs?.length)
+    return await Promise.all(  marketCatalogs.map(async (market)=>{
+      const mc=await this.redisMultiService.getFieldFromHashMap(configuration.redis.client.clientFrontEnd,configuration.redis.bfHashMapKey,market.marketId)
+      return {...market,mc}
+    }))
+    else if(marketCatalogs)
+      {
+        const mc=await this.redisMultiService.getFieldFromHashMap(configuration.redis.client.clientFrontEnd,configuration.redis.bfHashMapKey,marketCatalogs.marketId)
+        return {...marketCatalogs,mc}
+      }
+   return marketCatalogs;
+  }
+  
   
   /**
    * Retrieves the market catalogue for specific market IDs.
@@ -229,7 +245,7 @@ export class MarketCatalogService {
       let marketCatalogs = await this.getCacheMarketcatalogs(local);
       if (marketCatalogs.length > 0 && marketCatalogs?.filter(p => marketIds.includes(p.marketId)).length == marketIds.length) {
         marketCatalogs = marketCatalogs?.filter(p => marketIds.includes(p.marketId));
-        return marketCatalogs
+        return  await this.addMarketchange(marketCatalogs) 
       }
       else {
         const getMarketCatalogDto =
@@ -242,7 +258,7 @@ export class MarketCatalogService {
         const data = await this.listMarketCatalog(getMarketCatalogDto,local);
         if (data) this.marketChachUpdate(data);
 
-        return data;
+        return await  this.addMarketchange(data) ;
       }
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
@@ -353,7 +369,7 @@ export class MarketCatalogService {
       await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
         CachedKeys.getEventMarketsCacheKey(eventId+local))
       if (eventMarketStored) {
-        return JSON.parse(eventMarketStored);
+        return  await  this.addMarketchange(JSON.parse(eventMarketStored));
       }
       else {
         const getMarketCatalogDto =
@@ -366,7 +382,7 @@ export class MarketCatalogService {
         if (data) this.marketChachUpdate(data);
         await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
           CachedKeys.getEventMarketsCacheKey(eventId), 180, JSON.stringify(data))
-        return data;
+        return  await  this.addMarketchange(data);
       }
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
