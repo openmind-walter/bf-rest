@@ -110,7 +110,7 @@ export class MarketUpdateService {
   private async naviagationUpdate() {
     try {
       const naviagations = await this.navigationService.getNavigationMenu();
-      if (naviagations) {
+      if (Object.keys(naviagations)?.length !== 0) {
         await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
           CachedKeys.getBetfairNavigationCacheKey(),
           9900,
