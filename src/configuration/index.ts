@@ -8,7 +8,7 @@ export default {
       ],
     defualtLocal:'en',
     bfResponseCachTime: 800,
-    marketCatalogueTtl: 380,
+    marketCatalogueTtl: 280,
     marketActiveIdsTtl:432000,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100

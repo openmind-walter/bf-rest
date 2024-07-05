@@ -113,7 +113,7 @@ export class MarketUpdateService {
       if (naviagations) {
         await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
           CachedKeys.getBetfairNavigationCacheKey(),
-          3900,
+          9900,
           JSON.stringify(naviagations),
         );
         const marketIds = await this.navigationService.getNavigationMarketids();
@@ -125,7 +125,7 @@ export class MarketUpdateService {
           );
           await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
             CachedKeys.getBetfairMarketIdsCacheKey(), marketIds.join(','));
-        }
+        }      
         console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
       }
 

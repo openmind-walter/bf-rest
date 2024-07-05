@@ -152,18 +152,17 @@ export class MarketCatalogService {
         marketCatalogs = JSON.parse(storedMcCatalogs);
   
         if (eventTypeId) {
-          marketCatalogs = marketCatalogs.filter(m => m.eventType.id === eventTypeId);
+          marketCatalogs = marketCatalogs.filter(m => Number(m.eventType.id) === Number(eventTypeId));
         }
-  
+
         if (marketStartTimeTo) {
           marketCatalogs = marketCatalogs.filter((m: any) =>
-            isBefore(new Date(m.marketStartTime), new Date(marketStartTimeTo))
-          );
+            isBefore(new Date(m.marketStartTime), new Date(marketStartTimeTo))  );
         }
   
         marketCatalogs = marketCatalogs.slice(0, maxResults);
-  
         if (marketCatalogs.length < 1) {
+          console.log(marketCatalogs.length)
           marketCatalogs = await this.getMarketUpdate(maxResults, local, eventTypeId ? [eventTypeId] : null, marketStartTimeTo);
           this.marketChachUpdate( marketCatalogs );
         }
@@ -308,7 +307,7 @@ export class MarketCatalogService {
         const eventTypeIds =eventTypeIdsParms? await this.sportService.getCachedSportsID():eventTypeIdsParms;
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo? { marketStartTime: { to: getUkDate( new Date(marketStartTimeTo)) } , eventTypeIds }: {  eventTypeIds },
+          marketStartTimeTo? { marketStartTime: { to: getUkDate( new Date(marketStartTimeTo)) ,from:getUkDate(new Date()) } , eventTypeIds }: { marketStartTime: { to: getUkDate( new Date(marketStartTimeTo)) ,from:getUkDate(new Date()) } ,  eventTypeIds },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           maxResults,
