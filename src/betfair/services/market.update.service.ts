@@ -76,21 +76,30 @@ export class MarketUpdateService {
         for (const local of configuration.betfair.localeSupported) {
           const marketCatalogs = (await Promise.all(
             sportsIds.map(async (sportsId) => {
-              return this.marketCatalogService.getMarketUpdate(
-                configuration.betfair.marketCatalogNumberMarketsPerRequest,
-                local,
-                [sportsId]
-              );
+              try {
+                const result = await this.marketCatalogService.getMarketUpdate(
+                  configuration.betfair.marketCatalogNumberMarketsPerRequest,
+                  local,
+                  [sportsId]
+                );
+                console.log(formatToCustomDateString(new Date()),'BF-REST' ,MarketUpdateService.name, `Market cache updated of sport ${sportsId} `,result.length)
+                return  result.length==0?[]:result;
+              } catch (error) {
+                console.error(`Failed to fetch market update for sportsId ${sportsId}:`, error);
+                return null; 
+              }
             })
-          )).flat().sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-          if (marketCatalogs?.length) {
+        ))     
+          .flat().sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
+       
+          if (marketCatalogs?.length>0) {
             await this.redisService.set(
               configuration.redis.client.clientFrontEnd,
               CachedKeys.getMarketCatalogueCacheKey(local),
               configuration.betfair.marketCatalogueTtl,
               JSON.stringify(marketCatalogs),
             );
-            console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Market cache updated', local)
+            console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Market cache updated local', local,marketCatalogs.length )
           }
           await sleep(5000);
         }
@@ -126,7 +135,7 @@ export class MarketUpdateService {
           await this.redisMultiService.publish(configuration.redis.client.clientBackendEndPub,
             CachedKeys.getBetfairMarketIdsCacheKey(), marketIds.join(','));
         }      
-        console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, 'Menu naviagation updated');
+        console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Menu naviagation updated');
       }
 
 
