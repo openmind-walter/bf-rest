@@ -3,7 +3,7 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, findNavEvent, fliterSports, getActiveMarketIds, getEventTypeType } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';

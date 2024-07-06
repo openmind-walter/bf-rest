@@ -68,7 +68,7 @@ export class MarketUpdateService {
    * Periodically updates the market catalogues every minute.
    * Fetches market updates and updates the cache with market catalogues and active market IDs.
    */
-  @Cron("0 */3 * * * *")
+  @Cron("0 */5 * * * *")
   private async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();

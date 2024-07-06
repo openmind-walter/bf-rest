@@ -66,11 +66,11 @@ export class NavigationController {
     try {
       const data = await await  this.marketEventService.getEventMarket(id, eventMarketFilter?.local);
       if (!data) {
-        throw new NotFoundException(`Event markets with id not found`);
+        throw new NotFoundException(`Event markets with id not found`);      
       }
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
+    } catch (err) { 
+      return err.status==404? new ApiResponseDto(ApiMessage.FAILURE,err.message) :new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
 
   }

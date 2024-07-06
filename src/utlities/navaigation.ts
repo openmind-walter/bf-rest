@@ -286,39 +286,22 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
 
 export interface EventNavResult {
   event: { id: string; name: string } | null;
-  marketIds: string[];
+  // marketIds: string[];
   parent: { id: string | number; name: string } | null;
 }
 
 export function findNavEvent(eventTypes: NavEventType[], id: string | number): EventNavResult {
   let event: { id: string; name: string } | null = null;
-  let marketIds: (string)[] = [];
   let parent: { id: string; name: string } | null = null;
 
   for (let eventType of eventTypes) {
     if (eventType?.children) {
       eventType.children.forEach((child: any) => {
-        parent = { id: eventType.id, name: eventType.name };
-
         const findEvent = (son: any) => {
           if (son.id == id && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
-            event = { id: son.id, name: son.name };
-
-            const findMarket = (son: any) => {
-              if (son?.children) {
-                son.children.forEach((baby: any) => {
-                  if (baby.type == NavMenuType.MARKET) {
-                    if (isValidDateWithinThreeHours(baby?.marketStartTime)) {
-                      marketIds.push(baby.id);
-                    }
-                  } else {
-                    findMarket(baby);
-                  }
-                });
-              }
-            };
-
-            findMarket(son);
+          {  event = { id: son.id, name: son.name };
+          parent = { id: eventType.id, name: eventType.name };
+          }
           } else {
             if (son?.children) {
               son.children.forEach((baby: any) => {
@@ -332,7 +315,7 @@ export function findNavEvent(eventTypes: NavEventType[], id: string | number): E
       });
     }
   }
-  return marketIds?.length > 0 ? { event, marketIds, parent } : null;
+    return event? { event, parent }:null ;
 }
 
 
