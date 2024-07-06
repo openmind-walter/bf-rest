@@ -17,7 +17,7 @@ export class NavigationController {
       const data = await this.navigationService.getSports();
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -29,7 +29,7 @@ export class NavigationController {
       const data = await this.navigationService.getSport(id);
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -40,7 +40,7 @@ export class NavigationController {
       const data = await await  this.navigationService.getGroup(id);
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
 
   }
@@ -53,7 +53,7 @@ export class NavigationController {
       const data = await await  this.navigationService.getEvent(id);
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
 
   }
@@ -70,7 +70,7 @@ export class NavigationController {
       }
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
 
   }

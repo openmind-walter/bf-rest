@@ -83,10 +83,10 @@ export class MarketUpdateService {
                   [sportsId]
                 );
                 console.log(formatToCustomDateString(new Date()),'BF-REST' ,MarketUpdateService.name, `Market cache updated of sport ${sportsId} `,result.length)
-                return  result.length==0?[]:result;
+                return  result?.length==0?[]:result;
               } catch (error) {
-                console.error(`Failed to fetch market update for sportsId ${sportsId}:`, error);
-                return null; 
+                console.error(formatToCustomDateString(new Date()),'BF-REST',`Failed to fetch market update for sportsId ${sportsId}:`, error);
+                 return []
               }
             })
         ))     

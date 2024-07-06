@@ -37,7 +37,7 @@ export class BetfairController {
       }
       return new ApiResponseDto(ApiMessage.SUCCESS, markets);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -50,7 +50,7 @@ export class BetfairController {
       else
         return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -66,7 +66,7 @@ export class BetfairController {
       else
         return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_username ${bf_username}`);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -80,9 +80,10 @@ export class BetfairController {
         : ApiMessage.SUCCESS;
       return new ApiResponseDto(message, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
+  
 
 
   @Get('event-type-markets/:eventTypeId')
@@ -94,7 +95,7 @@ export class BetfairController {
     }
     catch(err)
     {
-   return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
 
   }
@@ -110,7 +111,7 @@ export class BetfairController {
     }
     catch(err)
     {
-   return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+   return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
   }
 
@@ -123,7 +124,7 @@ export class BetfairController {
     }
     catch(err)
     {
-   return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+   return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
 
   }
@@ -141,7 +142,7 @@ export class BetfairController {
         })
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
   }
 }
