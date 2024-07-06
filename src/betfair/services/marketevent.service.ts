@@ -24,8 +24,10 @@ export class MarketEventService {
     const eventTypes = await this.navigationService.getFilterdRootMenu()
     if (eventTypes) {
       const eventNav = findNavEvent(eventTypes, id)
+     
       if (!eventNav) return null
-      const { event, parent, marketIds } = eventNav;
+     
+      const { event, parent } = eventNav;
       const markets = await this.marketCatalogService.getMarketsByEvent(id,local)
       if (markets) {
         let marketEvent = new MarketEvent()

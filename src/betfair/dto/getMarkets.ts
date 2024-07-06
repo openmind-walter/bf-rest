@@ -22,10 +22,7 @@ export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   @IsIn(['en', 'da'], { message: 'local must be one of the following values: en, da' })
   local?: string;
 
-  @ApiPropertyOptional({ type: String, description: 'Event Type ID' })
-  @IsOptional()
-  @IsString()
-  eventTypeId?: string;
+
 
   @ApiPropertyOptional({
     type: Date,

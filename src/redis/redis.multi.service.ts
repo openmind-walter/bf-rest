@@ -20,7 +20,8 @@ export class RedisMultiService implements OnModuleDestroy {
     if(redis)
     {
     const response= await redis.hget(hashKey, fieldKey);
-     return  response?JSON.parse(response):null
+    return (response!== null && response?.trim() !== "" )?JSON.parse(response)?.data:null
+
   }
   }
 

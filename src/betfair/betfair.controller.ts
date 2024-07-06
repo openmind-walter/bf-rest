@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   NotFoundException,
+  Param,
   Query
 } from '@nestjs/common';
 
@@ -36,7 +37,7 @@ export class BetfairController {
       }
       return new ApiResponseDto(ApiMessage.SUCCESS, markets);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return err.status==404? new ApiResponseDto(ApiMessage.FAILURE,err.message) :new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
   }
 
@@ -49,7 +50,7 @@ export class BetfairController {
       else
         return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
@@ -65,7 +66,7 @@ export class BetfairController {
       else
         return new ApiResponseDto(ApiMessage.SUCCESS, `Cleared token bf_username ${bf_username}`);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return err.status==404? new ApiResponseDto(ApiMessage.FAILURE,err.message) :new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
   }
 
@@ -79,8 +80,53 @@ export class BetfairController {
         : ApiMessage.SUCCESS;
       return new ApiResponseDto(message, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
+  }
+
+
+
+  @Get('event-type-markets/:eventTypeId')
+  async  getMarketByEventType(@Param('eventTypeId') eventTypeId: string)
+  {
+    try {
+     const response= await this.marketCatalogService.getMarketByEventType(eventTypeId)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+
+  }
+
+
+
+  @Get('event-markets/:eventId')
+  async  getMarketByEvent(@Param('eventId') eventId: string)
+  {
+    try {
+     const response= await this.marketCatalogService.getMarketByEvent(eventId)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
+    }
+  }
+
+  @Get('event-type-events/:eventTypeId')
+  async  getEventByEventType(@Param('eventTypeId') eventTypeId: string)
+  {
+    try {
+     const response= await this.marketCatalogService.getEventsByEventType(eventTypeId)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
+    }
+
   }
 
 
@@ -96,7 +142,7 @@ export class BetfairController {
         })
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, err?.message);
+      return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
   }
 }
