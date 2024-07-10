@@ -126,7 +126,7 @@ export class NavigationService {
       let eventTypes= await this.getFilterdRootMenu();
     if(eventTypes?.length==0)
       {
-      this.sportService.updateCachedSports().then(async()=>{
+      this.getNavigationMenu().then(async()=>{
          eventTypes= await this.getFilterdRootMenu();
       })
     }
