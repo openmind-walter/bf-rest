@@ -57,14 +57,26 @@ export class NavigationService {
         }
       }
       const { token, app_key } = response
-      return (await this.authBetfairService.makeRequest(
+      const node= (await this.authBetfairService.makeRequest(
         configuration.betfair.navigationUrl,
         "",
         token,
         app_key,
-      ))?.data as Root;
-
-    } catch (err) {
+      ))?.data ; 
+      if(node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object'))
+       return  await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+          CachedKeys.getBetfairNavigationCacheKey(),
+          29900,
+          JSON.stringify(node),
+        );
+      else{
+        this.logger.error(
+          `Unable  to get navigation menu  from Betfair API`,
+          NavigationService.name,
+        );
+        return Promise.reject()
+      }
+        } catch (err) {
       this.logger.error(
         `Error get   getNavigationMenu  : ${err}`,
         NavigationService.name,
@@ -126,7 +138,7 @@ export class NavigationService {
       let eventTypes= await this.getFilterdRootMenu();
     if(eventTypes?.length==0)
       {
-      this.sportService.updateCachedSports().then(async()=>{
+      this.getNavigationMenu().then(async()=>{
          eventTypes= await this.getFilterdRootMenu();
       })
     }

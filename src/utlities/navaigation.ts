@@ -257,7 +257,6 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
                   navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
                 }
 
-
               })
               return navMenus;
             } else {
@@ -265,8 +264,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
               if (son?.children) {
                 let countryCode = null
                 if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
-                //  if (!parent.find(m => m.id == son.id))
-                //    parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
+                 if (!parent.find(m => m.id == son.id))
+                   parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
                 son.children.forEach((baby: any) => {
 
                   findMarket(baby, parent)
