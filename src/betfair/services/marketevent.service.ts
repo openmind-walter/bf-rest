@@ -5,7 +5,7 @@ import { MarketCatalogService } from './market.catalog.service';
 import { LoggerService } from 'src/common';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
-import { EventMarketFilter } from '../dto/eventMarketFilter';
+
 
 @Injectable()
 export class MarketEventService { 

@@ -9,6 +9,7 @@ const ACTIVE_SPORT_IDS = "active_sport";
 const SPORT_CHANGE="db:changes:sport"
 const BETFAIR_SESSION="betfair_token_quote"
 const EVENT_MARKETS="event_markets"
+const MATCH_ODDS_MARKET='market_odds_market'
 export class CachedKeys {
 
   static getMarketCatalogueCacheKey(locale: string) {
@@ -38,5 +39,10 @@ export class CachedKeys {
   }
   static getEventMarketsCacheKey(eventId:string) {
   return  EVENT_MARKETS+eventId
+  }
+
+  static getMatchOddsMarketsCacheKey(eventTypeId:string,)
+  {
+   return MATCH_ODDS_MARKET+eventTypeId
   }
 }
