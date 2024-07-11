@@ -1,12 +1,14 @@
 import {
   Controller,
+  DefaultValuePipe,
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Query
 } from '@nestjs/common';
 
-import { ApiTags } from '@nestjs/swagger';
+import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
@@ -42,6 +44,7 @@ export class BetfairController {
   }
 
   @Get('token')
+  @ApiQuery({ name: 'bf_username', required: false, description: 'Betfair username', type: Number })
   async getSessionToken(@Query('bf_username') bf_username: string) {
     try {
       const response = await this.authBetfairService.getSessionKey(bf_username);
@@ -91,6 +94,25 @@ export class BetfairController {
   {
     try {
      const response= await this.marketCatalogService.getMarketByEventType(eventTypeId)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+
+  }
+
+
+
+  
+  @Get('match-odds-markets/:eventTypeId')
+  @ApiParam({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
+  @ApiQuery({ name: 'maxResults', required: false, description: 'Maximum number of results to return', type: Number })
+  async  getMatchOddsMarketByEventType(@Param('eventTypeId') eventTypeId: string,  @Query('maxResults',new DefaultValuePipe(10), ParseIntPipe) maxResults?: number)
+  {
+    try {
+      const response= await this.marketCatalogService.getMatchOddsMarketByEventType(eventTypeId,maxResults)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch(err)
