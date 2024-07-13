@@ -89,7 +89,7 @@ export class BetfairController {
 
 
 
-  @Get('event-type-markets/:eventTypeId')
+  @Get('event-type-markets')
   async  getMarketByEventType(@Param('eventTypeId') eventTypeId: string)
   {
     try {
@@ -123,7 +123,7 @@ export class BetfairController {
   }
 
 
-  @Get('in-play-markets/:eventTypeId')
+  @Get('in-play-markets/:even')
   @ApiQuery({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
   async  getInPlay(@Query('eventTypeId') eventTypeId: string)
   {
