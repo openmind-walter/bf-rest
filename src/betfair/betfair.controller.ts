@@ -123,6 +123,22 @@ export class BetfairController {
   }
 
 
+  @Get('in-play-markets/:eventTypeId')
+  @ApiQuery({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
+  async  getInPlay(@Query('eventTypeId') eventTypeId: string)
+  {
+    try {
+      const ids =  eventTypeId?  eventTypeId.split(',').map((id) => id) : [];
+      const response= await this.marketCatalogService.  getInPlayMarkets(ids)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+
+  }
+
 
   @Get('event-markets/:eventId')
   async  getMarketByEvent(@Param('eventId') eventId: string)

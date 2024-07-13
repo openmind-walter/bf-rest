@@ -63,7 +63,7 @@ export class GetMarketCatalogDto {
     const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
     getMarketCatalogDto.filter = filter ? filter : null;
     getMarketCatalogDto.marketProjection = marketProjection;
-    getMarketCatalogDto.sort = sort ? sort : null;
+      if(sort) getMarketCatalogDto.sort = sort ;
     getMarketCatalogDto.maxResults = maxResults;
     return getMarketCatalogDto;
   }
