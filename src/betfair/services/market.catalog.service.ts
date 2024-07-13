@@ -484,7 +484,7 @@ export class MarketCatalogService {
 
   async marketDetailsUpdate(marketCatalogs: MarketCatalogue[], local = configuration.betfair.defualtLocal) {
     try {
-      await Promise.all(marketCatalogs.map(async (marketCatalog) => this.marketDetailsService.createMarketDetails(marketCatalog)))
+      // await Promise.all(marketCatalogs.map(async (marketCatalog) => this.marketDetailsService.createMarketDetails(marketCatalog)))
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
