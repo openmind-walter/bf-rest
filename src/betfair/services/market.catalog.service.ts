@@ -113,7 +113,7 @@ export class MarketCatalogService {
           maxResults,
           locale
         },
-      );
+      );    
       return res ? res.data?.result : null;
     } catch (error) {
       this.logger.error(
@@ -254,7 +254,7 @@ export class MarketCatalogService {
         })
         return inPlayMarkets.getAll();
       }
-      console.log( marketList ,eventTypeIds)
+      console.log(eventTypeIds)
       return {} ;
     } catch (error) {
 
