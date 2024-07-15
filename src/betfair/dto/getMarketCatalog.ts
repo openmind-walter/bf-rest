@@ -61,9 +61,9 @@ export class GetMarketCatalogDto {
     maxResults:number=100,
   ): GetMarketCatalogDto {
     const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
-    getMarketCatalogDto.filter = filter ? filter : null;
+    getMarketCatalogDto.filter = filter ? {...filter ,marketCountries:['AU']}: {marketCountries:['AU']};
     getMarketCatalogDto.marketProjection = marketProjection;
-    getMarketCatalogDto.sort = sort ? sort : null;
+      if(sort) getMarketCatalogDto.sort = sort ;
     getMarketCatalogDto.maxResults = maxResults;
     return getMarketCatalogDto;
   }

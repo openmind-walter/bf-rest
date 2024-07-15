@@ -13,7 +13,6 @@ import { ApiMessage, ApiResponseDto } from 'src/common';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market.catalog.service';
-import { MarketFilter } from 'src/models';
 import { MarketStatusFilter } from './dto/marketStatusFilter';
 
 @ApiTags('Betfair')
@@ -113,6 +112,23 @@ export class BetfairController {
   {
     try {
       const response= await this.marketCatalogService.getMatchOddsMarketByEventType(eventTypeId,maxResults)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+
+  }
+
+
+  @Get('in-play-markets')
+  @ApiQuery({ name: 'eventTypeId', required: true, description: 'The id of the event type or ids' })
+  async  getInPlay(@Query('eventTypeIds') eventTypeIds: string)
+  {
+    try {
+      const ids =  eventTypeIds?  eventTypeIds.split(',').map((id) => id) : [];
+      const response= await this.marketCatalogService.  getInPlayMarkets(ids)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch(err)
