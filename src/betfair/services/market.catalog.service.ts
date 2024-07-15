@@ -100,6 +100,7 @@ export class MarketCatalogService {
       const filterValue = {
         ...filter,
         marketBettingTypes:filter.marketBettingTypes?? [ "ODDS","ASIAN_HANDICAP_SINGLE_LINE","LINE"],
+      
       };
 
       // Retrieve market catalog from Betfair service
@@ -306,17 +307,12 @@ export class MarketCatalogService {
       local = configuration.betfair.defualtLocal,
       marketStartTimeTo
     } = marktsFilter;
-
-
-
-
     try {
       const cacheKey = new MarketCatalogueCacheKey(maxResults, local, marketStartTimeTo).getkey();
       const marketCatalogStored = null
       //  await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, cacheKey);
 
       if (marketCatalogStored) {
-        console.log(marketCatalogStored.length)
         return JSON.parse(marketCatalogStored);
       }
 
@@ -327,12 +323,8 @@ export class MarketCatalogService {
 
       let marketCatalogs;
       if (storedMcCatalogs !== null && storedMcCatalogs.trim() !== "") {
-
         marketCatalogs = JSON.parse(storedMcCatalogs);
-
-
-
-
+        marketCatalogs=   marketCatalogs .filter(p=>p?.description?.marketType== "MATCH_ODDS")
         if (marketStartTimeTo) {
           marketCatalogs = marketCatalogs.filter((m: any) =>
             isBefore(new Date(m.marketStartTime), new Date(marketStartTimeTo)));
