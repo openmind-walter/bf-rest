@@ -113,7 +113,7 @@ export class MarketCatalogService {
           maxResults,
           locale
         },
-      );
+      );    
       return res ? res.data?.result : null;
     } catch (error) {
       this.logger.error(
