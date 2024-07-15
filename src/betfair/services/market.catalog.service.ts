@@ -100,7 +100,7 @@ export class MarketCatalogService {
       const filterValue = {
         ...filter,
         marketBettingTypes:filter.marketBettingTypes?? [ "ODDS","ASIAN_HANDICAP_SINGLE_LINE","LINE"],
-      
+
       };
 
       // Retrieve market catalog from Betfair service
@@ -113,7 +113,7 @@ export class MarketCatalogService {
           maxResults,
           locale
         },
-      );    
+      );
       return res ? res.data?.result : null;
     } catch (error) {
       this.logger.error(
@@ -237,17 +237,17 @@ export class MarketCatalogService {
     try {
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({ inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'],  eventTypeIds },
-          this.COMMON_PROJECTION,null,   
+          this.COMMON_PROJECTION,null,
           100,
         );
 
       const marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
- 
+
       if (marketList?.length > 0) {
         const inPlayMarkets = new InPlayMarketDto()
         eventTypeIds.forEach(eventTypeId => {
           const markets = marketList.filter(p => p.eventType.id == eventTypeId);
-          
+
           if (markets.length > 0)
             inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
 
@@ -457,7 +457,7 @@ export class MarketCatalogService {
       const eventTypeIds = eventTypeIdsParms.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)), from: getUkDate(new Date()) }, eventTypeIds } : { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, eventTypeIds },
+          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)), from: getUkDate(new Date()) }, eventTypeIds, marketTypeCodes: ['WIN', 'MATCH_ODDS'], } : { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, eventTypeIds, marketTypeCodes: ['WIN', 'MATCH_ODDS'], },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           maxResults,
