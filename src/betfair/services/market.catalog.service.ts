@@ -254,7 +254,7 @@ export class MarketCatalogService {
         })
         return inPlayMarkets.getAll();
       }
-      console.log( marketList ,eventTypeIds)
+      console.log(eventTypeIds)
       return {} ;
     } catch (error) {
 

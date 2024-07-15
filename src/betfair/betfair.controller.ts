@@ -14,6 +14,7 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market.catalog.service';
 import { MarketStatusFilter } from './dto/marketStatusFilter';
+import { error } from 'console';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -123,7 +124,7 @@ export class BetfairController {
 
 
   @Get('in-play-markets')
-  @ApiQuery({ name: 'eventTypeId', required: true, description: 'The id of the event type or ids' })
+
   async  getInPlay(@Query('eventTypeIds') eventTypeIds: string)
   {
     try {
@@ -133,6 +134,7 @@ export class BetfairController {
     }
     catch(err)
     {
+      console.log(err)
    return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
 
