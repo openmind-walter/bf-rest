@@ -502,7 +502,7 @@ export class MarketCatalogService {
       await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
         CachedKeys.getEventMarketsCacheKey(eventId + local))
       if (eventMarketStored) {
-        return JSON.parse(eventMarketStored);
+        return    await this.addMarketchange( JSON.parse(eventMarketStored));
       }
       else {
         const getMarketCatalogDto =
@@ -515,7 +515,7 @@ export class MarketCatalogService {
         if (data) this.marketDetailsUpdate(data);
         await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
           CachedKeys.getEventMarketsCacheKey(eventId), 180, JSON.stringify(data))
-        return data;
+        return   await this.addMarketchange( data);
       }
     } catch (error) {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
