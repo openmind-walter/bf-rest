@@ -233,16 +233,19 @@ export class MarketCatalogService {
   }
 
 
-  async getInPlayMarkets(eventTypeIds) {
+  async getInPlayMarkets() {
     try {
+
+      const  eventTypeIds= (await  this.sportService.getCachedSportsID()).map(e=>e.toString())
+      if( !eventTypeIds?.length || eventTypeIds?.length==0) return []
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({ inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'],  eventTypeIds },
           this.COMMON_PROJECTION,null,   
           100,
         );
 
-      const marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
- 
+       let marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
+       marketList=await  this.addMarketchange(marketList);
       if (marketList?.length > 0) {
         const inPlayMarkets = new InPlayMarketDto()
         eventTypeIds.forEach(eventTypeId => {
@@ -252,7 +255,7 @@ export class MarketCatalogService {
             inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
 
         })
-        return await  this.addMarketchange(inPlayMarkets.getAll());
+        return inPlayMarkets;
       }
    
       return {} ;

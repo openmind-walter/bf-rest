@@ -125,11 +125,11 @@ export class BetfairController {
 
   @Get('in-play-markets')
 
-  async  getInPlay(@Query('eventTypeIds') eventTypeIds: string)
+  async  getInPlay()
   {
     try {
-      const ids =  eventTypeIds?  eventTypeIds.split(',').map((id) => id) : [];
-      const response= await this.marketCatalogService.  getInPlayMarkets(ids)
+
+      const response= await this.marketCatalogService.  getInPlayMarkets()
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch(err)
