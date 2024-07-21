@@ -5,3 +5,7 @@ export * from './operation';
 
 
 
+export type CurrencyRate = {
+    currencyCode: string,
+    rate: number
+}

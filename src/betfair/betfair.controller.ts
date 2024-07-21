@@ -15,6 +15,7 @@ import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market.catalog.service';
 import { MarketStatusFilter } from './dto/marketStatusFilter';
 import { error } from 'console';
+import { CurrencyService } from './services/currency.service ';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -22,7 +23,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
-
+    private currencyService:CurrencyService
   ) { }
 
   @Get('market_status')
@@ -82,6 +83,19 @@ export class BetfairController {
       const message = emptyTockenBfIds.length>0 ? `WARNING; Can not login  using bf_usernames ${emptyTockenBfIds.join(", ")}`
         : ApiMessage.SUCCESS;
       return new ApiResponseDto(message, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+
+
+  @Get('currency/:targetCurrency')
+  async getCurrency(@Param('targetCurrency') targetCurrency: string) {
+    try {
+      const response = await this.currencyService.getCurrencyRate(targetCurrency)
+  
+      return new ApiResponseDto(response ? ApiMessage.SUCCESS:'Currency not supported', response );
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
