@@ -2,6 +2,9 @@ export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
     navigationUrl:"https://api.betfair.com/exchange/betting/rest/v1/en/navigation/menu.json",
+    ACCOUNT_URLS: {
+      accounts: "https://api.betfair.com/exchange/account/json-rpc/v1"
+    },
     localeSupported: ['en',
       //  'da'
       //  'de',  'it', 'pt', 'ru', 'es', 'sv'
@@ -11,7 +14,8 @@ export default {
     marketCatalogueTtl: 280,
     marketActiveIdsTtl:432000,
     updateMarketCatalogueSeconds: 60,
-    marketCatalogNumberMarketsPerRequest: 100
+    marketCatalogNumberMarketsPerRequest: 100,
+    fromCurrency: "GBP",
 
   },
   redis:{
@@ -26,5 +30,6 @@ export default {
     topic:{
       defaultbetfairCatlog:"defaultbetfairCalog"
     }
- }
+ },
+ 
 };

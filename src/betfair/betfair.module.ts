@@ -12,6 +12,7 @@ import { MarketUpdateService } from './services/market.update.service';
 import { NavigationService } from './services/navigation.service';
 import { SportService } from './services/sport.service';
 import { MarketEventService } from './services/marketevent.service';
+import { CurrencyService } from './services/currency.service ';
 
 
 @Module({
@@ -23,10 +24,11 @@ import { MarketEventService } from './services/marketevent.service';
     SportService,
     NavigationService,
     MarketDetailsService,
-    MarketEventService
+    MarketEventService,
+    CurrencyService
   ],
   imports: [
-    HttpModule, RedisModule,
+    HttpModule, RedisModule, 
     ScheduleModule.forRoot()
   ],
   controllers: [BetfairController, NavigationController],

@@ -15,6 +15,7 @@ import { AuthBetfairService } from './services/auth.betfair.service';
 import { MarketCatalogService } from './services/market.catalog.service';
 import { MarketStatusFilter } from './dto/marketStatusFilter';
 import { error } from 'console';
+import { CurrencyService } from './services/currency.service ';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -22,7 +23,7 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
-
+    private currencyService:CurrencyService
   ) { }
 
   @Get('market_status')
@@ -89,6 +90,19 @@ export class BetfairController {
 
 
 
+  @Get('currency/:targetCurrency')
+  async getCurrency(@Param('targetCurrency') targetCurrency: string) {
+    try {
+      const response = await this.currencyService.getCurrencyRate(targetCurrency)
+  
+      return new ApiResponseDto(response ? ApiMessage.SUCCESS:'Currency not supported', response );
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+
+
   @Get('event-type-markets/:eventTypeId')
   async  getMarketByEventType(@Param('eventTypeId') eventTypeId: string)
   {
@@ -125,11 +139,11 @@ export class BetfairController {
 
   @Get('in-play-markets')
 
-  async  getInPlay(@Query('eventTypeIds') eventTypeIds: string)
+  async  getInPlay()
   {
     try {
-      const ids =  eventTypeIds?  eventTypeIds.split(',').map((id) => id) : [];
-      const response= await this.marketCatalogService.  getInPlayMarkets(ids)
+
+      const response= await this.marketCatalogService.  getInPlayMarkets()
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch(err)
