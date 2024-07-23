@@ -100,7 +100,7 @@ export class MarketCatalogService {
       const filterValue = {
         ...filter,
         marketBettingTypes:filter.marketBettingTypes?? [ "ODDS","ASIAN_HANDICAP_SINGLE_LINE","LINE"],
-      
+
       };
 
       // Retrieve market catalog from Betfair service
@@ -113,7 +113,7 @@ export class MarketCatalogService {
           maxResults,
           locale
         },
-      );    
+      );
       return res ? res.data?.result : null;
     } catch (error) {
       this.logger.error(
@@ -240,7 +240,7 @@ export class MarketCatalogService {
       if( !eventTypeIds?.length || eventTypeIds?.length==0) return []
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({ inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'],  eventTypeIds },
-          this.COMMON_PROJECTION,null,   
+          this.COMMON_PROJECTION,null,
           100,
         );
 
@@ -250,14 +250,14 @@ export class MarketCatalogService {
         const inPlayMarkets = new InPlayMarketDto()
         eventTypeIds.forEach(eventTypeId => {
           const markets = marketList.filter(p => p.eventType.id == eventTypeId);
-          
+
           if (markets.length > 0)
             inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
 
         })
         return inPlayMarkets;
       }
-   
+
       return {} ;
     } catch (error) {
 
@@ -525,8 +525,34 @@ export class MarketCatalogService {
     }
   }
 
+  async getHighLights(dto: GetSportsMatchOddsAndWinHighlightsQueryDto) {
+    // Get the current date and time and ddd 7 days to the current date
+    const now = new Date();
+    now.setDate(now.getDate() + 7);
+    const defaultMarketTimeTo = now.toISOString();
 
-
+    const sportsIds = await this.sportService.getCachedSportsID();
+    const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo;
+    return await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+      filter: {
+        eventTypeIds: sportsIds,
+        marketTypeCodes: ['MATCH_ODDS', 'WIN'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
+        marketStartTime: {
+          to: marketStartTimeTo,
+        },
+      },
+      marketProjection: [
+        MarketProjection.EVENT,
+        MarketProjection.COMPETITION,
+        MarketProjection.EVENT_TYPE,
+        MarketProjection.MARKET_START_TIME,
+        MarketProjection.RUNNER_DESCRIPTION,
+        // MarketProjection.RUNNER_METADATA,
+        // MarketProjection.MARKET_DESCRIPTION,
+      ],
+      sort: 'FIRST_TO_START',
+      maxResults: dto.maxResults,
+      locale: dto.local,
+    });
+  }
 }
-
-

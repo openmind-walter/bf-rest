@@ -34,7 +34,7 @@ export class BetfairController {
         throw new NotFoundException('No valid IDs provided');
       }
         let markets = await this.marketCatalogService.getMarkets(idArray,marketStatusFilter?.local);
-        markets = markets?.length==1?markets[0]: markets   
+        markets = markets?.length==1?markets[0]: markets
       if (! markets) {
         throw new NotFoundException(`Market with IDs not found`);
       }
@@ -94,7 +94,7 @@ export class BetfairController {
   async getCurrency(@Param('targetCurrency') targetCurrency: string) {
     try {
       const response = await this.currencyService.getCurrencyRate(targetCurrency)
-  
+
       return new ApiResponseDto(response ? ApiMessage.SUCCESS:'Currency not supported', response );
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
@@ -119,7 +119,7 @@ export class BetfairController {
 
 
 
-  
+
   @Get('match-odds-markets/:eventTypeId')
   @ApiParam({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
   @ApiQuery({ name: 'maxResults', required: false, description: 'Maximum number of results to return', type: Number })
@@ -189,12 +189,14 @@ export class BetfairController {
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      let response =
-        await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(dto);
-        response= response?.map(market => {
-          return {...market, description:null}
-        })
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+      // let response =
+      //   await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(dto);
+      //   response= response?.map(market => {
+      //     return {...market, description:null}
+      //   })
+
+      const response = await this.marketCatalogService.getHighLights(dto);
+      return new ApiResponseDto(ApiMessage.SUCCESS, response.data);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
     }
