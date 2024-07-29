@@ -141,7 +141,7 @@ export class AuthBetfairService {
 
   private async getBetfairAccountCred(user_id): Promise<BetfairCredDto | null> {
     try {
-      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/quote/${user_id}`);
+      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf/${user_id}`);
       return response?.data?.result ? response?.data.result[0] : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
@@ -198,6 +198,7 @@ export class AuthBetfairService {
   async getSessionKeyBfAccount(user_id?: string): Promise<GetBetfairAuthDto | null> {
     try {
       const sessionToken = await this.redisService.get(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id))
+    
       if (sessionToken) return JSON.parse(sessionToken) as GetBetfairAuthDto;
       const betfairCred = await this.getBetfairAccountCred(user_id)
       if (!betfairCred || !betfairCred?.IS_ACTIVE) return null;

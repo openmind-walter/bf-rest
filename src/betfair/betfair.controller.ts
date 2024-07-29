@@ -31,7 +31,7 @@ export class BetfairController {
   @Get('account/:user_id')
   async getAccount(@Param('user_id') user_id: string) {
     try {
-      const response = await this.authBetfairService.getSessionKeyBfAccount(user_id)
+      const response = await this.authBetfairService. getSessionKeyBfAccount(user_id)
       return new ApiResponseDto(response ? ApiMessage.SUCCESS : 'Currency not supported', response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
