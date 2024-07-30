@@ -15,6 +15,7 @@ import { MarketStatusFilter } from './dto/marketStatusFilter';
 import { AuthBetfairService } from './services/auth.betfair.service';
 import { CurrencyService } from './services/currency.service ';
 import { MarketCatalogService } from './services/market.catalog.service';
+import { OrderService } from './services/order.service';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -22,7 +23,8 @@ export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
-    private currencyService: CurrencyService
+    private currencyService: CurrencyService,
+     private orderService:OrderService  
   ) { }
 
 
@@ -203,6 +205,21 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.SUCCESS, response.data);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+  @Get('settled-order')
+  @ApiQuery({ name: 'eventTypeId', required: true, description: 'The id of the betIds ' })
+  async  getSettledOrder(@Query('betIds') betIds: string)
+  {
+    try {
+      const ids =  betIds?  betIds.split(',').map((id) => id) : [];
+      const response= await this.orderService.getSettledOrder(ids)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch(err)
+    {
+   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 }

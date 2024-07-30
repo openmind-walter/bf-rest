@@ -5,6 +5,7 @@ export enum Operation {
   LIST_MARKET_TYPES = 'listMarketTypes', // List market types operation.
   LIST_MARKET_CATALOGUE = 'listMarketCatalogue', //List market catalogue operation.
   LIST_MARKET_BOOK = 'listMarketBook', // List market book operation.
+   LIST_CLEARED_ORDERS = 'listClearedOrders'
 }
 
 export const isCacheable = (operation: Operation) => {
@@ -15,5 +16,6 @@ export const isCacheable = (operation: Operation) => {
     Operation.LIST_MARKET_TYPES,
     Operation.LIST_MARKET_CATALOGUE,
     Operation.LIST_MARKET_BOOK,
+    Operation.LIST_CLEARED_ORDERS
   ]?.includes(operation);
 };

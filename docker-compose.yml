@@ -56,6 +56,16 @@ services:
       - '6379:6379'
     command: redis-server --requirepass YOUR_PASSWORD
 
+#   memcached:
+#     image: bitnami/memcached:latest
+#     container_name: memcached
+#     environment:
+#       - MEMCACHED_CACHE_SIZE=64
+#       - MEMCACHED_MAX_CONNECTIONS=1024
+#     ports:
+#       - "11211:11211"
+#     volumes:
+#       - memcached_data:/bitnami/memcached
   # memcached:
   #   image: bitnami/memcached:latest
   #   container_name: memcached

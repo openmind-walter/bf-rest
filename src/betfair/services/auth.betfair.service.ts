@@ -141,7 +141,7 @@ export class AuthBetfairService {
 
   private async getBetfairAccountCred(user_id): Promise<BetfairCredDto | null> {
     try {
-      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf/${user_id}`);
+      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf/account/${user_id}`);
       return response?.data?.result ? response?.data.result[0] : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
