@@ -139,9 +139,9 @@ export class AuthBetfairService {
   }
 
 
-  private async getBetfairAccountCred(id): Promise<BetfairCredDto | null> {
+  private async getBetfairAccountCred(user_id): Promise<BetfairCredDto | null> {
     try {
-      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/account/${id}`);
+      const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf/${user_id}`);
       return response?.data?.result ? response?.data.result[0] : null;
     } catch (err) {
       this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
@@ -195,18 +195,18 @@ export class AuthBetfairService {
 
 
 
-  async getSessionKeyBfAccount(id?: string): Promise<GetBetfairAuthDto | null> {
+  async getSessionKeyBfAccount(user_id?: string): Promise<GetBetfairAuthDto | null> {
     try {
-      const sessionToken = await this.redisService.get(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(id))
+      const sessionToken = await this.redisService.get(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id))
     
       if (sessionToken) return JSON.parse(sessionToken) as GetBetfairAuthDto;
-      const betfairCred = await this.getBetfairAccountCred(id)
+      const betfairCred = await this.getBetfairAccountCred(user_id)
       if (!betfairCred || !betfairCred?.IS_ACTIVE) return null;
       const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
         this.login((sessionKey) => resolve(sessionKey), betfairCred);
       });
       await this.setBetfairAuthRedis(auth.token, auth.bf_username, auth.app_key);
-      await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(id), Number(process.env.BF_TOKEN_TTL) || 4000, JSON.stringify(auth))
+      await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id), Number(process.env.BF_TOKEN_TTL) || 432000, JSON.stringify(auth))
       return auth
     } catch (err) {
       this.logger.error(`Error getting session key: ${err}`, AuthBetfairService.name);
