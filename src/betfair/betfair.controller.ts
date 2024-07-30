@@ -209,7 +209,7 @@ export class BetfairController {
   }
 
   @Get('settled-order')
-  @ApiQuery({ name: 'eventTypeId', required: true, description: 'The id of the betIds ' })
+  @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds ' })
   async  getSettledOrder(@Query('betIds') betIds: string)
   {
     try {

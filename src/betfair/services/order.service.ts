@@ -8,17 +8,19 @@ const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
 
-  constructor(private logger: LoggerService ,private authBetfairService:AuthBetfairService) { }
+  constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService) { }
   async getSettledOrder(betIds: string[]) {
     try {
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      if(!response )  return
+      if (!response) return
       const { token, app_key } = response
       const params = {
         betStatus: "SETTLED",
         betIds,
         settledDateRange: {}
       }
+
+
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + Operation.LIST_CLEARED_ORDERS,
@@ -26,13 +28,9 @@ export class OrderService {
         id: generatePacketID(),
       };
 
-      return await this.authBetfairService.makeRequest(
-        exchangeUrl,
-        JSON.stringify(def),
-        token,
-        app_key,
-      );
-
+      const data = await this.authBetfairService.makeRequest(
+        exchangeUrl,JSON.stringify(def),   token, app_key)
+      return data?.data?.result.clearedOrders ? data?.data?.result.clearedOrders : []
     } catch (error) {
       this.logger.error(
         ` Get Settled order ${error}`,
