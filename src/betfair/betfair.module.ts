@@ -13,6 +13,7 @@ import { NavigationService } from './services/navigation.service';
 import { SportService } from './services/sport.service';
 import { MarketEventService } from './services/marketevent.service';
 import { CurrencyService } from './services/currency.service ';
+import { OrderService } from './services/order.service';
 
 
 @Module({
@@ -25,7 +26,8 @@ import { CurrencyService } from './services/currency.service ';
     NavigationService,
     MarketDetailsService,
     MarketEventService,
-    CurrencyService
+    CurrencyService,
+    OrderService
   ],
   imports: [
     HttpModule, RedisModule, 

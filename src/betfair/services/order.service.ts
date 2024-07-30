@@ -1,44 +1,46 @@
-
-
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
-
+import { Operation } from 'src/models';
+import { generatePacketID } from 'src/utlities';
+import { AuthBetfairService } from './auth.betfair.service';
+import configuration from 'src/configuration';
+const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
 
-    constructor(private logger: LoggerService){}
-    async getSettledOrder(betIds:string[])
-    {
-        try{
-       
-      const  params  = {
-                betStatus: "SETTLED",
-                betIds,
-                settledDateRange: {}
-            }
+  constructor(private logger: LoggerService ,private authBetfairService:AuthBetfairService) { }
+  async getSettledOrder(betIds: string[]) {
+    try {
+      const response = await this.authBetfairService.getBetfairAuthRedisToken();
+      if(!response )  return
+      const { token, app_key } = response
+      const params = {
+        betStatus: "SETTLED",
+        betIds,
+        settledDateRange: {}
+      }
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + Operation.LIST_CLEARED_ORDERS,
+        params: params,
+        id: generatePacketID(),
+      };
 
-    //              const def = {
-    //     jsonrpc: '2.0',
-    //     method: 'SportsAPING/v1.0/' + method,
-    //     params: params,
-    //     id: generatePacketID(),
-    //   };
+      return await this.authBetfairService.makeRequest(
+        exchangeUrl,
+        JSON.stringify(def),
+        token,
+        app_key,
+      );
 
-
-
-
-
-
-
-
-        } catch (error) {
-            this.logger.error(
-              ` Get Settled order ${error}`,
-              OrderService .name,
-            );
-          }
+    } catch (error) {
+      this.logger.error(
+        ` Get Settled order ${error}`,
+        OrderService.name,
+      );
     }
+  }
 
 
 
- }
+}
