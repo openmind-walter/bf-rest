@@ -20,7 +20,7 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { isBefore } from 'date-fns';
 import { InPlayMarketDto } from '../dto/inPlayMarketDto';
 
-
+const THE_FIVE_SPORTS_ID = [1, 2, 4, 7, 4339];
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class MarketCatalogService {
@@ -531,7 +531,8 @@ export class MarketCatalogService {
     now.setDate(now.getDate() + 7);
     const defaultMarketTimeTo = now.toISOString();
 
-    const sportsIds = await this.sportService.getCachedSportsID();
+    const cachedSportsIds = await this.sportService.getCachedSportsID();
+    const sportsIds = cachedSportsIds.filter((sportsId) => THE_FIVE_SPORTS_ID.includes(sportsId));
     const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo;
     return await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
       filter: {
