@@ -556,7 +556,7 @@ export class MarketCatalogService {
     });
   }
 
-  async getTodayTomorrowMarkets()
+  async getTodayMarkets()
   {
     try{
       const storedMcCatalogs = await this.redisMultiService.get(
@@ -568,7 +568,33 @@ export class MarketCatalogService {
         marketCatalogs = JSON.parse(storedMcCatalogs);
         marketCatalogs =  marketCatalogs.filter(mc=> {        
           const startDate=  getUkDate( new Date(mc.marketStartTime) )
-        return isToday(startDate) || isTomorrow(startDate)
+        return isToday(startDate) 
+        })   
+        return marketCatalogs;
+      }
+      else return []
+
+
+
+    } catch (error) {
+      this.logger.error(`get today tomorrow markets: ${error}`, MarketCatalogService.name);
+    }
+
+  }
+
+  async getTomorrowMarkets()
+  {
+    try{
+      const storedMcCatalogs = await this.redisMultiService.get(
+        configuration.redis.client.clientFrontEnd,
+        CachedKeys.getMarketCatalogueCacheKey(configuration.betfair.defualtLocal)
+      );
+      let marketCatalogs = []
+      if (storedMcCatalogs) {
+        marketCatalogs = JSON.parse(storedMcCatalogs);
+        marketCatalogs =  marketCatalogs.filter(mc=> {        
+          const startDate=  getUkDate( new Date(mc.marketStartTime) )
+        return  isTomorrow(startDate)
         })   
         return marketCatalogs;
       }
