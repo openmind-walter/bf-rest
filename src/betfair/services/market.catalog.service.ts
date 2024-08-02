@@ -17,7 +17,7 @@ import { SportService } from './sport.service';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { MarketDetailsService } from './market.details.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
-import { isBefore } from 'date-fns';
+import { isBefore, isToday, isTomorrow } from 'date-fns';
 import { InPlayMarketDto } from '../dto/inPlayMarketDto';
 
 
@@ -554,5 +554,31 @@ export class MarketCatalogService {
       maxResults: dto.maxResults,
       locale: dto.local,
     });
+  }
+
+  async getTodayTomorrowMarkets()
+  {
+    try{
+      const storedMcCatalogs = await this.redisMultiService.get(
+        configuration.redis.client.clientFrontEnd,
+        CachedKeys.getMarketCatalogueCacheKey(configuration.betfair.defualtLocal)
+      );
+      let marketCatalogs = []
+      if (storedMcCatalogs) {
+        marketCatalogs = JSON.parse(storedMcCatalogs);
+        marketCatalogs =  marketCatalogs.filter(mc=> {        
+          const startDate=  getUkDate( new Date(mc.marketStartTime) )
+        return isToday(startDate) || isTomorrow(startDate)
+        })   
+        return marketCatalogs;
+      }
+      else return []
+
+
+
+    } catch (error) {
+      this.logger.error(`get today tomorrow markets: ${error}`, MarketCatalogService.name);
+    }
+
   }
 }
