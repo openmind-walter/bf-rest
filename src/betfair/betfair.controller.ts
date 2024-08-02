@@ -208,6 +208,16 @@ export class BetfairController {
     }
   }
 
+  @Get('today-tomorrow-markets')
+  async getTodayTomorrowMarkets() {
+    try {
+    const response = await this.marketCatalogService. getTodayTomorrowMarkets();
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
   @Get('settled-order')
   @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds ' })
   async  getSettledOrder(@Query('betIds') betIds: string)
