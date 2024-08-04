@@ -9,7 +9,7 @@ const { exchangeUrl } = configuration.betfair;
 export class OrderService {
 
   constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService) { }
-  async getSettledOrder(betIds: string[]) {
+  async getSettledOrder(betIds: string[],customerOrderRefs:string[]) {
     try {
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
       if (!response) return
@@ -17,10 +17,10 @@ export class OrderService {
       const params = {
         betStatus: "SETTLED",
         betIds,
+        customerOrderRefs,
         settledDateRange: {}
       }
-
-
+      
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + Operation.LIST_CLEARED_ORDERS,

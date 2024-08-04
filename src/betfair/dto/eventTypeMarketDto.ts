@@ -1,4 +1,4 @@
-export class InPlayMarketDto<K, V> {
+export class EventTypeMarketDto<K, V> {
   private store
   
     constructor() {

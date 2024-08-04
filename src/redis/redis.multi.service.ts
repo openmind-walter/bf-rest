@@ -5,14 +5,25 @@ import configuration from 'src/configuration';
 @Injectable()
 export class RedisMultiService implements OnModuleDestroy {
   private clients: { [name: string]: Redis } = {};
-
   constructor() {
-    this.clients[configuration.redis.client.clientFrontEndSub] = new Redis(process.env.REDIS_FE_URL);
-    this.clients[configuration.redis.client.clientFrontEnd] = new Redis(process.env.REDIS_FE_URL);
-    this.clients[configuration.redis.client.clientFrontEndPub] = new Redis(process.env.REDIS_FE_URL);
-    this.clients[configuration.redis.client.clientBackEnd] = new Redis(process.env.REDIS_BE_URL);
-    this.clients[configuration.redis.client.clientBackendEndPub] = new Redis(process.env.REDIS_BE_URL);
+    this.initializeClient(configuration.redis.client.clientFrontEndSub, process.env.REDIS_FE_URL);
+    this.initializeClient(configuration.redis.client.clientFrontEnd, process.env.REDIS_FE_URL);
+    this.initializeClient(configuration.redis.client.clientFrontEndPub, process.env.REDIS_FE_URL);
+    this.initializeClient(configuration.redis.client.clientBackEnd, process.env.REDIS_BE_URL);
+    this.initializeClient(configuration.redis.client.clientBackendEndPub, process.env.REDIS_BE_URL);
     // Add more clients as needed
+  }
+
+  private initializeClient(clientName: string, url: string) {
+    try {
+      const client = new Redis(url);
+      client.on('error', (err) => {
+        console.error(`Redis client ${clientName}  URL:${URL} encountered an error:`, err);
+      });
+      this.clients[clientName] = client;
+    } catch (err) {
+      console.error(`Failed to initialize Redis client ${clientName}  URL:${URL}`, err);
+    }
   }
 
   async getFieldFromHashMap( client:string,hashKey: string, fieldKey: string) {
