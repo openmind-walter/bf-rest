@@ -231,11 +231,13 @@ export class BetfairController {
 
   @Get('settled-order')
   @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds ' })
-  async  getSettledOrder(@Query('betIds') betIds: string)
+  @ApiQuery({ name: 'customerOrderRefs', required: true, description: 'customer order refs' })
+  async  getSettledOrder(@Query('betIds') betIds: string, customerOrderRefs:string )
   {
     try {
       const ids =  betIds?  betIds.split(',').map((id) => id) : [];
-      const response= await this.orderService.getSettledOrder(ids)
+      const customerOrderRefsIds=customerOrderRefs?  customerOrderRefs.split(',').map((id) => id) : [];
+      const response= await this.orderService.getSettledOrder(ids,customerOrderRefsIds)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch(err)
