@@ -1,7 +1,7 @@
 
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, Root } from "src/models/navigation";
-import { isValidDateWithinThreeHours } from ".";
+import { isValidDateWithinThreeDays} from ".";
 
 
 
@@ -23,13 +23,13 @@ function checkIdEventMarket(event) {
   const isValid = [];
 
   if (event.type == NavMenuType.MARKET)
-    isValid.push(isValidDateWithinThreeHours(event.marketStartTime))
+    isValid.push(isValidDateWithinThreeDays(event.marketStartTime))
       else
   if (event?.children) {
   
     event?.children?.forEach(child => {
       if (child.type != NavMenuType.MARKET) return true;
-      isValid.push(isValidDateWithinThreeHours(child.marketStartTime))
+      isValid.push(isValidDateWithinThreeDays(child.marketStartTime))
    
     }
 
@@ -129,7 +129,7 @@ export function getActiveMarketIds(events) {
 
                 if (baby.type == NavMenuType.MARKET  ) 
                   {
-                  if( marketIds.filter(p=>p==baby.id)?.length==0 && isValidDateWithinThreeHours(baby?.marketStartTime) )
+                  if( marketIds.filter(p=>p==baby.id)?.length==0 && isValidDateWithinThreeDays(baby?.marketStartTime) )
                    marketIds.push(baby.id)
                 } 
                  else  if (baby?.children) 
@@ -221,7 +221,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
                 )
             }
             else if (son.type == NavMenuType.MARKET) {
-              if (isValidDateWithinThreeHours(son?.marketStartTime))
+              if (isValidDateWithinThreeDays(son?.marketStartTime))
                 navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
                   , {}, null, countryCode
                 ))
@@ -244,7 +244,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
                   parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
                 if (baby.type == NavMenuType.MARKET) {
                   if (!isMarket) return
-                  if (isValidDateWithinThreeHours(baby?.marketStartTime))
+                  if (isValidDateWithinThreeDays(baby?.marketStartTime))
                     navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
                 } else if (baby.type == NavMenuType.EVENT) {
 
@@ -343,7 +343,7 @@ export function findEventTypesEventById(eventTypes: NavEventType[], id: (string 
 
               son?.children?.forEach((baby: any) => {
                 if (baby.type == NavMenuType.MARKET) {
-                  if (isValidDateWithinThreeHours(baby.marketStartTime))
+                  if (isValidDateWithinThreeDays(baby.marketStartTime))
                     navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
                 }
                 else {
