@@ -43,6 +43,11 @@ export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   @Type(() => Date)
   marketStartTimeTo?: Date;
 
+  @ApiPropertyOptional({
+    type: String,
+    description: 'IDs of sports concatenated with comma',
+    default: '1,2,4,7,4339',
+  })
   @IsString()
   @IsNotEmpty()
   sportsId: string;
