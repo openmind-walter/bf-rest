@@ -1,9 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsOptional, IsNumber, Max, IsString, IsDate, IsIn } from 'class-validator';
+import {
+  IsDate,
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+} from 'class-validator';
 
 import configuration from 'src/configuration';
-
 
 export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   @ApiPropertyOptional({
@@ -16,13 +23,16 @@ export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   @Max(1000, { message: 'maxResults must not exceed 1000' })
   maxResults?: number;
 
-  @ApiPropertyOptional({ type: String, description: `local must be one of the following values: ${configuration.betfair.localeSupported.join(', ')}` })
-   @IsOptional()
+  @ApiPropertyOptional({
+    type: String,
+    description: `local must be one of the following values: ${configuration.betfair.localeSupported.join(', ')}`,
+  })
+  @IsOptional()
   @IsString()
-  @IsIn(['en', 'da'], { message: 'local must be one of the following values: en, da' })
+  @IsIn(['en', 'da'], {
+    message: 'local must be one of the following values: en, da',
+  })
   local?: string;
-
-
 
   @ApiPropertyOptional({
     type: Date,
@@ -32,4 +42,8 @@ export class GetSportsMatchOddsAndWinHighlightsQueryDto {
   @IsDate()
   @Type(() => Date)
   marketStartTimeTo?: Date;
+
+  @IsString()
+  @IsNotEmpty()
+  sportsId: string;
 }
