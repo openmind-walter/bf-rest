@@ -453,7 +453,7 @@ export class MarketCatalogService {
       const now = new Date();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)), from: getUkDate(now) }, eventTypeIds } : { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) ,  from: getUkDate(add(now, { days: 3 }))}, eventTypeIds },
+          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)), from: getUkDate(now) }, eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) ,  from: getUkDate(now)}, eventTypeIds },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           maxResults,
