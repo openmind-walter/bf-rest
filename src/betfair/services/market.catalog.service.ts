@@ -553,67 +553,78 @@ export class MarketCatalogService {
     });
   }
 
-  async getTodayMarkets() {
-    try {
-      const eventTypeIds = (await this.sportService.getCachedSportsID()).map(e => e.toString())
-      if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
+  async getTodayTommrowMarkets(page , count,date:'tomorrow' | 'today') {
+    try {     
+      // Get the event type IDs from cached sports
+      const eventTypeIds = (await this.sportService.getCachedSportsID()).map(e => e.toString());
+      if (!eventTypeIds?.length) return [];
+  
+      // Get stored market catalogs from Redis
       const storedMcCatalogs = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getMarketCatalogueCacheKey(configuration.betfair.defualtLocal)
       );
-      let marketCatalogs = []
-      if (storedMcCatalogs) {
-        marketCatalogs = JSON.parse(storedMcCatalogs);
-        marketCatalogs = marketCatalogs.filter(mc => {
-          const startDate = getUkDate(new Date(mc.marketStartTime))
-          return isToday(startDate)
-        })
-        const eventTypeMarkets = new EventTypeMarketDto()
-        eventTypeIds.forEach(eventTypeId => {
-          const markets = marketCatalogs.filter(p => p.eventType.id == eventTypeId);
-          if (markets.length > 0)
-            eventTypeMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
-        })
-        return eventTypeMarkets
+  
+      if (!storedMcCatalogs) return [];
+      let marketCatalogs = JSON.parse(storedMcCatalogs);
+  
+      // Define date range for filtering
+      let startDate, endDate;
+      const currentDate = new Date();
+  
+      if (date === 'today') {
+        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
+        endDate = new Date(startDate);
+        endDate.setUTCDate(startDate.getUTCDate() + 1);
+      } else if (date === 'tomorrow') {
+        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
+        startDate.setUTCDate(startDate.getUTCDate() + 1);
+        endDate = new Date(startDate);
+        endDate.setUTCDate(startDate.getUTCDate() + 1);
+      } else {
+        return [];
       }
-      else return []
+  
+      // Filter and sort market catalogs
+      marketCatalogs = marketCatalogs.filter(mc => {
+        const marketStartTime = new Date(mc.marketStartTime);
+        return marketStartTime >= startDate && marketStartTime < endDate;
+      }).sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
+  
+      // Implement pagination
+      const offset = (page - 1) * count;
+      const totalItems = marketCatalogs.length;
+      const totalPages = Math.ceil(totalItems / count);
+      const paginatedMarketCatalogs = marketCatalogs.slice(offset, offset + count);
+  
+      const eventTypeMarkets = new EventTypeMarketDto();
+      eventTypeIds.forEach(eventTypeId => {
+        const markets = paginatedMarketCatalogs.filter(p => p.eventType.id === eventTypeId);
+        if (markets.length > 0) {
+          eventTypeMarkets.add(`${eventTypeId}_${markets[0].eventType.name}`, markets);
+        }
+      });
+  
+      return {
+        previousPage: page > 1 ? page - 1 : null,
+        nextPage: page < totalPages ? page + 1 : null,
+        total: totalItems,
+        totalPages: totalPages,
+        items: eventTypeMarkets.getAll()
+      };
+  
     } catch (error) {
-      this.logger.error(`get today tomorrow markets: ${error}`, MarketCatalogService.name);
+      this.logger.error(`getTodayTomorrowMarkets: ${error}`, MarketCatalogService.name);
+      return [];
     }
-
   }
+  
 
-  async getTomorrowMarkets() {
-    try {
 
-      const eventTypeIds = (await this.sportService.getCachedSportsID()).map(e => e.toString())
-      if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
-      const storedMcCatalogs = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(configuration.betfair.defualtLocal)
-      );
-      let marketCatalogs = []
-      if (storedMcCatalogs) {
-        marketCatalogs = JSON.parse(storedMcCatalogs);
-        marketCatalogs = marketCatalogs.filter(mc => {
-          const startDate = getUkDate(new Date(mc.marketStartTime))
-          return isTomorrow(startDate)
-        })
-        const eventTypeMarkets = new EventTypeMarketDto()
-        eventTypeIds.forEach(eventTypeId => {
-          const markets = marketCatalogs.filter(p => p.eventType.id == eventTypeId);
-          if (markets.length > 0)
-            eventTypeMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
-        })
-        return eventTypeMarkets
-      }
-      else return []
 
-    } catch (error) {
-      this.logger.error(`get today tomorrow markets: ${error}`, MarketCatalogService.name);
-    }
+ 
 
-  }
+  
 }
 
 

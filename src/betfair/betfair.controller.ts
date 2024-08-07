@@ -207,11 +207,13 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
-
   @Get('today-markets')
-  async getTodayMarkets() {
+  async getTodayMarkets(
+    @Query('page') page: number ,
+    @Query('size') size: number ,
+  ) {
     try {
-    const response = await this.marketCatalogService. getTodayMarkets();
+      const response = await this.marketCatalogService.getTodayTommrowMarkets(Number(page), Number(size),'today');
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
@@ -220,9 +222,10 @@ export class BetfairController {
 
 
   @Get('tomorrow-markets')
-  async getTomorrowMarkets() {
+  async getTomorrowMarkets(   @Query('page') page: number ,
+  @Query('size') size: number ) {
     try {
-    const response = await this.marketCatalogService. getTomorrowMarkets();
+    const response = await this.marketCatalogService.getTodayTommrowMarkets(Number(page), Number(size),'tomorrow');
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
