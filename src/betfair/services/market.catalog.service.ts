@@ -26,7 +26,8 @@ export class MarketCatalogService {
     private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private marketDetailsService: MarketDetailsService
+    private marketDetailsService: MarketDetailsService,
+  
   ) { }
 
   COMMON_PROJECTION = [
@@ -408,33 +409,6 @@ export class MarketCatalogService {
       this.logger.error(`Error get  Markets : ${error}`, MarketCatalogService.name);
     }
   }
-  /**
-   * Retrieves the market IDs.
-   * @param maxResults Optional. Maximum number of results to retrieve.
-   * @returns A list of market IDs.
-   */
-  async getMarketIds(maxResults?: number) {
-    try {
-      let marketCatalogs = await this.getCacheMarketcatalogs();
-      marketCatalogs?.length ? marketCatalogs.slice(-maxResults) : [];
-      if (marketCatalogs.length > 0)
-        return marketCatalogs?.map(p => p.marketId as string);
-      else {
-        const startTime = getUkDate(new Date());
-        const getMarketCatalogDto =
-          GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketStartTime: { from: startTime } },
-            null,
-            MarketSort.FIRST_TO_START,
-            maxResults || 100,
-          );
-        const response = await this.listMarketCatalog(getMarketCatalogDto);
-        return response?.map(p => p.marketId as string);
-      }
-    } catch (error) {
-      this.logger.error(`Error get  Marketsids : ${error}`, MarketCatalogService.name);
-    }
-  }
 
   /**
  * Retrieves updated market catalog.
@@ -615,6 +589,49 @@ export class MarketCatalogService {
   
     } catch (error) {
       this.logger.error(`getTodayTomorrowMarkets: ${error}`, MarketCatalogService.name);
+      return [];
+    }
+  }
+
+  async getNextRace(eventTypeId:number)
+  {
+    try{
+      console.log( getUkDate(new Date() ).toISOString(),  'called')
+    const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+        filter: {
+          eventTypeIds: [eventTypeId],
+          marketTypeCodes: ['WIN'], 
+          marketStartTime: {
+            from: getUkDate(new Date() ).toISOString(), 
+            to: getUkDate(new Date(Date.now() + 24 * 60 * 60 * 1000)).toISOString() 
+          },
+        },
+        marketProjection: [
+          MarketProjection.EVENT,
+          MarketProjection.EVENT_TYPE,
+          MarketProjection.MARKET_START_TIME,
+          MarketProjection.RUNNER_METADATA,
+       
+        ],
+        sort: 'FIRST_TO_START',
+        maxResults: 100,
+    
+      });
+
+      const markets =response.data?.result?.length? response.data.result.map(market => ({
+        id: market.marketId,
+        name: market.marketName,
+        countryCode: market.event.countryCode,
+        raceVenue: market.event.venue,
+        raceName: market.event.name,
+        startTime: market.marketStartTime,
+        numberOfActiveRunners: market.runners.length
+      })):[];
+     return markets 
+
+
+    } catch (error) {
+      this.logger.error(`get next race ${eventTypeId} : ${error}`, MarketCatalogService.name);
       return [];
     }
   }
