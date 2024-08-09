@@ -5,7 +5,8 @@ import {
   NotFoundException,
   Param,
   ParseIntPipe,
-  Query
+  Query,
+  UseInterceptors
 } from '@nestjs/common';
 
 import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -16,9 +17,12 @@ import { AuthBetfairService } from './services/auth.betfair.service';
 import { CurrencyService } from './services/currency.service ';
 import { MarketCatalogService } from './services/market.catalog.service';
 import { OrderService } from './services/order.service';
+import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
+import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 
 @ApiTags('Betfair')
 @Controller('bf')
+
 export class BetfairController {
   constructor(
     private authBetfairService: AuthBetfairService,
@@ -41,6 +45,8 @@ export class BetfairController {
   }
 
   @Get('market_status')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getMarkets(@Query() marketStatusFilter: MarketStatusFilter) {
     try {
       const idArray = marketStatusFilter.ids ? marketStatusFilter.ids.split(',').map((id) => id) : [];
@@ -104,7 +110,7 @@ export class BetfairController {
     }
   }
 
-
+ 
 
   @Get('currency/:targetCurrency')
   async getCurrency(@Param('targetCurrency') targetCurrency: string) {
@@ -120,6 +126,8 @@ export class BetfairController {
 
 
   @Get('event-type-markets/:eventTypeId')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getMarketByEventType(@Param('eventTypeId') eventTypeId: string) {
     try {
       const response = await this.marketCatalogService.getMarketByEventType(eventTypeId)
@@ -135,6 +143,8 @@ export class BetfairController {
 
 
   @Get('match-odds-markets/:eventTypeId')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   @ApiParam({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
   @ApiQuery({ name: 'maxResults', required: false, description: 'Maximum number of results to return', type: Number })
   async getMatchOddsMarketByEventType(@Param('eventTypeId') eventTypeId: string, @Query('maxResults', new DefaultValuePipe(10), ParseIntPipe) maxResults?: number) {
@@ -150,7 +160,8 @@ export class BetfairController {
 
 
   @Get('in-play-markets')
-
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(60*1000)
   async getInPlay() {
     try {
 
@@ -167,6 +178,8 @@ export class BetfairController {
 
 
   @Get('event-markets/:eventId')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getMarketByEvent(@Param('eventId') eventId: string) {
     try {
       const response = await this.marketCatalogService.getMarketByEvent(eventId)
@@ -178,6 +191,8 @@ export class BetfairController {
   }
 
   @Get('event-type-events/:eventTypeId')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getEventByEventType(@Param('eventTypeId') eventTypeId: string) {
     try {
       const response = await this.marketCatalogService.getEventsByEventType(eventTypeId)
@@ -195,12 +210,6 @@ export class BetfairController {
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
     try {
-      // let response =
-      //   await this.marketCatalogService.getSportsMatchOddsAndWinHighlights(dto);
-      //   response= response?.map(market => {
-      //     return {...market, description:null}
-      //   })
-
       const response = await this.marketCatalogService.getHighLights(dto);
       return new ApiResponseDto(ApiMessage.SUCCESS, response.data);
     } catch (err) {
@@ -208,6 +217,8 @@ export class BetfairController {
     }
   }
   @Get('today-markets')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getTodayMarkets(
     @Query('page') page: number ,
     @Query('size') size: number ,
@@ -222,6 +233,8 @@ export class BetfairController {
 
 
   @Get('tomorrow-markets')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
   async getTomorrowMarkets(   @Query('page') page: number ,
   @Query('size') size: number ) {
     try {
@@ -246,6 +259,20 @@ export class BetfairController {
     catch(err)
     {
    return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+
+  @Get('next-race/:eventTypeId')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(180*1000)
+  async getNextRace(
+    @Param('eventTypeId') eventTypeId: number ) {
+    try {
+      const response = await this.marketCatalogService.getNextRace(Number(eventTypeId));
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 }

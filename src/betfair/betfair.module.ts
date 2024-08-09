@@ -14,6 +14,10 @@ import { SportService } from './services/sport.service';
 import { MarketEventService } from './services/marketevent.service';
 import { CurrencyService } from './services/currency.service ';
 import { OrderService } from './services/order.service';
+import { CacheModule } from '@nestjs/cache-manager';
+import  redisStore from 'cache-manager-ioredis';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
 
 
 @Module({
@@ -28,10 +32,24 @@ import { OrderService } from './services/order.service';
     MarketEventService,
     CurrencyService,
     OrderService
+  
   ],
   imports: [
     HttpModule, RedisModule, 
-    ScheduleModule.forRoot()
+    ScheduleModule.forRoot(),
+
+    CacheModule.registerAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        store: redisStore as any,
+        isGlobal: true,
+        url: configService.get<string>('REDIS_FE_URL'),
+        ttl:120
+      }),
+      inject: [ConfigService],
+    }),
+    
+  
   ],
   controllers: [BetfairController, NavigationController],
 })

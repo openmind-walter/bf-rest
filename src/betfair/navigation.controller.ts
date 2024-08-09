@@ -1,13 +1,17 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, Query, UseInterceptors } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { NavigationService } from './services/navigation.service';
 import { MarketEventService } from './services/marketevent.service';
 import { EventMarketFilter } from './dto/eventMarketFilter';
+import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
+import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 
 
 @ApiTags('Navigation')
 @Controller('navigation')
+@UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+@CacheTTL(300*1000)
 export class NavigationController {
   constructor(  private  navigationService:NavigationService,private  marketEventService:MarketEventService){}
   @Get('sports')

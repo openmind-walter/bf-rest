@@ -596,7 +596,6 @@ export class MarketCatalogService {
   async getNextRace(eventTypeId:number)
   {
     try{
-      console.log( getUkDate(new Date() ).toISOString(),  'called')
     const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: {
           eventTypeIds: [eventTypeId],
