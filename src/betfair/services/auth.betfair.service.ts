@@ -32,7 +32,8 @@ export class AuthBetfairService {
         if (response) {
           if (callback) callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY });
         } else if (err) {
-          this.logger.error(`Error BETFAIR login: ${err}`, AuthBetfairService.name);
+          this.logger.error(`BETFAIR login  user name ${betfairCred.USERNAME}: ${err}`, AuthBetfairService.name);
+         await  this.clearSessionToken(betfairCred.USERNAME)
           callback(null);
         }
       });
@@ -158,7 +159,7 @@ export class AuthBetfairService {
   async clearSessionToken(bf_username) {
     try {
       const bf_tokens = await this.getStoredBfAuth();
-      if (!bf_tokens.find(b => b.bf_username == bf_username)) return false;
+      if (!bf_tokens?.find(b => b.bf_username == bf_username)) return false;
       const bfTokensFiltered = bf_tokens.filter(b => b.bf_username !== bf_username)
       await this.updateStoreBfAuth(bfTokensFiltered);
       return true
