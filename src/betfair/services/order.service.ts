@@ -9,10 +9,16 @@ const { exchangeUrl } = configuration.betfair;
 export class OrderService {
 
   constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService) { }
-  async getSettledOrder(betIds: string[],customerOrderRefs:string[]) {
+  async getSettledOrder(betIds: string[],customerOrderRefs:string[],bf_username:string) {
     try {
-      const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      if (!response) return
+      const response = await this.authBetfairService.getSessionKeyBfAccount(bf_username);
+      if (!response) {
+        this.logger.error(
+          `Get Settled order betfair credential not found  for userneme:${bf_username}`,
+          OrderService.name,
+        );
+        return  null; 
+      }
       const { token, app_key } = response
       const params = {
         betStatus: "SETTLED",
@@ -38,7 +44,4 @@ export class OrderService {
       );
     }
   }
-
-
-
 }

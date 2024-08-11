@@ -7,11 +7,16 @@ import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
+import { Client } from 'pg';
+import { Placebet } from 'src/models/placebet';
+import { MarketDetailsService } from './market.details.service';
 
 
 
 @Injectable()
 export class MarketUpdateService {
+
+  private client: Client;
   constructor(
     private marketCatalogService: MarketCatalogService,
     private redisService: RedisMultiService,
@@ -19,11 +24,38 @@ export class MarketUpdateService {
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
     private sportService: SportService,
-
+    private marketDetailsService: MarketDetailsService,
   ) {
     this.updateActiveSports();
     this.subscribeDBSportUpdate();
+    this.updateMarketDetails();
   }
+
+
+
+  async updateMarketDetails()
+  {
+      try {
+        await await  this.marketDetailsService.checkUpdateFromPlaceBet()
+          this.client = new Client({
+              connectionString: process.env.POSTGRES_URL
+          });
+          await this.client.connect();
+
+          this.client.on('notification', async (msg) => {
+              console.log('DB place bet notification ', msg)
+              const placebet = JSON.parse(msg?.payload) as Placebet;
+            const  market= await this.marketCatalogService.getMarkets([placebet.MARKET_ID])
+            await  this.marketDetailsService.createMarketDetails(market)
+          });
+          await this.client.query('LISTEN placebet');
+
+      } catch (err) {
+          this.logger.error(` subscribe placebet databse notification : can't connect  to database`, MarketUpdateService.name);
+      }
+
+  }
+  
 
 
   async updateActiveSports() {
