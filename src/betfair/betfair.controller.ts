@@ -6,7 +6,9 @@ import {
   Param,
   ParseIntPipe,
   Query,
-  UseInterceptors
+  UseInterceptors,
+  UsePipes,
+  ValidationPipe
 } from '@nestjs/common';
 
 import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -19,6 +21,8 @@ import { MarketCatalogService } from './services/market.catalog.service';
 import { OrderService } from './services/order.service';
 import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
 import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
+import { MarketDetailsService } from './services/market.details.service';
+import { GetSettledOrderDto } from './dto/getSettledOrderDto';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -28,10 +32,8 @@ export class BetfairController {
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
     private currencyService: CurrencyService,
-     private orderService:OrderService  
+     private orderService:OrderService 
   ) { }
-
-
 
 
   @Get('account/:user_id')
@@ -246,19 +248,20 @@ export class BetfairController {
   }
 
   @Get('settled-order')
-  @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds ' })
-  @ApiQuery({ name: 'customerOrderRefs', required: true, description: 'customer order refs' })
-  async  getSettledOrder(@Query('betIds') betIds: string, customerOrderRefs:string )
-  {
+  @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds' })
+  @ApiQuery({ name: 'customerOrderRefs', required: true, description: 'Customer order refs' })
+  @ApiQuery({ name: 'bf_username', required: true, description: 'Betfair account user name' })
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+  async getSettledOrder(@Query() query: GetSettledOrderDto) {
     try {
-      const ids =  betIds?  betIds.split(',').map((id) => id) : [];
-      const customerOrderRefsIds=customerOrderRefs?  customerOrderRefs.split(',').map((id) => id) : [];
-      const response= await this.orderService.getSettledOrder(ids,customerOrderRefsIds)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
-    }
-    catch(err)
-    {
-   return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+      const { betIds, customerOrderRefs, bf_username } = query;
+      const ids = betIds ? betIds.split(',').map((id) => id) : [];
+      const customerOrderRefsIds = customerOrderRefs ? customerOrderRefs.split(',').map((id) => id) : [];
+      const response = await this.orderService.getSettledOrder(ids, customerOrderRefsIds, bf_username);
+      return response ? new ApiResponseDto(ApiMessage.SUCCESS, response): 
+      new ApiResponseDto(` Betfair credential not found  for userneme :${bf_username}`, response)
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
