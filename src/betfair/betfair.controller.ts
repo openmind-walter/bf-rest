@@ -184,7 +184,7 @@ export class BetfairController {
   @CacheTTL(300*1000)
   async getMarketByEvent(@Param('eventId') eventId: string) {
     try {
-      const response = await this.marketCatalogService.getMarketByEvent(eventId)
+      const response = await this.marketCatalogService.getMarketsByEvent(eventId)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch (err) {
