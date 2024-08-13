@@ -45,8 +45,8 @@ export class MarketUpdateService {
           this.client.on('notification', async (msg) => {
               console.log('DB place bet notification ', msg)
               const placebet = JSON.parse(msg?.payload) as Placebet;
-            const  market= await this.marketCatalogService.getMarkets([placebet.MARKET_ID])
-            await  this.marketDetailsService.createMarketDetails(market)
+            if( placebet)
+            await  this.marketDetailsService.getCheckMarketDetilsUpdate(placebet.MARKET_ID)      
           });
           await this.client.query('LISTEN placebet');
 
@@ -55,7 +55,7 @@ export class MarketUpdateService {
       }
 
   }
-  
+
 
 
   async updateActiveSports() {

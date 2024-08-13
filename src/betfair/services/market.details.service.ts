@@ -27,8 +27,8 @@ export class MarketDetailsService {
    */
   async createMarketDetails(marketCatalogue: MarketCatalogue) {
     try {
-      console.log(marketCatalogue.event.id?.toString())
-      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue.event.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
+      if(!marketCatalogue)  return
+      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${marketCatalogue?.event?.id?.toString()}/${marketCatalogue.marketId}`))?.data?.result[0];
       if (marketDetails) return
       if (marketDetails) return await this.getWithDirtyCheckingInspection(marketCatalogue, marketDetails)
       return await this.addMarketDetails(marketCatalogue)
