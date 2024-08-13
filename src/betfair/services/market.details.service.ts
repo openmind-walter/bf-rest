@@ -48,7 +48,9 @@ export class MarketDetailsService {
   async getCheckMarketDetilsUpdate(market_id) {
     try {
       const market = await this.marketCatalogService.getMarkets([market_id]);
-       if(market?.event) return await this.createMarketDetails(market[0]);
+       if(market[0]?.event)  
+      return await this.createMarketDetails(market[0]);
+       else
       return 
     } catch (err) {
       this.logger.error(
@@ -264,6 +266,12 @@ export class MarketDetailsService {
       );
 
     }
+  }
+
+  async  addMarketById(id)
+  {
+   return await  this.getCheckMarketDetilsUpdate(id)
+
   }
 
 }
