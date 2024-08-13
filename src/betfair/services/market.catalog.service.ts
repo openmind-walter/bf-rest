@@ -227,10 +227,10 @@ export class MarketCatalogService {
   }
 
 
-  async getInPlayMarkets() {
+  async getInPlayMarkets(eventTypeIdsParms?) {
     try {
 
-      const eventTypeIds = (await this.sportService.getCachedSportsID()).map(e => e.toString())
+      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({ inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
@@ -511,10 +511,12 @@ export class MarketCatalogService {
     });
   }
 
-  async getTodayTommrowMarkets(page , count,date:'tomorrow' | 'today') {
+  async getTodayTommrowMarkets(
+    // page , count,
+    date:'tomorrow' | 'today',eventTypeIdsParms?) {
     try {     
       // Get the event type IDs from cached sports
-      const eventTypeIds = (await this.sportService.getCachedSportsID()).map(e => e.toString());
+      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms: (await this.sportService.getCachedSportsID()).map(e => e.toString());
       if (!eventTypeIds?.length) return [];
   
       // Get stored market catalogs from Redis
@@ -546,31 +548,33 @@ export class MarketCatalogService {
       // Filter and sort market catalogs
       marketCatalogs = marketCatalogs.filter(mc => {
         const marketStartTime = new Date(mc.marketStartTime);
-        return marketStartTime >= startDate && marketStartTime < endDate;
+        return marketStartTime >= startDate && marketStartTime < endDate && mc?.description?.marketType== "MATCH_ODDS";
       }).sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
   
       // Implement pagination
-      const offset = (page - 1) * count;
-      const totalItems = marketCatalogs.length;
-      const totalPages = Math.ceil(totalItems / count);
-      const paginatedMarketCatalogs = marketCatalogs.slice(offset, offset + count);
+      // const offset = (page - 1) * count;
+      // const totalItems = marketCatalogs.length;
+      // const totalPages = Math.ceil(totalItems / count);
+      // const paginatedMarketCatalogs = marketCatalogs.slice(offset, offset + count);
   
       const eventTypeMarkets = new EventTypeMarketDto();
       eventTypeIds.forEach(eventTypeId => {
-        const markets = paginatedMarketCatalogs.filter(p => p.eventType.id === eventTypeId);
+        // const markets = paginatedMarketCatalogs.filter(p => p.eventType.id === eventTypeId);
+        const markets = marketCatalogs.filter(p => p.eventType.id === eventTypeId);
+        console.log(marketCatalogs?.length)
         if (markets.length > 0) {
           eventTypeMarkets.add(`${eventTypeId}_${markets[0].eventType.name}`, markets);
         }
       });
   
-      return {
-        previousPage: page > 1 ? page - 1 : null,
-        nextPage: page < totalPages ? page + 1 : null,
-        total: totalItems,
-        totalPages: totalPages,
-        items: eventTypeMarkets.getAll()
-      };
-  
+      // return {
+      //   previousPage: page > 1 ? page - 1 : null,
+      //   nextPage: page < totalPages ? page + 1 : null,
+      //   total: totalItems,
+      //   totalPages: totalPages,
+      //   items: eventTypeMarkets.getAll()
+      // };
+    return  eventTypeMarkets.getAll();
     } catch (error) {
       this.logger.error(`getTodayTomorrowMarkets: ${error}`, MarketCatalogService.name);
       return [];

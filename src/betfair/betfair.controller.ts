@@ -164,10 +164,10 @@ export class BetfairController {
   @Get('in-play-markets')
   @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
   @CacheTTL(60*1000)
-  async getInPlay() {
+  async getInPlay(@Query('eventTypeIds') eventTypeIds: string) {
     try {
-
-      const response = await this.marketCatalogService.getInPlayMarkets()
+      const  ids =eventTypeIds?.split(',') as unknown as number[];
+      const response = await this.marketCatalogService.getInPlayMarkets(ids)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch (err) {
@@ -224,9 +224,13 @@ export class BetfairController {
   async getTodayMarkets(
     @Query('page') page: number ,
     @Query('size') size: number ,
+     @Query('eventTypeIds') eventTypeIds: string
   ) {
     try {
-      const response = await this.marketCatalogService.getTodayTommrowMarkets(Number(page), Number(size),'today');
+      const  ids =eventTypeIds?.split(',') as unknown as number[];
+      const response = await this.marketCatalogService.getTodayTommrowMarkets(
+        // Number(page), Number(size)
+        'today',ids);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
@@ -238,9 +242,12 @@ export class BetfairController {
   @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
   @CacheTTL(300*1000)
   async getTomorrowMarkets(   @Query('page') page: number ,
-  @Query('size') size: number ) {
+  @Query('size') size: number , @Query('eventTypeIds') eventTypeIds: string) {
     try {
-    const response = await this.marketCatalogService.getTodayTommrowMarkets(Number(page), Number(size),'tomorrow');
+      const  ids =eventTypeIds?.split(',') as unknown as number[];
+    const response = await this.marketCatalogService.getTodayTommrowMarkets(
+      // Number(page), Number(size),
+    'tomorrow',ids);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
