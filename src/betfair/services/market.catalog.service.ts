@@ -581,6 +581,57 @@ export class MarketCatalogService {
     }
   }
 
+  async getTmMarkets(date,eventTypeIdsParms?) {
+    try {
+      let startDate, endDate;
+      const currentDate = new Date();
+  
+      if (date === 'today') {
+        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
+        endDate = new Date(startDate);
+        endDate.setUTCDate(startDate.getUTCDate() + 1);
+      } else if (date === 'tomorrow') {
+        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
+        startDate.setUTCDate(startDate.getUTCDate() + 1);
+        endDate = new Date(startDate);
+        endDate.setUTCDate(startDate.getUTCDate() + 1);
+      } else {
+        return [];
+      }
+      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
+      if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
+      const getMarketCatalogDto =
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:  startDate, to: endDate}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+          this.COMMON_PROJECTION, null,
+          100,
+        );
+
+      let marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
+      marketList = await this.addMarketchange(marketList);
+      if (marketList?.length > 0) {
+        const inPlayMarkets = new EventTypeMarketDto()
+        eventTypeIds.forEach(eventTypeId => {
+          const markets = marketList.filter(p => p.eventType.id == eventTypeId);
+
+          if (markets.length > 0)
+            inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
+
+        })
+        return inPlayMarkets;
+      }
+
+      return {};
+    } catch (error) {
+
+      this.logger.error(
+        ` get Today TomorrowMarkets: : ${error}`,
+        MarketCatalogService.name,
+      );
+    }
+
+
+  }
+
   async getNextRace(eventTypeId:number)
   {
     try{
