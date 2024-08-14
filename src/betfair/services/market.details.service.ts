@@ -112,7 +112,7 @@ export class MarketDetailsService {
 
       const saveMaketDetsils = await axios.post(`${process.env.API_SERVER_URL}/v1/api/market_details`, marketDetails)
       const marketId = saveMaketDetsils?.data?.result[0]?.INSERT_MARKET_DETAILS;
-      console.log(saveMaketDetsils)
+      console.log('Market Deatils saved to DB')
       if (marketId) {
         marketDetails.ID = Number(marketId)
         const marketCatalogueRunners = marketCatalogue.runners
@@ -120,7 +120,6 @@ export class MarketDetailsService {
           let selectionDetails: SelectionDetails = new SelectionDetails();
           selectionDetails.EXTERNAL_SELECTION_ID = runner?.selectionId;
           selectionDetails.SELECTION_NAME = runner?.runnerName;
-          console.log(selectionDetails.SELECTION_NAME)
           const saveSelection = await axios.post(`${process.env.API_SERVER_URL}/v1/api/selection_details`, selectionDetails)
           const selectionId = saveSelection?.data?.result[0]?.INSERT_SELECTION_DETAILS;
           if (selectionId) {
@@ -190,7 +189,6 @@ export class MarketDetailsService {
       marketDetails.market_start_time)?.getTime()
       != new Date(marketCatalogue.marketStartTime)?.getTime();
     if (true) {
-      console.log('update    ')
       return await this.updateMarketDetails(marketDetails, marketCatalogue);
     }
     return marketDetails;
