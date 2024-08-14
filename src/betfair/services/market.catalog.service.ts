@@ -207,7 +207,7 @@ export class MarketCatalogService {
       }
       const eventTypeIds = [eventTypeId]
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({ marketTypeCodes: ['MATCH_ODDS'], marketStartTime: { from: getUkDate(new Date()) }, eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({ marketTypeCodes: ['MATCH_ODDS'], marketStartTime: { to: getUkDate(add(new Date(), { days: 3 })) }, eventTypeIds },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           100,
@@ -239,7 +239,6 @@ export class MarketCatalogService {
         );
 
       let marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
-      marketList = await this.addMarketchange(marketList);
       if (marketList?.length > 0) {
         const inPlayMarkets = new EventTypeMarketDto()
         eventTypeIds.forEach(eventTypeId => {
@@ -249,7 +248,7 @@ export class MarketCatalogService {
             inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
 
         })
-        return inPlayMarkets;
+        return inPlayMarkets.getAll();
       }
 
       return {};
@@ -607,7 +606,10 @@ export class MarketCatalogService {
         );
 
       let marketList = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
-      marketList = await this.addMarketchange(marketList);
+  
+       marketList = marketList ?.map(market => {
+          return {...market, description:null}
+        })
       if (marketList?.length > 0) {
         const inPlayMarkets = new EventTypeMarketDto()
         eventTypeIds.forEach(eventTypeId => {
@@ -617,7 +619,7 @@ export class MarketCatalogService {
             inPlayMarkets.add(eventTypeId + '_' + markets[0].eventType.name, markets)
 
         })
-        return inPlayMarkets;
+        return inPlayMarkets.getAll();
       }
 
       return {};
