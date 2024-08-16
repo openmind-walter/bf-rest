@@ -36,7 +36,7 @@ steps:
           imageSource: "imagename"
           sourceImageName: "$(REPOSITORY_NAME)"
           sourceImageTag: "latest"
-          repositoryName: "$(REPO_NAME)"
+          repositoryName: "$(REPOSITORY_NAME)"
           pushTag: $(Build.SourceBranchName)-$(SHORT_COMMIT)-$(Build.BuildId)
       - task: ECRPushImage@1
         inputs:
