@@ -45,7 +45,7 @@ steps:
           imageSource: "imagename"
           sourceImageName: "$(REPOSITORY_NAME)"
           sourceImageTag: "latest"
-          repositoryName: "$(REPO_NAME)"
+          repositoryName: "$(REPOSITORY_NAME)"
           pushTag: latest
   - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
       - task: ECRPushImage@1
@@ -85,4 +85,3 @@ steps:
           sourceImageTag: "latest"
           repositoryName: "$(REPOSITORY_NAME)"
           pushTag: latest
-
