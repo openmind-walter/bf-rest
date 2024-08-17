@@ -17,6 +17,7 @@ import { OrderService } from './services/order.service';
 import { CacheModule } from '@nestjs/cache-manager';
 import  redisStore from 'cache-manager-ioredis';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { SportController } from './sport.controller ';
 
 
 
@@ -51,6 +52,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     
   
   ],
-  controllers: [BetfairController, NavigationController],
+  controllers: [BetfairController, NavigationController,SportController],
 })
 export class BetfairModule { }

@@ -33,4 +33,6 @@ export class BetfairCredDto {
 
   @ApiProperty()
   USERNAME: string;
+  @ApiProperty()
+  CURRENCY_CODE: string;
 }

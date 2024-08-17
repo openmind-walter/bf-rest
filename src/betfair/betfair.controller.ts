@@ -21,7 +21,6 @@ import { MarketCatalogService } from './services/market.catalog.service';
 import { OrderService } from './services/order.service';
 import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
 import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
-import { MarketDetailsService } from './services/market.details.service';
 import { GetSettledOrderDto } from './dto/getSettledOrderDto';
 
 @ApiTags('Betfair')
@@ -115,6 +114,8 @@ export class BetfairController {
  
 
   @Get('currency/:targetCurrency')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(900*1000)
   async getCurrency(@Param('targetCurrency') targetCurrency: string) {
     try {
       const response = await this.currencyService.getCurrencyRate(targetCurrency)
