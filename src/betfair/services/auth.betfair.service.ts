@@ -34,13 +34,24 @@ export class AuthBetfairService {
         } else if (err) {
           this.logger.error(`BETFAIR login  user name ${betfairCred.USERNAME}: ${err}`, AuthBetfairService.name);
          await  this.clearSessionToken(betfairCred.USERNAME)
+         await this.deactivateBfAccount(betfairCred.USERNAME)
           callback(null);
         }
       });
     } catch (err) {
-      this.logger.error(`Error betfair login: ${err}`, AuthBetfairService.name);
+      this.logger.error(`betfair login: ${err}`, AuthBetfairService.name);
       callback(null);
     }
+  }
+
+  private async  deactivateBfAccount(USERNAME)
+  {
+    try{
+    await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_account/enable_disable`,{ IS_ACTIVE:false,USERNAME});
+    } catch (err) {
+      this.logger.error(`deactivate Bf Account : ${err}`, AuthBetfairService.name);
+     }
+
   }
 
   async getStoredBfAuth(): Promise<GetBetfairAuthDto[] | null> {
