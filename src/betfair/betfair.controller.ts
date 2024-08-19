@@ -111,6 +111,19 @@ export class BetfairController {
     }
   }
 
+
+  @Get('currencies')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(300*1000)
+  async getCurrencies() {
+    try {
+      const response = await this.currencyService.getCurrencies()
+
+      return new ApiResponseDto(response ? ApiMessage.SUCCESS : 'Currency not supported', response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
  
 
   @Get('currency/:targetCurrency')
