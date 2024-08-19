@@ -210,7 +210,7 @@ export class AuthBetfairService {
       });
 
       await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id),
-       Number(process.env.BF_TOKEN_TTL) || 432000, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE}))
+       Number(process.env.BF_TOKEN_TTL) || 36000, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE}))
       return {...auth, dist_currency:betfairCred.CURRENCY_CODE}
     } catch (err) {
       this.logger.error(`Error getting session key: ${err}`, AuthBetfairService.name);
