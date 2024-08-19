@@ -103,7 +103,7 @@ export class AuthBetfairService {
     return await this.redisService.set(
       configuration.redis.client.clientBackEnd,
       CachedKeys.getBetfairSessionCacheKey(),
-      Number(process.env.BF_TOKEN_TTL) || 432000,
+      Number(process.env.BF_TOKEN_TTL) || 36000,
       JSON.stringify(bf_tokens_updated)
     );
   }
