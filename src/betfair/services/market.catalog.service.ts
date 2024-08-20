@@ -49,8 +49,7 @@ export class MarketCatalogService {
    */
   async bettingApi(method: string, params: any) {
     try {
-
-      const response = await this.authBetfairService.getBetfairAuthRedisToken();
+     const response = await this.authBetfairService.getBetfairAuthRedisToken();
       if (!response) {
         this.logger.error(
           `Error get  betting Api request  token  not provided`,
@@ -560,7 +559,6 @@ export class MarketCatalogService {
       eventTypeIds.forEach(eventTypeId => {
         // const markets = paginatedMarketCatalogs.filter(p => p.eventType.id === eventTypeId);
         const markets = marketCatalogs.filter(p => p.eventType.id === eventTypeId);
-        console.log(marketCatalogs?.length)
         if (markets.length > 0) {
           eventTypeMarkets.add(`${eventTypeId}_${markets[0].eventType.name}`, markets);
         }
