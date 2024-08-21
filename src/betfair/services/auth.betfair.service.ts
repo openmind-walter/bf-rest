@@ -158,7 +158,7 @@ async   onModuleInit() {
   async setBetfairAuthRedis(token: string, bf_username: string, app_key: string, src_currency): Promise<string> {
     
     const ttl = Number(process.env.BF_TOKEN_TTL) || 36000; 
-    const  auth = { bf_username, token, app_key , src_currency,expired_on: addSecondsFormat(new Date(),ttl)};
+    const  auth = { bf_username, token, app_key , src_currency,expires_on: addSecondsFormat(new Date(),ttl)};
 
     const bf_tokens = await this.getStoredBfAuth();
     // Initialize auths with the filtered array or an empty array
@@ -289,7 +289,7 @@ async   onModuleInit() {
       });
     const ttl=  Number(process.env.BF_TOKEN_TTL) || 36000;
       await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id),
-      ttl, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE,expired_on:addSecondsFormat(new Date,ttl)}))
+      ttl, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE,expires_on:addSecondsFormat(new Date,ttl)}))
 
       return {...auth, dist_currency:betfairCred.CURRENCY_CODE}
     } catch (err) {
