@@ -6,4 +6,5 @@ export class GetBetfairAuthDto {
   @ApiProperty() app_key: string;
   @ApiProperty()  src_currency?:string
   @ApiProperty()  dist_currency?:string
+  @ApiProperty()  expired_on?:Date
 }

@@ -8,7 +8,7 @@ import { CachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
-import { formatToCustomDateString } from 'src/utlities';
+import { addSecondsFormat, formatToCustomDateString } from 'src/utlities';
 
 
 @Injectable()
@@ -157,19 +157,21 @@ async   onModuleInit() {
    */
   async setBetfairAuthRedis(token: string, bf_username: string, app_key: string, src_currency): Promise<string> {
     
-  
-    const auth = { bf_username, token, app_key , src_currency};
+    const ttl = Number(process.env.BF_TOKEN_TTL) || 36000; 
+    const  auth = { bf_username, token, app_key , src_currency,expired_on: addSecondsFormat(new Date(),ttl)};
 
     const bf_tokens = await this.getStoredBfAuth();
     // Initialize auths with the filtered array or an empty array
     const auths = (bf_tokens ?? []).filter(a => a.bf_username !== bf_username);
+  
+    
     // Add the new auth
     auths.push(auth);
     return await this.updateStoreBfAuth(auths);
   }
 
 
-
+  
   private async updateStoreBfAuth(bf_tokens_updated: GetBetfairAuthDto[]) {
     return await this.redisService.set(
       configuration.redis.client.clientBackEnd,
@@ -285,9 +287,10 @@ async   onModuleInit() {
       const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
         this.login((sessionKey) => resolve(sessionKey), betfairCred);
       });
-
+    const ttl=  Number(process.env.BF_TOKEN_TTL) || 36000;
       await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id),
-       Number(process.env.BF_TOKEN_TTL) || 36000, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE}))
+      ttl, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE,expired_on:addSecondsFormat(new Date,ttl)}))
+
       return {...auth, dist_currency:betfairCred.CURRENCY_CODE}
     } catch (err) {
       this.logger.error(`Error getting session key: ${err}`, AuthBetfairService.name);
