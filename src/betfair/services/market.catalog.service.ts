@@ -49,8 +49,7 @@ export class MarketCatalogService {
    */
   async bettingApi(method: string, params: any) {
     try {
-
-      const response = await this.authBetfairService.getBetfairAuthRedisToken();
+     const response = await this.authBetfairService.getBetfairAuthRedisToken();
       if (!response) {
         this.logger.error(
           `Error get  betting Api request  token  not provided`,
@@ -510,75 +509,7 @@ export class MarketCatalogService {
     });
   }
 
-  async getTodayTommrowMarkets(
-    // page , count,
-    date:'tomorrow' | 'today',eventTypeIdsParms?) {
-    try {     
-      // Get the event type IDs from cached sports
-      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms: (await this.sportService.getCachedSportsID()).map(e => e.toString());
-      if (!eventTypeIds?.length) return [];
   
-      // Get stored market catalogs from Redis
-      const storedMcCatalogs = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(configuration.betfair.defualtLocal)
-      );
-  
-      if (!storedMcCatalogs) return [];
-      let marketCatalogs = JSON.parse(storedMcCatalogs);
-  
-      // Define date range for filtering
-      let startDate, endDate;
-      const currentDate = new Date();
-  
-      if (date === 'today') {
-        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
-        endDate = new Date(startDate);
-        endDate.setUTCDate(startDate.getUTCDate() + 1);
-      } else if (date === 'tomorrow') {
-        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
-        startDate.setUTCDate(startDate.getUTCDate() + 1);
-        endDate = new Date(startDate);
-        endDate.setUTCDate(startDate.getUTCDate() + 1);
-      } else {
-        return [];
-      }
-  
-      // Filter and sort market catalogs
-      marketCatalogs = marketCatalogs.filter(mc => {
-        const marketStartTime = new Date(mc.marketStartTime);
-        return marketStartTime >= startDate && marketStartTime < endDate && mc?.description?.marketType== "MATCH_ODDS";
-      }).sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-  
-      // Implement pagination
-      // const offset = (page - 1) * count;
-      // const totalItems = marketCatalogs.length;
-      // const totalPages = Math.ceil(totalItems / count);
-      // const paginatedMarketCatalogs = marketCatalogs.slice(offset, offset + count);
-  
-      const eventTypeMarkets = new EventTypeMarketDto();
-      eventTypeIds.forEach(eventTypeId => {
-        // const markets = paginatedMarketCatalogs.filter(p => p.eventType.id === eventTypeId);
-        const markets = marketCatalogs.filter(p => p.eventType.id === eventTypeId);
-        console.log(marketCatalogs?.length)
-        if (markets.length > 0) {
-          eventTypeMarkets.add(`${eventTypeId}_${markets[0].eventType.name}`, markets);
-        }
-      });
-  
-      // return {
-      //   previousPage: page > 1 ? page - 1 : null,
-      //   nextPage: page < totalPages ? page + 1 : null,
-      //   total: totalItems,
-      //   totalPages: totalPages,
-      //   items: eventTypeMarkets.getAll()
-      // };
-    return  eventTypeMarkets.getAll();
-    } catch (error) {
-      this.logger.error(`getTodayTomorrowMarkets: ${error}`, MarketCatalogService.name);
-      return [];
-    }
-  }
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {

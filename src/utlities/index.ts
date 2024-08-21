@@ -1,5 +1,5 @@
 export * from './memcachedKeys';
-import { parseISO, addHours, isBefore, isEqual, addDays } from 'date-fns';
+import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -72,4 +72,11 @@ export function formatString(input: string): string {
   const escapedString = trimmedString.replace(/'/g, "''");
   const formattedString = ''+`${escapedString}`;
   return formattedString;
+}
+
+export function addSecondsFormat(date:Date,sec:number)
+{
+  // format(newDate , 'yyyy-MM-dd HH:mm:ss')
+  const newDate = addSeconds(date, sec);
+  return  newDate;
 }

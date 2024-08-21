@@ -48,6 +48,39 @@ export class CurrencyService {
   }
 
 
+  async getCurrencies( ) {
+    try {
+      const response = await this.authBetfairService.getBetfairAuthRedisToken();
+      const { token,app_key ,src_currency } = response
+      this.sessionKey =  token,
+      this.appKey = app_key;
+      this.src_currency=src_currency;
+      if (!response) {
+        this.logger.error(
+          `get currencies  Api request  token  not provided`,
+          CurrencyService.name,
+        );
+        return null
+      }
+
+      const currencyRes= await this.listCurrencyRates();
+      if(currencyRes?.data?.result)
+      {
+        return {
+          src_currency,
+          currencies:currencyRes?.data?.result 
+        }
+
+      }
+    
+      return null;
+    } catch (err) {
+      this.logger.error(`Get currency rate : ${err}`, CurrencyService.name);
+      return null;
+    }
+  }
+
+
    /**
    * Lists currency rates.
    * @returns Axios response.
