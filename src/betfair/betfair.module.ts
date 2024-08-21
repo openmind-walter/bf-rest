@@ -89,12 +89,9 @@ export class BetfairModule implements OnModuleInit {
           clearInterval(retryInterval); 
           process.exit(1); 
         }
-      }, 30000); 
+      }, 10000); 
     }
 
-    if (!loginSuccess && attempt >= this.maxRetries) {
-      this.logger.error(`Login to Betfair failed after ${this.maxRetries} attempts. Shutting down the application.`);
-      process.exit(1); 
-    }
+
   }
 }

@@ -189,7 +189,7 @@ async   onModuleInit() {
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/quote`);
       if( !response?.data?.result|| response?.data?.result?.length<1 )
         { 
-            this.logger.error('Betfair credential  not  found from DB ',AuthBetfairService.name)  
+            this.logger.error(' Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
               process.exit(0)     
         }
       return response?.data?.result??[]
@@ -306,7 +306,7 @@ async   onModuleInit() {
       const betfairCreds = await this.getBetfairCreds();
       if(!betfairCreds)
       { 
-          this.logger.error('Betfair credential  not  found from DB ',AuthBetfairService.name)  
+          this.logger.error('Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
             process.exit(0)     
       }
       if(betfairCreds)
