@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
@@ -14,7 +14,7 @@ import { MarketDetailsService } from './market.details.service';
 
 
 @Injectable()
-export class MarketUpdateService {
+export class MarketUpdateService   implements OnModuleInit {
 
   private client: Client;
   constructor(
@@ -26,9 +26,14 @@ export class MarketUpdateService {
     private sportService: SportService,
     private marketDetailsService: MarketDetailsService,
   ) {
-    this.updateActiveSports();
-    this.subscribeDBSportUpdate();
-    this.updateMarketDetails();
+ 
+  }
+  onModuleInit() {
+setTimeout(() => {
+  this.updateActiveSports();
+  this.subscribeDBSportUpdate();
+  
+}, 40000);
   }
 
 
@@ -114,6 +119,7 @@ export class MarketUpdateService {
                   local,
                   [sportsId]
                 );
+                if(result?.length>0)
                 console.log(formatToCustomDateString(new Date()),'BF-REST' ,MarketUpdateService.name, `Market cache updated of sport ${sportsId} `,result?.length)
                 return  result?.length==0?[]:result;
               } catch (error) {
@@ -131,6 +137,7 @@ export class MarketUpdateService {
               configuration.betfair.marketCatalogueTtl,
               JSON.stringify(marketCatalogs),
             );
+            if(marketCatalogs?.length>0)
             console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Market cache updated local', local,marketCatalogs.length )
           }
           await sleep(5000);
