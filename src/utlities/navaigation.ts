@@ -386,9 +386,10 @@ export function fliterSports(events:NavEventType[])
 
 
 
-export function searchEventRace(eventTypes: NavEventType[],keyword:string):  EventNavGroupResult [] {
+export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportTypeIds?:string[]):  EventNavGroupResult [] {
    let events: EventNavGroupResult[]=[];
-  for (let eventType of eventTypes) {
+   const eventTyepFiltered=sportTypeIds?.length >0 ?eventTypes.filter(p=>sportTypeIds?.includes(p.id)):eventTypes
+   for (let eventType of eventTyepFiltered) {
     if (eventType?.children) {  
       const parentMain: Record<string, EventNavGroupResult> = {
         [eventType.id]: {
@@ -408,9 +409,8 @@ export function searchEventRace(eventTypes: NavEventType[],keyword:string):  Eve
           let parentIds= parentParmsIds
           const escapedQuery = keyword.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');
           const escapedItem = son.name.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');        
-          const regex = new RegExp(escapedQuery, 'i');   
-          if (escapedItem.includes( escapedQuery)) 
-          if (  (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
+           if( escapedItem.includes( escapedQuery) )
+          if ( (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
         
     
           const eventNavGroupResult=new EventNavGroupResult();
