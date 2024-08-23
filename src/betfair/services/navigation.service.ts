@@ -220,11 +220,12 @@ export class NavigationService {
     return  findEventsOfMarket(eventTypes,marketId)
   }
 
-  async  searchEventsRace(page,size,keyword)
+  async  searchEventsRace(page,size,keyword,eventTypeIds?:string)
   {
+    const  sportTypeIds =eventTypeIds?.split(',') ;
     try{
       const eventTypes = await this.getFilterdRootMenu();
-      let  events= searchEventRace(eventTypes,keyword )
+      let  events= searchEventRace(eventTypes,keyword,sportTypeIds )
       const offset = (page - 1) * size;
       const totalItems = events .length;
       const totalPages = Math.ceil(totalItems / size);
