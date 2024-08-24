@@ -26,7 +26,7 @@ export class OrderService {
         customerOrderRefs,
         settledDateRange: {}
       }
-      
+
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + Operation.LIST_CLEARED_ORDERS,
@@ -35,7 +35,7 @@ export class OrderService {
       };
 
       const data = await this.authBetfairService.makeRequest(
-        exchangeUrl,JSON.stringify(def),   token, app_key)
+        exchangeUrl, JSON.stringify(def), token, app_key);
       return data?.data?.result.clearedOrders ? data?.data?.result.clearedOrders : []
     } catch (error) {
       this.logger.error(
@@ -44,4 +44,61 @@ export class OrderService {
       );
     }
   }
+
+
+  async getAccountFundsQuote() {
+    try {
+      const response = await this.authBetfairService.getAllBetfairToken();
+      return await Promise.all( response?.map(async(res)=>{
+      if (res?.token) {
+
+      const { token, app_key ,bf_username} = res
+      const def = {
+        jsonrpc: '2.0',
+        method: 'AccountAPING/v1.0/' + Operation.GET_ACCOUNT_FUNDS,
+        id: generatePacketID(),
+      };
+      const data = await this.authBetfairService.makeRequest(
+        configuration.betfair.ACCOUNT_URLS.accounts, JSON.stringify(def), token, app_key)
+        return {bf_username,type:'quote', balance:data?.data?.result}
+      }
+      return
+      }))
+    
+    } catch (error) {
+      this.logger.error(
+        ` Get Account Funds ${error}`,
+        OrderService.name,
+      );
+    }
+  }
+
+
+  async   getAccountFundsBF() {
+    try {
+      const response = (await this.authBetfairService.getAllBetfairAccountToken())
+      console.log(response)
+      return (await Promise.all( response?.map(async(res)=>{
+        if (res?.token) {
+        const { token, app_key ,bf_username} = res
+        const def = {
+          jsonrpc: '2.0',
+          method: 'AccountAPING/v1.0/' + Operation.GET_ACCOUNT_FUNDS,
+          id: generatePacketID(),
+        };
+        const data = await this.authBetfairService.makeRequest(
+          configuration.betfair.ACCOUNT_URLS.accounts, JSON.stringify(def), token, app_key)
+          return {bf_username,type:'bf', balance:data?.data?.result}
+        }
+        return
+        })))?.filter(r=>r!==null);
+    
+    } catch (error) {
+      this.logger.error(
+        ` Get Account Funds ${error}`,
+        OrderService.name,
+      );
+    }
+  }
+
 }

@@ -109,46 +109,49 @@ setTimeout(() => {
   private async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
-      if (sportsIds?.length)
+      if (sportsIds?.length) {
         for (const local of configuration.betfair.localeSupported) {
-          const marketCatalogs = (await Promise.all(
-            sportsIds.map(async (sportsId) => {
-              try {
-                const result = await this.marketCatalogService.getMarketUpdate(
-                  configuration.betfair.marketCatalogNumberMarketsPerRequest,
-                  local,
-                  [sportsId]
-                );
-                if(result?.length>0)
-                console.log(formatToCustomDateString(new Date()),'BF-REST' ,MarketUpdateService.name, `Market cache updated of sport ${sportsId} `,result?.length)
-                return  result?.length==0?[]:result;
-              } catch (error) {
-                console.error(formatToCustomDateString(new Date()),'BF-REST',`Failed to fetch market update for sportsId ${sportsId}:`, error);
-                 return []
+          const marketCatalogs = [];
+          
+          for (const sportsId of sportsIds) {
+            try {
+              const result = await this.marketCatalogService.getMarketUpdate(
+                configuration.betfair.marketCatalogNumberMarketsPerRequest,
+                local,
+                [sportsId]
+              );
+              
+              if (result?.length > 0) {
+                console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Market cache updated for sport ${sportsId}`, result.length);
               }
-            })
-        ))     
-          .flat().sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-       
-          if (marketCatalogs?.length>0) {
+              
+              marketCatalogs.push(...(result?.length === 0 ? [] : result));
+              
+              // Wait for 3 seconds before the next request
+              await sleep(3000);
+            } catch (error) {
+              console.error(formatToCustomDateString(new Date()), 'BF-REST', `Failed to fetch market update for sportsId ${sportsId}:`, error);
+            }
+          }
+          const sortedMarketCatalogs = marketCatalogs.sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
+  
+          if (sortedMarketCatalogs.length > 0) {
             await this.redisService.set(
               configuration.redis.client.clientFrontEnd,
               CachedKeys.getMarketCatalogueCacheKey(local),
               configuration.betfair.marketCatalogueTtl,
-              JSON.stringify(marketCatalogs),
+              JSON.stringify(sortedMarketCatalogs),
             );
-            if(marketCatalogs?.length>0)
-            console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Market cache updated local', local,marketCatalogs.length )
+            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local', local, sortedMarketCatalogs.length);
           }
           await sleep(5000);
         }
+      }
     } catch (error) {
-      this.logger.error(
-        `error marketCataloguesUpdate : ${error}`,
-        MarketUpdateService.name,
-      );
+      this.logger.error(`error marketCataloguesUpdate : ${error}`, MarketUpdateService.name);
     }
   }
+  
 
   /**
    * Periodically updates the navigation menu every hour.
