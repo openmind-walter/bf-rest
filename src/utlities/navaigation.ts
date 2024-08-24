@@ -385,63 +385,8 @@ export function fliterSports(events:NavEventType[])
 
 }
 
-export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportTypeIds?:string[]):  EventNavGroupResult [] {
-   let events: EventNavGroupResult[]=[];
-   const eventTyepFiltered=sportTypeIds?.length >0 ?eventTypes.filter(p=>sportTypeIds?.includes(p.id)):eventTypes
-   for (let eventType of eventTyepFiltered) {
-    if (eventType?.children) {  
-      const parentMain: Record<string, EventNavGroupResult> = {
-        [eventType.id]: {
-          id: eventType.id,
-          name: eventType.name,
-          venue: null,
-          navEntryType: eventType.type,
-          parents: null,
-          parentIds: [],
-          startTime: null, 
-        }
-      }     
-      const parentMainIds=[eventType.id]  
-      eventType.children.forEach((child: any) => {  
-        const findEvent = (son: any, parentparms ,parentParmsIds:string[]) => {
-          let parents =parentparms;
-          let parentIds= parentParmsIds
-          const escapedQuery = keyword.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');
-          const escapedItem = son.name.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');        
-           if( escapedItem.includes( escapedQuery) )
-          if ( (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
-        
-    
-          const eventNavGroupResult=new EventNavGroupResult();
-            eventNavGroupResult.id= son.id;
-            eventNavGroupResult.name=son.name ;
-            eventNavGroupResult.navEntryType=son?.type == NavMenuType.EVENT?  NavMenuType.EVENT: NavMenuType.RACE
-            eventNavGroupResult.venue=son?.venue??null;
-            eventNavGroupResult.startTime=son?.startTime || null;
-            eventNavGroupResult.parentIds=parentIds;
-             eventNavGroupResult.parents = parents;    
-            events=[...events,eventNavGroupResult]
-          } else {
-       
-            if (son?.children) {
-              son.children.forEach((baby: any) => {
-                if(!parentIds.find(m=>m==son.id))
-                parentIds.push(son.id)
-                if(!parents[son.id])
-                parents[son.id]={id:son.id,name:son?.name, venue:son?.venue,startTime:son.startTime  ,navEntryType:son?.type, parents:[], parentIds:[]} 
-                findEvent(baby, parents, parentIds);
-              });
-            }
-          }
-        };
 
-        findEvent(child, parentMain,parentMainIds);
-      });
-    }
-  }
 
-    return events ;
-}
 
 
 
