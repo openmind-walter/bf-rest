@@ -3,7 +3,7 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType, searchEventRace } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
@@ -178,7 +178,6 @@ export class NavigationService {
  */
 
   async getEventMarket( eventNav, markets) {
-    try {
     const eventTypes = await this.getFilterdRootMenu()
     if (eventTypes) {
       if (!eventNav) return null
@@ -191,12 +190,15 @@ export class NavigationService {
         marketEvent.openDate = markets[0]?.event?.openDate
         marketEvent.timezone = markets[0]?.event?.timezone
         marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
+
+
+    
         return new EventMarketDto(marketEvent, parent, markets)
       }
       return null
     }
 
-  
+    try {
     } catch (error) {
       this.logger.error(
         `Error   navigation  getEventMarke ${error}`,
@@ -246,7 +248,6 @@ export class NavigationService {
     }
 
   }
-
 
 
 

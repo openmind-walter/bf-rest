@@ -2,7 +2,8 @@
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, Root } from "src/models/navigation";
 import { isValidDateWithinThreeDays} from ".";
-import { EventNavGroupResult } from "src/models/eventNavGroup";
+
+
 
 function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
   const seenIds = new Set<string>();
@@ -384,8 +385,6 @@ export function fliterSports(events:NavEventType[])
 
 }
 
-
-
 export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportTypeIds?:string[]):  EventNavGroupResult [] {
    let events: EventNavGroupResult[]=[];
    const eventTyepFiltered=sportTypeIds?.length >0 ?eventTypes.filter(p=>sportTypeIds?.includes(p.id)):eventTypes
@@ -443,8 +442,6 @@ export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportT
 
     return events ;
 }
-
-
 
 
 

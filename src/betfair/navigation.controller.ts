@@ -1,5 +1,5 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, ParseIntPipe, Query, UseInterceptors } from '@nestjs/common';
-import { ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, NotFoundException, Param, Query, UseInterceptors } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { NavigationService } from './services/navigation.service';
 import { MarketEventService } from './services/marketevent.service';
@@ -110,7 +110,6 @@ export class NavigationController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
-  }
-  
-  
 
+  }
+}
