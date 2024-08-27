@@ -184,7 +184,7 @@ async   onModuleInit() {
   /**
    * Retrieves Betfair credentials from the server.
    *
-   * @returns Promise that resolves to an array of Betfair credentials.
+   * @returns Promise that resolves to an array of Betfair credentials of quote  type.
    */
   private async getBetfairCreds(): Promise<BetfairCredDto[]> {
     try {
@@ -201,6 +201,27 @@ async   onModuleInit() {
     }
   }
 
+
+
+    /**
+   * Retrieves Betfair credentials from the server.
+   *
+   * @returns Promise that resolves to an array of Betfair credentials  of Bf type.
+   */
+    private async getBetfairAccountCreds(): Promise<BetfairCredDto[]> {
+      try {
+        const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf`);
+        if( !response?.data?.result|| response?.data?.result?.length<1 )
+          { 
+              this.logger.error(' Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
+                process.exit(0)     
+          }
+        return response?.data?.result??[]
+      } catch (err) {
+        this.logger.error(`Error getBetfairCred : ${err}`, AuthBetfairService.name);
+        return [];
+      }
+    }
   /**
    * Retrieves specific Betfair credential from the server.
    *
@@ -287,11 +308,12 @@ async   onModuleInit() {
       const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
         this.login((sessionKey) => resolve(sessionKey), betfairCred);
       });
-    const ttl=  Number(process.env.BF_TOKEN_TTL) || 36000;
+        if(auth)
+   { const ttl=  Number(process.env.BF_TOKEN_TTL) || 36000;
       await this.redisService.set(configuration.redis.client.clientBackEnd, CachedKeys.getBetfairSessionTokenCacheKey(user_id),
       ttl, JSON.stringify({...auth, dist_currency:betfairCred.CURRENCY_CODE,expires_on:addSecondsFormat(new Date,ttl)}))
-
-      return {...auth, dist_currency:betfairCred.CURRENCY_CODE}
+       }
+     return auth ?{...auth, dist_currency:betfairCred.CURRENCY_CODE}:null
     } catch (err) {
       this.logger.error(`Error getting session key: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -312,11 +334,13 @@ async   onModuleInit() {
           this.logger.error('Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
             process.exit(0)     
       }
-      if(betfairCreds)
-      return await Promise.all(betfairCreds?.map(async (bf_cred) => {
-        return  await this.getSessionKey(bf_cred.USERNAME)
-      }))
-
+      if (betfairCreds) {
+        const tokens = await Promise.all(betfairCreds?.map(async (bf_cred) => {
+          return  await this.getSessionKey(bf_cred.USERNAME)
+        }))
+        return tokens.filter(token => token !== null && token !== undefined);
+      }
+      return []
     } catch (err) {
       this.logger.error(`Error get all betfair token with bf_usernames: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -324,7 +348,36 @@ async   onModuleInit() {
   }
 
 
+   /**
+ * Retrieves session tokens for all Betfair credentials auth BF  type.
+ * @returns {Promise<GetBetfairAuthDto[]>} A promise that resolves with an array of session tokens for all Betfair credentials.
+ * @throws {InternalServerErrorException} Throws an error if there's an issue retrieving the tokens.
+ */
+   async getAllBetfairAccountToken() {
+    try {
+      const betfairCreds = await this.getBetfairAccountCreds();
+      if(!betfairCreds)
+      { 
+          this.logger.error('Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
+            process.exit(0)     
+      }
+      if (betfairCreds) {
+        const tokens = await Promise.all(
+          betfairCreds.map(async (bf_cred) => {
+            return await this.getSessionKeyBfAccount(bf_cred.USERNAME);
+          })
+        );
+        return tokens.filter(token => token !== null && token !== undefined);
+      }
+      return []
+    } catch (err) {
+      this.logger.error(`Error get all betfair token  of bf type: ${err}`, AuthBetfairService.name);
+      throw new InternalServerErrorException(err.message);
+    }
+  }
 
+  
+ 
   /**
  * Makes a POST request to the specified URL with the provided data and headers.
  *
@@ -357,7 +410,7 @@ async   onModuleInit() {
       });
     } catch (err) {
       this.logger.error(
-        `Errormake request  to betfair api : ${err}`,
+        `Error make request  to betfair api : ${err}`,
         AuthBetfairService.name,
       );
       throw new InternalServerErrorException(err.message);

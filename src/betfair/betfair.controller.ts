@@ -34,12 +34,32 @@ export class BetfairController {
      private orderService:OrderService 
   ) { }
 
-
-  @Get('account/:user_id')
-  async getAccount(@Param('user_id') user_id: string) {
+ 
+  @Get('account/:username')
+  async getAccount(@Param('username') username: string) {
     try {
-      const response = await this.authBetfairService. getSessionKeyBfAccount(user_id)
+      const response = await this.authBetfairService. getSessionKeyBfAccount(username)
       return new ApiResponseDto(response ? ApiMessage.SUCCESS : 'account not found', response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+  @Get('account-funds/quote')
+  async getAccountFundsQuote() {
+    try {
+      const response = await this.orderService.getAccountFundsQuote()
+      return new ApiResponseDto(response ? ApiMessage.SUCCESS : 'account fund  quote not found', response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+  @Get('account-funds/bf')
+  async getAccountFundsBF() {
+    try {
+      const response = await this.orderService.getAccountFundsBF()
+      return new ApiResponseDto(response ? ApiMessage.SUCCESS : 'account fund not found', response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
