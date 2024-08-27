@@ -312,4 +312,15 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
+
+  @Get('current-order')
+  async getlistCurrentOrders(
+    @Query('marketId') marketId:string)  {
+    try {
+      const response = await this.orderService.getlistCurrentOrders(marketId );
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
 }
