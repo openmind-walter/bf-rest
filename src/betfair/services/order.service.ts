@@ -104,53 +104,81 @@ export class OrderService {
   }
 
 
-  async getlistCurrentOrders(marketId)
-  {
-    try{
-
+  async getlistCurrentOrders(marketIds: string[]) {
+    try {
       const headers: Record<string, string> = {};
       this.request.headers.forEach((value: string, name: string) => {
         headers[name] = value;
       });
-      const userMarketResponse = await axios({
-        method: 'GET',
-        url: `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_market/${marketId}`,
-        headers,
-      });
-   
-      if( userMarketResponse?.data?.result.length<1 ) return null
-     const  betIds=userMarketResponse?.data?.result?.map(b=>b.BF_BET_ID);
-      const response = await this.authBetfairService. getSessionKeyBfAccount(userMarketResponse?.data?.result[0].BF_ACCOUNT);
-      if (! !response || !userMarketResponse?.data?.result[0].BF_ACCOUNT) {
+  
+      // Retrieve userMarketResponses for each marketId
+      const userMarketResponses = await Promise.all(
+        marketIds.map(marketId =>
+          axios({
+            method: 'GET',
+            url: `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_market/${marketId}`,
+            headers,
+          })
+        )
+      );
+  
+      // Flatten the results and filter out any empty results
+      const userMarketData = userMarketResponses
+        .map(response => response?.data?.result || [])
+        .flat()
+        .filter(result => result.length > 0);
+  
+      if (userMarketData.length === 0) return null;
+  
+      // Get all betIds
+      const betIds = userMarketData.map(b => b.BF_BET_ID);
+  
+    
+      const bfAccount = userMarketData[0]?.BF_ACCOUNT;
+      if (!bfAccount) {
         this.logger.error(
-          `Error Get  Current order betfair credential for user name ${userMarketResponse?.data?.result[0].BF_ACCOUNT} `,
+          `Error: No BF_ACCOUNT found for the provided market IDs`,
           OrderService.name,
         );
-        return  null; 
+        return null;
       }
-      const { token, app_key } = response
+  
+      // Get the session key using the BF_ACCOUNT
+      const response = await this.authBetfairService.getSessionKeyBfAccount(bfAccount);
+      if (!response) {
+        this.logger.error(
+          `Error: Unable to get Betfair credentials for BF_ACCOUNT ${bfAccount}`,
+          OrderService.name,
+        );
+        return null;
+      }
+  
+      const { token, app_key } = response;
+ 
       const params = {
         betIds,
-      }
-
+      };
+  
       const def = {
         jsonrpc: '2.0',
-        method: 'SportsAPING/v1.0/'+ Operation.LIST_CURRENT_ORDERS,
+        method: 'SportsAPING/v1.0/' + Operation.LIST_CURRENT_ORDERS,
         params: params,
         id: generatePacketID(),
       };
 
       const data = await this.authBetfairService.makeRequest(
-        exchangeUrl, JSON.stringify(def), token, app_key);
-        return data?.data?.result?.currentOrders ? data?.data?.result.currentOrders: []
-
+        exchangeUrl, JSON.stringify(def), token, app_key
+      );
+  
+      return data?.data?.result?.currentOrders || [];
     } catch (error) {
       this.logger.error(
-        `get list Current Orders ${error}`,
+        `Error in getlistCurrentOrders: ${error}`,
         OrderService.name,
       );
+      return null;
     }
-
   }
+  
 
 }
