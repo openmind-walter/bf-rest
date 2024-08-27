@@ -315,7 +315,7 @@ export class BetfairController {
 
   @Get('current-order')
   async getlistCurrentOrders(
-    @Query('marketId') marketIds:string)  {
+    @Query('marketIds') marketIds:string)  {
     try {
       const  ids =marketIds?.split(',') as unknown as string[];
       const response = await this.orderService.getlistCurrentOrders(ids );
