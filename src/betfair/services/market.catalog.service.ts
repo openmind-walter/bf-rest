@@ -2,6 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import {
+  MarketBettingType,
   MarketCatalogue,
   MarketCatalogueCacheKey,
   MarketProjection,
@@ -17,7 +18,6 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { add, isBefore } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
-import { MarketBettingType } from 'src/models/marketBettingType';
 
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
@@ -420,10 +420,14 @@ export class MarketCatalogService {
   ) {
     try {
       const eventTypeIds = eventTypeIdsParms.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
+      const   marketBettingTypes =[MarketBettingType.LINE,MarketBettingType.ODDS];
       const now = new Date();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds },
+          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, 
+          eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds, 
+          marketBettingTypes
+           },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           maxResults,
@@ -629,6 +633,33 @@ export class MarketCatalogService {
     }
 
   }
+
+   async getLineMarket(
+     eventTypeIdsParms?
+   ) {
+     try {
+       const eventTypeIds = eventTypeIdsParms?.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
+       const   marketBettingTypes =[MarketBettingType.LINE];
+       const now = new Date();
+       const getMarketCatalogDto =
+         GetMarketCatalogDto.getMarketCatalogDtoInstance(
+         { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds, 
+           marketBettingTypes
+            },
+           this.COMMON_PROJECTION,
+           MarketSort.FIRST_TO_START,
+           100
+         );
+       return await this.listMarketCatalog(getMarketCatalogDto, 'en') as MarketCatalogue[];
+     } catch (error) {
+       this.logger.error(
+         `Error get market  update : ${error}`,
+         MarketCatalogService.name,
+       );
+       throw new InternalServerErrorException(error.message);
+     }
+ 
+   }
 
 
 

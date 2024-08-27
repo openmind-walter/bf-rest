@@ -99,7 +99,7 @@ export class NavigationController {
     if ((Number(size)  <= 0)) {
       throw new BadRequestException('Size must be a positive number.');
     }
-    if (!keyword.trim()) {
+    if (!keyword?.trim()) {
       return new ApiResponseDto(ApiMessage.SUCCESS, []);  // Return an empty array or object
     }
 

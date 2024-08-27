@@ -225,10 +225,10 @@ export class NavigationService {
 
 
 
-  async  search(page,size,keyword,eventTypeIds?:string)
+  async  search(page,size,keyword:string,eventTypeIds?:string)
   {
     const  sportTypeIds =eventTypeIds?.split(',') ;
-      const events= await this.marketCatlogService.searchEvent(keyword,sportTypeIds?.map(p=>Number(p)))
+      const events= await this.marketCatlogService.searchEvent(keyword.trim(),sportTypeIds?.map(p=>Number(p)))
       const eventTypes = await this.getFilterdRootMenu()
       if (!eventTypes)  return  []
   
