@@ -16,6 +16,8 @@ import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { add, isBefore } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
+import { MarketEvent } from '../dto/eventMarket.dto';
+import { MarketBettingType } from 'src/models/marketBettingType';
 
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
@@ -608,6 +610,25 @@ export class MarketCatalogService {
     }
   }
   
+
+  async  searchEvent(keyword:string,eventTypes?:number[])
+  {
+    try{
+      const sportsIds = eventTypes?.length==0? await this.sportService.getCachedSportsID():eventTypes;
+    const  params={  filter: {
+      eventTypeIds: sportsIds,
+      textQuery: `${keyword}`,
+      to: getUkDate(new Date(getUkDate(add(new Date(), { days: 3 }))))
+    }}
+
+   const response=await this.bettingApi( Operation.LIST_EVENTS,params)
+      return response?.data?.result? response?.data?.result.map(p=>p.event as MarketEvent):null
+    } catch (error) {
+      this.logger.error(`search event : ${error}`, MarketCatalogService.name);
+      return [];
+    }
+
+  }
 
 
 

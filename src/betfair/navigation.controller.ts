@@ -104,7 +104,7 @@ export class NavigationController {
     }
 
     try {
-      const response = await this.navigationService.searchEventsRace(Number(page), Number(size), keyword,eventTypeIds);
+      const response = await  this.navigationService.search(Number(page), Number(size), keyword,eventTypeIds);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
