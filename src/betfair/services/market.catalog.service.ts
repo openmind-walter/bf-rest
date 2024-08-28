@@ -96,7 +96,7 @@ export class MarketCatalogService {
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
         ...filter,
-        marketBettingTypes: filter.marketBettingTypes ?? ["ODDS", "ASIAN_HANDICAP_SINGLE_LINE", "LINE"],
+        marketBettingTypes: filter.marketBettingTypes ?? [MarketBettingType.ODDS, MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE, MarketBettingType.LINE],
 
       };
 
@@ -420,13 +420,11 @@ export class MarketCatalogService {
   ) {
     try {
       const eventTypeIds = eventTypeIdsParms.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
-      const   marketBettingTypes =[MarketBettingType.LINE,MarketBettingType.ODDS];
       const now = new Date();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
           marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, 
-          eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds, 
-          marketBettingTypes
+          eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds
            },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
