@@ -3,18 +3,20 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType, searchEventRace } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType, searchEventNav, searchEventParent} from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { MarketCatalogService } from './market.catalog.service';
 
 @Injectable()
 export class NavigationService {
   constructor(private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private redisMultiService:RedisMultiService
+    private redisMultiService:RedisMultiService,
+    private  marketCatlogService:MarketCatalogService
   ) { }
 
 
@@ -161,7 +163,8 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return findGroupEventMarket(eventTypes, id, true)
+        return  searchEventNav( eventTypes ,id)
+// ;      findGroupEventMarket(eventTypes, id, true)
     } catch (error) {
       this.logger.error(
         `Error   navigation getSports ${error}`,
@@ -220,16 +223,21 @@ export class NavigationService {
     return  findEventsOfMarket(eventTypes,marketId)
   }
 
-  async  searchEventsRace(page,size,keyword,eventTypeIds?:string)
+
+
+  async  search(page,size,keyword:string,eventTypeIds?:string)
   {
     const  sportTypeIds =eventTypeIds?.split(',') ;
-    try{
-      const eventTypes = await this.getFilterdRootMenu();
-      let  events= searchEventRace(eventTypes,keyword,sportTypeIds )
+      const events= await this.marketCatlogService.searchEvent(keyword.trim(),sportTypeIds?.map(p=>Number(p)))
+      const eventTypes = await this.getFilterdRootMenu()
+      if (!eventTypes)  return  []
+  
+       const result= searchEventParent(eventTypes, events, sportTypeIds);
+
       const offset = (page - 1) * size;
-      const totalItems = events .length;
+      const totalItems = result.length;
       const totalPages = Math.ceil(totalItems / size);
-      const paginatedMarketCatalogs =events.slice(offset, offset + size);
+      const paginatedMarketCatalogs =result.slice(offset, offset + size);
       return {     
         previousPage: page > 1 ? page - 1 : null,
         nextPage: page < totalPages ? page + 1 : null,
@@ -238,24 +246,10 @@ export class NavigationService {
         keyword,
         content: paginatedMarketCatalogs
       };
-    } catch (error) {
-      this.logger.error(
-        `Error search events Race ${error}`,
-        NavigationService.name,
-      );
-    }
-
-  }
-
-
-
-
-
-
 }
 
 
-
+}
 
 
 

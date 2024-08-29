@@ -3,6 +3,7 @@ import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, Root } from "src/models/navigation";
 import { isValidDateWithinThreeDays} from ".";
 import { EventNavGroupResult } from "src/models/eventNavGroup";
+import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
 
 function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
   const seenIds = new Set<string>();
@@ -194,11 +195,12 @@ export function findEventsOfMarket(eventTypes, marketId) {
 
 
 export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | number), isMarket?: boolean): NavMenu[] {
+
+  console.log(id)
   const navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
       eventType.children.forEach((child: any) => {
-
 
 
         const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
@@ -206,7 +208,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
 
         )]
 
-        if (child?.type == NavMenuType.GROUP && child?.children && id == child?.id?.toString()) {
+        if (child?.children && id == child?.id?.toString()) {
           child.children.forEach((son: any) => {
             let countryCode = null
             if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)
@@ -386,12 +388,60 @@ export function fliterSports(events:NavEventType[])
 
 
 
-export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportTypeIds?:string[]):  EventNavGroupResult [] {
-   let events: EventNavGroupResult[]=[];
-   const eventTyepFiltered=sportTypeIds?.length >0 ?eventTypes.filter(p=>sportTypeIds?.includes(p.id)):eventTypes
-   for (let eventType of eventTyepFiltered) {
-    if (eventType?.children) {  
-      const parentMain: Record<string, EventNavGroupResult> = {
+export function searchEventParent(
+  eventTypes: NavEventType[],
+  marketEvents: MarketEvent[],
+  sportTypeIds?
+): EventNavGroupResult[] {
+  let events: EventNavGroupResult[] = [];
+  const marketEvetIds = marketEvents.map(m => m.id);
+  const eventTyepFiltered = sportTypeIds?.length > 0 ? eventTypes.filter(p => sportTypeIds?.includes(p.id)) : eventTypes;
+
+  for (let eventType of eventTyepFiltered) {
+    if (eventType?.children) {
+      const findEvent = (son: any, parents, parentIds: string[]) => {
+        if (marketEvetIds.includes(son.id) && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
+          // When an event is found, create a new parents object and parentIds array
+          let specificParents = parents;
+          let specificParentIds = [...parentIds];
+
+     
+
+          const eventNavGroupResult = new EventNavGroupResult();
+          eventNavGroupResult.id = son.id;
+          eventNavGroupResult.name = son.name;
+          eventNavGroupResult.navEntryType = son?.type == NavMenuType.EVENT ? NavMenuType.EVENT : NavMenuType.RACE;
+          eventNavGroupResult.venue = son?.venue ?? null;
+          eventNavGroupResult.startTime = son?.startTime || null;
+          eventNavGroupResult.parentIds = specificParentIds;
+          eventNavGroupResult.parents = specificParents;
+          events.push(eventNavGroupResult);
+        } else {
+          if (son?.children) {
+            son.children.forEach((baby: any) => {
+              let childParents = { ...parents };
+              let childParentIds = [...parentIds];
+
+              if (!childParentIds.includes(son.id)) childParentIds.push(son.id);
+              if (!childParents[son.id]) {
+                childParents[son.id] = {
+                  id: son.id,
+                  name: son?.name,
+                  venue: son?.venue,
+                  startTime: son?.startTime,
+                  navEntryType: son?.type,
+                  parents: [],
+                  parentIds: [],
+                };
+              }
+
+              findEvent(baby, childParents, childParentIds);
+            });
+          }
+        }
+      };
+
+      const initialParents: Record<string, EventNavGroupResult> = {
         [eventType.id]: {
           id: eventType.id,
           name: eventType.name,
@@ -399,49 +449,18 @@ export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportT
           navEntryType: eventType.type,
           parents: null,
           parentIds: [],
-          startTime: null, 
-        }
-      }     
-      const parentMainIds=[eventType.id]  
-      eventType.children.forEach((child: any) => {  
-        const findEvent = (son: any, parentparms ,parentParmsIds:string[]) => {
-          let parents =parentparms;
-          let parentIds= parentParmsIds
-          const escapedQuery = keyword.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');
-          const escapedItem = son.name.trim().toLowerCase().replace(/[\s\/\\^$*+?.()|[\]{}-]/g, '');        
-           if( escapedItem.includes( escapedQuery) )
-          if ( (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
-        
-    
-          const eventNavGroupResult=new EventNavGroupResult();
-            eventNavGroupResult.id= son.id;
-            eventNavGroupResult.name=son.name ;
-            eventNavGroupResult.navEntryType=son?.type == NavMenuType.EVENT?  NavMenuType.EVENT: NavMenuType.RACE
-            eventNavGroupResult.venue=son?.venue??null;
-            eventNavGroupResult.startTime=son?.startTime || null;
-            eventNavGroupResult.parentIds=parentIds;
-             eventNavGroupResult.parents = parents;    
-            events=[...events,eventNavGroupResult]
-          } else {
-       
-            if (son?.children) {
-              son.children.forEach((baby: any) => {
-                if(!parentIds.find(m=>m==son.id))
-                parentIds.push(son.id)
-                if(!parents[son.id])
-                parents[son.id]={id:son.id,name:son?.name, venue:son?.venue,startTime:son.startTime  ,navEntryType:son?.type, parents:[], parentIds:[]} 
-                findEvent(baby, parents, parentIds);
-              });
-            }
-          }
-        };
+          startTime: null,
+        },
+      };
+      const initialParentIds = [eventType.id];
 
-        findEvent(child, parentMain,parentMainIds);
+      eventType.children.forEach((child: any) => {
+        findEvent(child, initialParents, initialParentIds);
       });
     }
   }
 
-    return events ;
+  return events;
 }
 
 
@@ -449,4 +468,52 @@ export function searchEventRace(eventTypes: NavEventType[],keyword:string,sportT
 
 
 
+
+
+export function searchEventNav(
+  eventTypes: NavEventType[],
+  id: string
+): NavMenu[] {
+  const navMenus: NavMenu[] = [];
+
+  for (let eventType of eventTypes) {
+    if (eventType?.children) {
+      const findEvent = (son: any, parents: NavMenu[], parentIds: string[]) => {
+        if (son.id === id && (son?.type === NavMenuType.EVENT || son?.type === NavMenuType.RACE)) {
+          // When an event is found, create a new parents array and push the found event to navMenus
+          let specificParents = [...parents];
+          let countryCode = son?.countryCode || null;
+
+          navMenus.push(new NavMenu(son.id, son.name, son.type, specificParents, {}, null, countryCode));
+        } else {
+          if (son?.children) {
+            son.children.forEach((baby: any) => {
+              let childParents = [...parents];
+              let childParentIds = [...parentIds];
+
+              let countryCode = son?.countryCode || null;
+
+              // Only add to childParents and childParentIds if not already included
+              if (!childParentIds.includes(son.id)) {
+                childParents.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode));
+                childParentIds.push(son.id);
+              }
+
+              findEvent(baby, childParents, childParentIds);
+            });
+          }
+        }
+      };
+
+      const initialParents = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])];
+      const initialParentIds = [eventType.id];
+
+      eventType.children.forEach((child: any) => {
+        findEvent(child, initialParents, initialParentIds);
+      });
+    }
+  }
+
+  return navMenus;
+}
 

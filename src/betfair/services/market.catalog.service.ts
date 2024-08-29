@@ -2,6 +2,7 @@ import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import {
+  MarketBettingType,
   MarketCatalogue,
   MarketCatalogueCacheKey,
   MarketProjection,
@@ -16,6 +17,7 @@ import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { add, isBefore } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
+import { MarketEvent } from '../dto/eventMarket.dto';
 
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
@@ -94,7 +96,7 @@ export class MarketCatalogService {
       const { filter, marketProjection, sort, maxResults } = dto;
       const filterValue = {
         ...filter,
-        marketBettingTypes: filter.marketBettingTypes ?? ["ODDS", "ASIAN_HANDICAP_SINGLE_LINE", "LINE"],
+        marketBettingTypes: filter.marketBettingTypes ?? [MarketBettingType.ODDS, MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE, MarketBettingType.LINE],
 
       };
 
@@ -421,7 +423,9 @@ export class MarketCatalogService {
       const now = new Date();
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds },
+          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, 
+          eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds
+           },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
           maxResults,
@@ -608,6 +612,52 @@ export class MarketCatalogService {
     }
   }
   
+
+  async  searchEvent(keyword:string,eventTypes?:number[])
+  {
+    try{
+      const sportsIds = eventTypes?.length==0? await this.sportService.getCachedSportsID():eventTypes;
+    const  params={  filter: {
+      eventTypeIds: sportsIds,
+      textQuery: `${keyword}`,
+      to: getUkDate(new Date(getUkDate(add(new Date(), { days: 3 }))))
+    }}
+
+   const response=await this.bettingApi( Operation.LIST_EVENTS,params)
+      return response?.data?.result? response?.data?.result.map(p=>p.event as MarketEvent):null
+    } catch (error) {
+      this.logger.error(`search event : ${error}`, MarketCatalogService.name);
+      return [];
+    }
+
+  }
+
+   async getLineMarket(
+     eventTypeIdsParms?
+   ) {
+     try {
+       const eventTypeIds = eventTypeIdsParms?.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
+       const   marketBettingTypes =[MarketBettingType.LINE];
+       const now = new Date();
+       const getMarketCatalogDto =
+         GetMarketCatalogDto.getMarketCatalogDtoInstance(
+         { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds, 
+           marketBettingTypes
+            },
+           this.COMMON_PROJECTION,
+           MarketSort.FIRST_TO_START,
+           100
+         );
+       return await this.listMarketCatalog(getMarketCatalogDto, 'en') as MarketCatalogue[];
+     } catch (error) {
+       this.logger.error(
+         `Error get market  update : ${error}`,
+         MarketCatalogService.name,
+       );
+       throw new InternalServerErrorException(error.message);
+     }
+ 
+   }
 
 
 

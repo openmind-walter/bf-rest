@@ -324,4 +324,20 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
+
+  @Get('line-market')
+  async getlineMarket(
+    @Query('eventTypeIds') eventTypeIds: string)  {
+    try {
+      const  ids =eventTypeIds?.split(',') ;
+      const response = await this.marketCatalogService.getLineMarket(ids)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
 }
+
+
+
+  
