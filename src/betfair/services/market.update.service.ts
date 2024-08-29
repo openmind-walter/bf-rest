@@ -1,5 +1,4 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
@@ -76,8 +75,7 @@ setTimeout(() => {
    * Periodically updates the market catalogues every minute.
    * Fetches market updates and updates the cache with market catalogues and active market IDs.
    */
-  @Cron("0 */5 * * * *")
-  private async marketCataloguesUpdate() {
+ async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length) {
@@ -92,9 +90,9 @@ setTimeout(() => {
                 [sportsId]
               );
               
-              if (result?.length > 0) {
-                console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Market cache updated for sport ${sportsId}`, result.length);
-              }
+              // if (result?.length > 0) {
+              //   console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Market cache updated for sport ${sportsId}`, result.length);
+              // }
               
               marketCatalogs.push(...(result?.length === 0 ? [] : result));
               
@@ -113,7 +111,7 @@ setTimeout(() => {
               configuration.betfair.marketCatalogueTtl,
               JSON.stringify(sortedMarketCatalogs),
             );
-            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local', local, sortedMarketCatalogs.length);
+            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local',  local,`Sport ${sportsIds}  :`, sortedMarketCatalogs.length);
           }
           await sleep(5000);
         }
@@ -124,12 +122,7 @@ setTimeout(() => {
   }
   
 
-  /**
-   * Periodically updates the navigation menu every hour.
-   * Fetches the navigation menu and updates the cache with the navigation data.
-   */
-  @Cron('0 0-23/1 * * *')
-  private async naviagationUpdate() {
+async naviagationUpdate() {
     try {
       const naviagations = await this.navigationService.getNavigationMenu();
       if (naviagations) 

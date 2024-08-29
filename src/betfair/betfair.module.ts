@@ -18,6 +18,7 @@ import redisStore from 'cache-manager-ioredis';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CurrencyService } from './services/currency.service ';
 import { SportController } from './sport.controller ';
+import { MarketUpdateController } from './market.update.controller';
 
 
 @Module({
@@ -47,7 +48,7 @@ import { SportController } from './sport.controller ';
       inject: [ConfigService],
     }),
   ],
-  controllers: [BetfairController, NavigationController, SportController],
+  controllers: [BetfairController, NavigationController, SportController,MarketUpdateController],
 })
 export class BetfairModule implements OnModuleInit {
   private readonly logger = new Logger(BetfairModule.name);
