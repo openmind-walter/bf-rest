@@ -78,7 +78,7 @@ setTimeout(() => {
  async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
-      if (sportsIds?.length) {
+      if (sportsIds?.length)
         for (const local of configuration.betfair.localeSupported) {
           const marketCatalogs = [];
           
@@ -109,18 +109,19 @@ setTimeout(() => {
               configuration.redis.client.clientFrontEnd,
               CachedKeys.getMarketCatalogueCacheKey(local),
               configuration.betfair.marketCatalogueTtl,
-              JSON.stringify(sortedMarketCatalogs),
+              JSON.stringify(marketCatalogs),
             );
             console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local',  local,`Sport ${sportsIds}  :`, sortedMarketCatalogs.length);
           }
           await sleep(5000);
         }
-      }
     } catch (error) {
-      this.logger.error(`error marketCataloguesUpdate : ${error}`, MarketUpdateService.name);
+      this.logger.error(
+        `error marketCataloguesUpdate : ${error}`,
+        MarketUpdateService.name,
+      );
     }
   }
-  
 
 async naviagationUpdate() {
     try {

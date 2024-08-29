@@ -106,7 +106,7 @@ export class NavigationController {
   async getSearchEventsRace(
     @Query('page') page: number ,
     @Query('size') size: number, 
-    @Query('keyword') keyword: string,
+    @Query('keyword') keyword: string = '',
     @Query('eventTypeIds') eventTypeIds: string
   ) {
     if (Number(page)<= 0) {
@@ -120,6 +120,7 @@ export class NavigationController {
     }
 
     try {
+  
       const response = await  this.navigationService.search(Number(page), Number(size), keyword,eventTypeIds);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
