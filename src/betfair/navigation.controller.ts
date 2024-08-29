@@ -79,6 +79,20 @@ export class NavigationController {
   }
 
 
+  @Get('market-event/:marketId')
+  async getMarketEvent(@Param('marketId') marketId: string)
+  {
+    try {
+      const data = await await  this.navigationService. getEventsOfMarket(marketId);
+      if (!data) {
+        throw new NotFoundException(`Event markets with id not found`);      
+      }
+      return new ApiResponseDto(ApiMessage.SUCCESS,  data);
+    } catch (err) { 
+      return err.status==404? new ApiResponseDto(ApiMessage.FAILURE,err.message) :new ApiResponseDto(ApiMessage.ERROR,'Something went wrong');
+    }
+  }
+
   
   @Get('search')
   @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
