@@ -81,6 +81,8 @@ export class NavigationController {
 
   
   @Get('search')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(30*1000)
   @ApiQuery({ name: 'page', required: true, type: Number, description: 'Page number', example: 1 })
   @ApiQuery({ name: 'size', required: true, type: Number, description: 'Page size', example: 20 })
   @ApiQuery({ name: 'keyword', required: false, type: String, description: 'Search keyword' })
