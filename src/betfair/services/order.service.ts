@@ -107,9 +107,13 @@ export class OrderService {
   async getlistCurrentOrders(marketIds: string[]) {
     try {
       const headers: Record<string, string> = {};
-      this.request.headers.forEach((value: string, name: string) => {
-        headers[name] = value;
-      });
+
+      // Check if this.request.headers is an object
+      if (typeof this.request.headers === 'object' && this.request.headers !== null) {
+        Object.entries(this.request.headers).forEach(([name, value]) => {
+          headers[name.toLowerCase()] = String(value); // Ensure all header names are lowercase and values are strings
+        });
+      }
   
       // Retrieve userMarketResponses for each marketId
       const userMarketResponses = await Promise.all(
@@ -122,12 +126,13 @@ export class OrderService {
         )
       );
   
+  
       // Flatten the results and filter out any empty results
       const userMarketData = userMarketResponses
         .map(response => response?.data?.result || [])
         .flat()
         .filter(result => result.length > 0);
-  
+        console.log(' get list Current Orders bet ids',userMarketData, ' for market ids',marketIds  )
       if (userMarketData.length === 0) return null;
   
       // Get all betIds
@@ -169,7 +174,7 @@ export class OrderService {
       const data = await this.authBetfairService.makeRequest(
         exchangeUrl, JSON.stringify(def), token, app_key
       );
-  
+        console.log('current  order response ', data?.data?.result)
       return data?.data?.result?.currentOrders || [];
     } catch (error) {
       this.logger.error(

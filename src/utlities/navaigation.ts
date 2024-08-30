@@ -19,7 +19,7 @@ function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
 
 
 function checkIdEventMarket(event) { 
-  // console.log(event)
+
   const isValid = [];
 
   if (event.type == NavMenuType.MARKET)
@@ -196,7 +196,6 @@ export function findEventsOfMarket(eventTypes, marketId) {
 
 export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | number), isMarket?: boolean): NavMenu[] {
 
-  console.log(id)
   const navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
