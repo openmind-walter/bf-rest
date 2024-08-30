@@ -313,12 +313,12 @@ export class BetfairController {
     }
   }
 
-  @Get('current-order')
+  @Get('current-order/:user_id')
   async getlistCurrentOrders(
-    @Query('marketIds') marketIds:string)  {
+    @Query('marketIds') marketIds:string ,@Param('user_id') user_id:string)  {
     try {
       const  ids =marketIds?.split(',') as unknown as string[];
-      const response = await this.orderService.getlistCurrentOrders(ids );
+      const response = await this.orderService.getlistCurrentOrders(ids,user_id );
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');

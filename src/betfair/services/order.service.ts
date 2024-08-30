@@ -104,41 +104,33 @@ export class OrderService {
   }
 
 
-  async getlistCurrentOrders(marketIds: string[]) {
+  async getlistCurrentOrders(marketIds: string[],user_id:string) {
     try {
-      const headers: Record<string, string> = {};
-
-      // Check if this.request.headers is an object
-      if (typeof this.request.headers === 'object' && this.request.headers !== null) {
-        Object.entries(this.request.headers).forEach(([name, value]) => {
-          headers[name.toLowerCase()] = String(value); // Ensure all header names are lowercase and values are strings
-        });
-      }
-  
+ 
+      
       // Retrieve userMarketResponses for each marketId
       const userMarketResponses = await Promise.all(
         marketIds.map(marketId =>
           axios({
             method: 'GET',
-            url: `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_market/${marketId}`,
-            headers,
+            url: `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_market/${user_id}/${marketId}`,
+       
           })
         )
       );
-  
+
   
       // Flatten the results and filter out any empty results
       const userMarketData = userMarketResponses
         .map(response => response?.data?.result || [])
         .flat()
         .filter(result => result.length > 0);
-        console.log(' get list Current Orders bet ids',userMarketData, ' for market ids',marketIds  )
+        console.log(`get list Current user ${user_id} Orders bet ids`,userMarketData, ' for market ids',marketIds  )
       if (userMarketData.length === 0) return null;
   
+   
       // Get all betIds
-      const betIds = userMarketData.map(b => b.BF_BET_ID);
-  
-    
+      const betIds = userMarketData.map(b => b?.BF_BET_ID);
       const bfAccount = userMarketData[0]?.BF_ACCOUNT;
       if (!bfAccount) {
         this.logger.error(
