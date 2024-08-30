@@ -27,8 +27,9 @@ export class MarketUpdateService   implements OnModuleInit {
 setTimeout(() => {
   this.updateActiveSports();
   this.subscribeDBSportUpdate();
-  
-}, 40000);
+  this.naviagationUpdate()
+  this.marketCataloguesUpdate()
+}, 4000);
   }
 
 

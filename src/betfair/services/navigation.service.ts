@@ -163,8 +163,8 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return  searchEventNav( eventTypes ,id)
-// ;      findGroupEventMarket(eventTypes, id, true)
+        // return  searchEventNav( eventTypes ,id)
+   return  findGroupEventMarket(eventTypes, id, true)
     } catch (error) {
       this.logger.error(
         `Error   navigation getSports ${error}`,
