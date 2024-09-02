@@ -325,6 +325,15 @@ export class BetfairController {
     }
   }
 
+  @Get('current-user-order/:user_id')
+  async getlistCurrentOrderOfUser(@Param('user_id') user_id:string)  {
+    try {
+      const response = await this.orderService.getlistCurrentOrderOfUser(user_id );
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
   @Get('line-market')
   async getlineMarket(
     @Query('eventTypeIds') eventTypeIds: string)  {
