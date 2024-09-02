@@ -119,7 +119,7 @@ export class OrderService {
         )
       );
 
-  
+      userMarketResponses.forEach(p=>console.log(p?.data))
       // Flatten the results and filter out any empty results
       const userMarketData = userMarketResponses
         .map(response => response?.data?.result || [])
