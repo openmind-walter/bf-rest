@@ -108,7 +108,7 @@ export class OrderService {
   
   async getlistCurrentOrderOfUser(userId: string) {
     try {
-      // Fetch user market data
+   
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
       const userMarketData = userMarketResponse?.data?.result || [];
   
@@ -153,19 +153,18 @@ export class OrderService {
   
       if (currentOrders.length === 0) return [];
   
-      // Map through current orders and enrich them with market details
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
-        const market = await this.marketCatalogService.getMarkets([order.marketId]) as MarketCatalogue;
-  
-        if (market) {
+        const markets = await this.marketCatalogService.getMarkets([order.marketId]) as [MarketCatalogue];  
+        if (markets?.length>0) {
+          const market=markets[0];
           return {
-            marketName: market.marketName,
-            eventName: market.event.name,
-            competitionName: market.competition.name,
+            marketName: market?.marketName,
+            eventName: market?.event.name,
+            competitionName: market?.competition?.name,
             runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
+            ...order
           };
         }
-  
         return order;
       }));
   
