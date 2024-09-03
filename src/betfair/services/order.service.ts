@@ -162,6 +162,7 @@ export class OrderService {
             eventName: market?.event.name,
             competitionName: market?.competition?.name,
             runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
+            eventId:market?.event?.id,
             ...order
           };
         }
