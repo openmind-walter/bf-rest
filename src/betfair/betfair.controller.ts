@@ -326,9 +326,10 @@ export class BetfairController {
   }
 
   @Get('current-user-order/:user_id')
-  async getlistCurrentOrderOfUser(@Param('user_id') user_id:string)  {
+  @ApiQuery({ name: 'eventId', required: false, description: 'Event ID (optional)' })
+  async getlistCurrentOrderOfUser(@Param('user_id') user_id:string, @Query('eventId') eventId?:string )  {
     try {
-      const response = await this.orderService.getlistCurrentOrderOfUser(user_id );
+      const response = await this.orderService.getlistCurrentOrderOfUser(user_id,eventId );
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
