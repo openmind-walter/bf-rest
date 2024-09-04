@@ -106,16 +106,18 @@ export class OrderService {
   }
 
   
-  async getlistCurrentOrderOfUser(userId: string,eventId?:string) {
+  async getlistCurrentOrderOfUser(userId: string,eventIds?, marketIds?,eventTypeIds?) {
     try {
-   
+
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
       let  userMarketData = userMarketResponse?.data?.result || [];
   
       console.log(`Fetching current orders for user ${userId}:`, userMarketData);
   
       if (userMarketData.length === 0) return [];
-      if(eventId) userMarketData=userMarketData.filter(p=>p.EVENT_ID==eventId)
+      if(eventIds?.length>0)   userMarketData = userMarketData?.filter(p => eventIds.includes(p?.EVENT_ID));
+      if(marketIds?.length>0)   userMarketData = userMarketData?.filter(p => marketIds.includes(p?.MARKET_ID));
+      if(eventTypeIds?.length>0)   userMarketData = userMarketData?.filter(p => eventTypeIds.includes(p?.SPORT_ID));
       const betIds = userMarketData.map(bet => bet?.BF_BET_ID);
       const bfAccount = userMarketData[0]?.BF_ACCOUNT;
   

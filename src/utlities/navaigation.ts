@@ -283,7 +283,6 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
     if (matchOddsIndex !== -1) {
       const [matchOddsMenu] = navMenus.splice(matchOddsIndex, 1);
       navMenus.unshift(matchOddsMenu);
-      console.log( navMenus)
     }
   }
   return navMenus;
