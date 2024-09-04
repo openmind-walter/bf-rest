@@ -110,7 +110,6 @@ export class OrderService {
     try {
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
       let userMarketData = userMarketResponse?.data?.result || [];
-      console.log(`Fetching current orders for user ${userId}:`, userMarketData);
       if (userMarketData.length === 0) return [];
       if (eventIds?.length > 0) {
         userMarketData = userMarketData.filter(p =>
@@ -160,7 +159,7 @@ export class OrderService {
       );
 
       const currentOrders = orderResponse?.data?.result?.currentOrders || [];
-
+      
       console.log('Current order response:', currentOrders);
 
       if (currentOrders.length === 0) return [];
