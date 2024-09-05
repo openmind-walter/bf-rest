@@ -15,7 +15,7 @@ import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
-import { add, isBefore } from 'date-fns';
+import { add, addDays, isBefore, startOfDay } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
 
@@ -519,16 +519,14 @@ export class MarketCatalogService {
     try {
       let startDate, endDate;
       const currentDate = new Date();
-  
+    const currentUKDate=getUkDate(currentDate)
       if (date === 'today') {
         startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
         endDate = new Date(startDate);
         endDate.setUTCDate(startDate.getUTCDate() + 1);
       } else if (date === 'tomorrow') {
-        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
-        startDate.setUTCDate(startDate.getUTCDate() + 1);
-        endDate = new Date(startDate);
-        endDate.setUTCDate(startDate.getUTCDate() + 1);
+        startDate = addDays(startOfDay(currentUKDate), 1);
+        endDate = addDays(startDate, 1);
       } else {
         return [];
       }
