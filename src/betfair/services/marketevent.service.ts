@@ -20,16 +20,18 @@ export class MarketEventService {
  */
 
   async getEventMarket(id,local?) {
-
     const eventTypes = await this.navigationService.getFilterdRootMenu()
     if (eventTypes) {
-      const eventNav = findNavEvent(eventTypes, id)
-     
-      if (!eventNav) return null
-     
+      const eventNav = findNavEvent(eventTypes, id) 
+      if (!eventNav) return []   
       const { event, parent } = eventNav;
-      const markets = await this.marketCatalogService.getMarketsByEvent(id,local)
+      let  markets = await this.marketCatalogService.getMarketsByEvent(id,local);
       if (markets) {
+        const matchOddsIndex = markets.findIndex(m => m?.marketName === "Match Odds");
+        if (matchOddsIndex !== -1) {
+          const [matchOddsMenu] = markets .splice(matchOddsIndex, 1);
+          markets.unshift(matchOddsMenu);
+        }
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
         marketEvent.name = event.name
@@ -37,9 +39,6 @@ export class MarketEventService {
         marketEvent.openDate = markets[0]?.event?.openDate
         marketEvent.timezone = markets[0]?.event?.timezone
         marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
-
-
-    
         return new EventMarketDto(marketEvent, parent, markets)
       }
       return null
