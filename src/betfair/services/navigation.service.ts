@@ -100,7 +100,7 @@ export class NavigationService {
 
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes) {
-        if  (eventTypes.find(m=>m.id=="1") &&id == "214748364707092024")
+        if  (eventTypes.find(m=>m.id=="1") &&id == "2147483647")
           return this.getSoccerFixtures();
         const eventType = eventTypes?.find(eventType => eventType.id?.toString() == id?.toString())
         return convertEventTypeToNavMenu(eventType)
@@ -128,7 +128,7 @@ export class NavigationService {
       {
       
         if(id?.length== 18)
-        {  
+        { 
           const soccerGroupNav= await this.getSoccerFixtureBtId(id);
           if(soccerGroupNav){
    
