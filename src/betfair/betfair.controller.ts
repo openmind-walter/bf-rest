@@ -180,7 +180,7 @@ export class BetfairController {
 
   @Get('match-odds-markets/:eventTypeId')
   @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-  @CacheTTL(300*1000)
+  @CacheTTL(100*1000)
   @ApiParam({ name: 'eventTypeId', required: true, description: 'The ID of the event type' })
   @ApiQuery({ name: 'maxResults', required: false, description: 'Maximum number of results to return', type: Number })
   async getMatchOddsMarketByEventType(@Param('eventTypeId') eventTypeId: string, @Query('maxResults', new DefaultValuePipe(10), ParseIntPipe) maxResults?: number) {
@@ -242,6 +242,8 @@ export class BetfairController {
 
 
   @Get('sportsMatchOddsAndWinHighlights')
+  @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+  @CacheTTL(30*1000)
   async getSportsMatchOddsAndWinHighlights(
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto,
   ) {
@@ -332,6 +334,7 @@ export class BetfairController {
   async getlistCurrentOrderOfUser(@Param('user_id') user_id:string, @Query('eventIds') eventIds?:string,
    @Query('marketIds')  marketIds?:string, @Query('eventTypeIds')  eventTypeIds?:string  )  {
     try {
+      if(marketIds=="undefined" || eventTypeIds=="undefined" || eventIds=="undefined") return []
       const  marketids =marketIds?.split(',');
       const  eventTypeids= eventTypeIds?.split(',');
       const eventids= eventIds?.split(',');

@@ -1,5 +1,5 @@
 export * from './memcachedKeys';
-import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds } from 'date-fns';
+import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds ,isToday as checkIsToday } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -85,17 +85,17 @@ export function addSecondsFormat(date:Date,sec:number)
 
 
 export function sortByDateString(data: string[]): string[] {
+  // Sort the data by extracting the day and month
   return data.sort((a, b) => {
-    // Extract the day and month from the strings
     const dateA = extractDate(a);
     const dateB = extractDate(b);
 
-    // Compare the dates
+    // Compare by month first, then by day
     if (dateA.month !== dateB.month) {
-      return dateA.month - dateB.month;  // Compare by month first
+      return dateA.month - dateB.month;
     }
-    return dateA.day - dateB.day;        // Then compare by day if months are the same
-  });
+    return dateA.day - dateB.day;
+  })
 }
 
 // Helper function to extract day and month from the string
@@ -112,9 +112,25 @@ function extractDate(fixture: string): { day: number, month: number } {
     const month = monthMap[match[2]];
     return { day, month };
   }
-  
+
   return { day: 0, month: 0 };  // Default if no match
 }
+
+// Helper function to replace abbreviated month name with full month name
+export function replaceMonthWithFullName(fixture: string): string {
+  const regex = /(\d{1,2}) (\w{3})/;  // Regex to match day and month
+  const fullMonthMap: Record<string, string> = {
+    "Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April", "May": "May", 
+    "Jun": "June", "Jul": "July", "Aug": "August", "Sep": "September", 
+    "Oct": "October", "Nov": "November", "Dec": "December"
+  };
+
+  return fixture.replace(regex, (match, day, shortMonth) => {
+    const fullMonth = fullMonthMap[shortMonth];
+    return `${day} ${fullMonth}`;
+  });
+}
+
 
 
 export function generateFixtureId(i: number): string {
@@ -131,4 +147,10 @@ export function generateFixtureId(i: number): string {
   }
 
   return sumStr; 
+}
+
+
+export function isToday(ukDate: string): boolean {
+  const parsedDate = parseISO(ukDate);
+  return checkIsToday(parsedDate);
 }
