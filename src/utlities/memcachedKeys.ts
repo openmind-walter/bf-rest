@@ -10,6 +10,7 @@ const SPORT_CHANGE = "db:changes:sport"
 const BETFAIR_SESSION = "betfair_token_quote"
 const EVENT_MARKETS = "event_markets"
 const MATCH_ODDS_MARKET = 'market_odds_market'
+const SOCCER_FIXTURE='soccer_fixture'
 export class CachedKeys {
 
   static getMarketCatalogueCacheKey(locale: string) {
@@ -43,5 +44,10 @@ export class CachedKeys {
 
   static getMatchOddsMarketsCacheKey(eventTypeId: string,) {
     return MATCH_ODDS_MARKET + eventTypeId
+  }
+
+  static getSoccerFixture()
+  {
+    return SOCCER_FIXTURE
   }
 }

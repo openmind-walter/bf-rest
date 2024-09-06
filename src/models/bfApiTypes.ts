@@ -244,3 +244,12 @@ export type BetfairAuth = {
     error: '';
   };
 };
+
+
+export class  NaviagtionEventType {
+  id: string;
+  name: string;
+  type: string;
+  parents: string[];
+  aliases: Record<string, any>;
+}

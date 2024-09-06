@@ -124,11 +124,26 @@ setTimeout(() => {
     }
   }
 
+   private async   updateSportFixture()
+  {   
+    try {    
+    await  this.navigationService.updateSoccerFixtures() 
+  } catch (error) {
+    this.logger.error(
+      `error update sport fixture: ${error}`,
+      MarketUpdateService.name,
+    );
+  }
+  }
+
 async naviagationUpdate() {
     try {
       const naviagations = await this.navigationService.getNavigationMenu();
       if (naviagations) 
-        console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Menu naviagation updated');
+      {
+        await this.updateSportFixture()
+        console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Menu naviagation updated');     
+      }    
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
@@ -136,4 +151,7 @@ async naviagationUpdate() {
       );
     }
   }
+
+
+  
 }

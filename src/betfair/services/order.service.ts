@@ -160,8 +160,6 @@ export class OrderService {
 
       const currentOrders = orderResponse?.data?.result?.currentOrders || [];
       
-      console.log('Current order response:', currentOrders);
-
       if (currentOrders.length === 0) return [];
 
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {

@@ -1,7 +1,7 @@
 
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, Root } from "src/models/navigation";
-import { isValidDateWithinThreeDays } from ".";
+import { generateFixtureId,  isValidDateWithinThreeDays, sortByDateString } from ".";
 import { EventNavGroupResult } from "src/models/eventNavGroup";
 import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
 
@@ -193,7 +193,7 @@ export function findEventsOfMarket(eventTypes, marketId) {
 
 
 
-export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | number), isMarket?: boolean): NavMenu[] {
+export function findGroupEventMarket(eventTypes: NavEventType[], value: (string | number), isMarket=false,getFixtures=false,byId=true): NavMenu[] {
 
   let navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
@@ -205,42 +205,15 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
         new NavMenu(child.id, child.name, child.type as NavMenuType, [], {}, null, child.countryCode
 
         )]
-
-        if (child?.children && id == child?.id?.toString()) {
-          child.children.forEach((son: any) => {
-            let countryCode = null
-            if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)
-              countryCode = son?.countryCode
-            if (son.type == NavMenuType.EVENT) {
-
-              if (checkIdEventMarket(son))
-                navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
-                  , {}, null, countryCode
-                )
-                )
-            }
-            else if (son.type == NavMenuType.MARKET) {
-              if (isValidDateWithinThreeDays(son?.marketStartTime))
-                navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
-                  , {}, null, countryCode
-                ))
-
-
-            }
-            else
-              navMenus.push(new NavMenu(son.id, son.name, son.type, parentMain
-                , {}, null, countryCode
-              ))
-
-          })
-        }
-        else {
+        
+        {
           const findMarket = (son, parentparms = []) => {
-            let parent = parentparms;
-            if (son?.children && son.id == id) {
+            let parent =[];
+            if (!parent.find(m => m.id == son.id))
+              parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+            if (son?.children && (byId?son.id ==value:son?.name==value )) {
               son.children.forEach((baby: any) => {
-                if (!parent.find(m => m.id == son.id))
-                  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+                
                 if (baby.type == NavMenuType.MARKET) {
                   if (!isMarket) return
                   if (isValidDateWithinThreeDays(baby?.marketStartTime))
@@ -252,8 +225,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
 
                 }
                 else {
-
-                  navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
+                  if(!getFixtures && !baby.name.includes("Fixtures"))  
+                   navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
                 }
 
               })
@@ -263,8 +236,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], id: (string | n
               if (son?.children) {
                 let countryCode = null
                 if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
-                if (!parent.find(m => m.id == son.id))
-                  parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
+                // if (!parent.find(m => m.id == son.id))
+                //   parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
                 son.children.forEach((baby: any) => {
 
                   findMarket(baby, parent)
@@ -380,9 +353,6 @@ export function findEventTypesEventById(eventTypes: NavEventType[], id: (string 
 
 export function fliterSports(events: NavEventType[]) {
   return events.reduce((acc, eventType) => {
-
-    //  const data=  findMarketlen(eventType)
-    //  if(data.length>0)
     acc.push(eventType)
 
     return acc;
@@ -521,4 +491,72 @@ export function searchEventNav(
 
   return navMenus;
 }
+
+
+
+
+const customOrder = [
+  "Soccer",
+  "Soccer - Fixtures",
+  "Cricket",
+  "Tennis",
+  "Horse Racing",
+  "Basketball",
+  "Greyhound Racing"
+];
+
+// Function to sort NavMenu[] by custom order
+export function sortNavMenuByName(navMenuList: NavMenu[]): NavMenu[] {
+  return navMenuList.sort((a, b) => {
+    const indexA = customOrder.indexOf(a.name);
+    const indexB = customOrder.indexOf(b.name);
+    if (indexA === -1) return 1;
+    if (indexB === -1) return -1;
+
+    return indexA - indexB;
+  });
+}
+
+
+
+export const SoccerFixturesEventType:NavMenu={
+  id: "2147483647",
+  name: "Soccer - Fixtures",
+  type:  NavMenuType.EVENT_TYPE,
+  metaGroup: "FIXTURES",
+  parents: [],
+  aliases: {}
+  }
+
+export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | number)): NavMenu[] {
+  let fixturesList: string[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && fixturesList.length == 0 && eventType.id==id)
+      eventType.children.forEach((child: any) => {
+          const findMarket = (son) => {    
+                  if(son.name.includes("Fixtures")) 
+                    fixturesList.push(son.name)
+            else {
+              if (son?.children) {
+                son.children.forEach((baby: any) => {
+                  findMarket(baby)
+                })
+              }
+            }
+          }
+          findMarket(child)      
+      });
+  } 
+return sortByDateString( Array.from(new Set(fixturesList))).map((m,i)=>
+    new NavMenu(generateFixtureId(i), m, NavMenuType.GROUP,[SoccerFixturesEventType]
+    , {"FIXTURES":[SoccerFixturesEventType]}, null,null
+  )
+);
+
+
+
+}
+
+
+
 
