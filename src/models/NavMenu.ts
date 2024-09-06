@@ -8,10 +8,14 @@ export class NavMenu {
   multiWinner?: boolean
   aliases: Record<string, NavMenu[]>;
   parents: NavMenu[];
-  constructor(id: string, name: string, type:  NavMenuType, parents: NavMenu[] = [], aliases: Record<string, NavMenu[]> = {},numberOfWinners?:string,  countryCode?:string ,metaGroup?:string) {
+  startTime?:string;
+  constructor(id: string, name: string, type:  NavMenuType, parents: NavMenu[] = [], aliases: Record<string, NavMenu[]> = {},numberOfWinners?:string,  countryCode?:string ,metaGroup?:string, startTime?:string) {
+
     this.id = id;
     this.name = name;
     this.type = type;
+    if(startTime)
+    this.startTime=startTime
     if(metaGroup)
       this.metaGroup=metaGroup
     if(countryCode)
@@ -24,7 +28,10 @@ export class NavMenu {
     this.parents = parents;
     if(type!=NavMenuType.MARKET)
     this.aliases = aliases;
+ 
+      
   }
+
 }
 
 
