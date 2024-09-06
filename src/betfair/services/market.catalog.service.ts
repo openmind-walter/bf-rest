@@ -519,21 +519,25 @@ export class MarketCatalogService {
     try {
       let startDate, endDate;
       const currentDate = new Date();
-    const currentUKDate=getUkDate(currentDate)
+      const currentUKDate = getUkDate(currentDate); 
+      
       if (date === 'today') {
-        startDate = new Date(currentDate.setUTCHours(0, 0, 0, 0));
-        endDate = new Date(startDate);
-        endDate.setUTCDate(startDate.getUTCDate() + 1);
+        startDate = startOfDay(currentUKDate);
+        endDate = addDays(startDate, 1);
       } else if (date === 'tomorrow') {
         startDate = addDays(startOfDay(currentUKDate), 1);
         endDate = addDays(startDate, 1);
       } else {
         return [];
       }
+      
+      
+      const startDateUTC = new Date(startDate.toUTCString());
+      const endDateUTC = new Date(endDate.toUTCString());
       const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:  startDate, to: endDate}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDateUTC, to: endDateUTC}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
           this.COMMON_PROJECTION, null,
           100,
         );
