@@ -81,3 +81,54 @@ export function addSecondsFormat(date:Date,sec:number)
   const newDate = addSeconds(date, sec);
   return  newDate;
 }
+
+
+
+export function sortByDateString(data: string[]): string[] {
+  return data.sort((a, b) => {
+    // Extract the day and month from the strings
+    const dateA = extractDate(a);
+    const dateB = extractDate(b);
+
+    // Compare the dates
+    if (dateA.month !== dateB.month) {
+      return dateA.month - dateB.month;  // Compare by month first
+    }
+    return dateA.day - dateB.day;        // Then compare by day if months are the same
+  });
+}
+
+// Helper function to extract day and month from the string
+function extractDate(fixture: string): { day: number, month: number } {
+  const regex = /(\d{1,2}) (\w{3})/;  // Regex to match day and month (e.g., "10 Sep")
+  const monthMap: Record<string, number> = {
+    "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
+    "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12
+  };
+  
+  const match = fixture.match(regex);
+  if (match) {
+    const day = parseInt(match[1], 10);
+    const month = monthMap[match[2]];
+    return { day, month };
+  }
+  
+  return { day: 0, month: 0 };  // Default if no match
+}
+
+
+export function generateFixtureId(i: number): string {
+  const baseNumber = 310679252903082250n;
+  const sum = baseNumber + BigInt(i); // Add the passed value (i) to the base number
+  const sumStr = sum.toString(); // Convert the result to a string
+  
+  const maxLength = 18;
+  
+  if (sumStr.length > maxLength) {
+    return sumStr.slice(0, maxLength); 
+  } else if (sumStr.length < maxLength) {
+    return sumStr.padStart(maxLength, '0'); 
+  }
+
+  return sumStr; 
+}

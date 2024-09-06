@@ -3,20 +3,22 @@ import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { Root } from 'src/models/navigation';
 import { CachedKeys } from 'src/utlities';
-import { convertEventTypeToNavMenu,  findEventsOfMarket,  findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType, searchEventNav, searchEventParent} from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventsOfMarket, findEventTypesById, findGroupEventMarket, fliterSports, getActiveMarketIds, getEventTypeType, getSockerFixturesList, searchEventNav, searchEventParent, SoccerFixturesEventType, sortNavMenuByName } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { MarketCatalogService } from './market.catalog.service';
+import { NavMenu } from 'src/models';
+
 
 @Injectable()
 export class NavigationService {
   constructor(private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private redisMultiService:RedisMultiService,
-    private  marketCatlogService:MarketCatalogService
+    private redisMultiService: RedisMultiService,
+    private marketCatlogService: MarketCatalogService
   ) { }
 
 
@@ -24,11 +26,11 @@ export class NavigationService {
  * Retrieves the navigation menu from the Betfair API.
  * @returns A Promise that resolves with the navigation menu data.
  */
-   async getFilterdRootMenu() {
+  async getFilterdRootMenu() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
-        const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getBetfairNavigationCacheKey())
+        const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey())
 
         if (rootMenuString) {
           const rootMenu = JSON.parse(rootMenuString);
@@ -59,26 +61,26 @@ export class NavigationService {
         }
       }
       const { token, app_key } = response
-      const node= (await this.authBetfairService.makeRequest(
+      const node = (await this.authBetfairService.makeRequest(
         configuration.betfair.navigationUrl,
         "",
         token,
         app_key,
-      ))?.data ; 
-      if(node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object'))
-       return  await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+      ))?.data;
+      if (node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object'))
+        return await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
           CachedKeys.getBetfairNavigationCacheKey(),
           29900,
           JSON.stringify(node),
         );
-      else{
+      else {
         this.logger.error(
           `Unable  to get navigation menu  from Betfair API`,
           NavigationService.name,
         );
         return Promise.reject()
       }
-        } catch (err) {
+    } catch (err) {
       this.logger.error(
         `Error get   getNavigationMenu  : ${err}`,
         NavigationService.name,
@@ -94,12 +96,16 @@ export class NavigationService {
    */
   async getSport(id) {
     try {
+
+
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes) {
+        if  (eventTypes.find(m=>m.id=="1") &&id == "214748364707092024")
+          return this.getSoccerFixtures();
         const eventType = eventTypes?.find(eventType => eventType.id?.toString() == id?.toString())
         return convertEventTypeToNavMenu(eventType)
       }
-      return null;
+      return [];
     } catch (error) {
       this.logger.error(
         `Error   navigation getSport ${error}`,
@@ -119,7 +125,18 @@ export class NavigationService {
     try {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
-        return findGroupEventMarket(eventTypes, id)
+      {
+      
+        if(id?.length== 18)
+        {  
+          const soccerGroupNav= await this.getSoccerFixtureBtId(id);
+          if(soccerGroupNav){
+   
+           return findGroupEventMarket(eventTypes,soccerGroupNav.name,false,false,false)
+          }
+        }
+        return findGroupEventMarket(eventTypes, id, false)
+      }
       else
         return [];
     } catch (error) {
@@ -137,16 +154,21 @@ export class NavigationService {
     */
   async getSports() {
     try {
-      let eventTypes= await this.getFilterdRootMenu();
-    if(eventTypes?.length==0)
-      {
-      this.getNavigationMenu().then(async()=>{
-         eventTypes= await this.getFilterdRootMenu();
-      })
-    }
-      if (eventTypes?.length>0) {
+      let eventTypes = await this.getFilterdRootMenu();
+
+      if (eventTypes?.length == 0) {
+        this.getNavigationMenu().then(async () => {
+          eventTypes = await this.getFilterdRootMenu();
+        })
+      }
+      if (eventTypes?.length > 0) {
         const activeMarketEvent = fliterSports(eventTypes)
-        return getEventTypeType(activeMarketEvent)
+        const navTypes = getEventTypeType(activeMarketEvent)
+        if (navTypes.find(n => n.id == "1")) navTypes.push(SoccerFixturesEventType)
+
+        return sortNavMenuByName(navTypes)
+
+
       }
       else
         return [];
@@ -164,7 +186,7 @@ export class NavigationService {
       const eventTypes = await this.getFilterdRootMenu()
       if (eventTypes)
         // return  searchEventNav( eventTypes ,id)
-   return  findGroupEventMarket(eventTypes, id, true)
+        return findGroupEventMarket(eventTypes, id, true)
     } catch (error) {
       this.logger.error(
         `Error   navigation getSports ${error}`,
@@ -180,26 +202,26 @@ export class NavigationService {
  * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
  */
 
-  async getEventMarket( eventNav, markets) {
+  async getEventMarket(eventNav, markets) {
     try {
-    const eventTypes = await this.getFilterdRootMenu()
-    if (eventTypes) {
-      if (!eventNav) return null
-      const { event, parent } = eventNav;
-      if (markets) {
-        let marketEvent = new MarketEvent()
-        marketEvent.id = event.id;
-        marketEvent.name = event.name
-        marketEvent.countryCode=  markets[0]?.event?.countryCode
-        marketEvent.openDate = markets[0]?.event?.openDate
-        marketEvent.timezone = markets[0]?.event?.timezone
-        marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
-        return new EventMarketDto(marketEvent, parent, markets)
+      const eventTypes = await this.getFilterdRootMenu()
+      if (eventTypes) {
+        if (!eventNav) return null
+        const { event, parent } = eventNav;
+        if (markets) {
+          let marketEvent = new MarketEvent()
+          marketEvent.id = event.id;
+          marketEvent.name = event.name
+          marketEvent.countryCode = markets[0]?.event?.countryCode
+          marketEvent.openDate = markets[0]?.event?.openDate
+          marketEvent.timezone = markets[0]?.event?.timezone
+          marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
+          return new EventMarketDto(marketEvent, parent, markets)
+        }
+        return null
       }
-      return null
-    }
 
-  
+
     } catch (error) {
       this.logger.error(
         `Error   navigation  getEventMarke ${error}`,
@@ -210,35 +232,31 @@ export class NavigationService {
   }
 
 
-  async getNavigationMarketids()
-  {
+  async getNavigationMarketids() {
     const eventTypes = await this.getFilterdRootMenu()
-    return getActiveMarketIds(eventTypes )
+    return getActiveMarketIds(eventTypes)
   }
 
 
-  async getEventsOfMarket(marketId)
-  {
+  async getEventsOfMarket(marketId) {
     const eventTypes = await this.getFilterdRootMenu()
-    return  findEventsOfMarket(eventTypes,marketId)
+    return findEventsOfMarket(eventTypes, marketId)
   }
 
 
 
-  async  search(page,size,keyword:string,eventTypeIds?:string)
-  {
-    const  sportTypeIds =eventTypeIds?.split(',') ;
-      const events= await this.marketCatlogService.searchEvent(keyword.trim(),sportTypeIds?.map(p=>Number(p)))
+  async search(page, size, keyword: string, eventTypeIds?: string) {
+    try {
+      const sportTypeIds = eventTypeIds?.split(',');
+      const events = await this.marketCatlogService.searchEvent(keyword.trim(), sportTypeIds?.map(p => Number(p)))
       const eventTypes = await this.getFilterdRootMenu()
-      if (!eventTypes)  return  []
-  
-       const result= searchEventParent(eventTypes, events, sportTypeIds);
-
+      if (!eventTypes) return []
+      const result = searchEventParent(eventTypes, events, sportTypeIds);
       const offset = (page - 1) * size;
       const totalItems = result.length;
       const totalPages = Math.ceil(totalItems / size);
-      const paginatedMarketCatalogs =result.slice(offset, offset + size);
-      return {     
+      const paginatedMarketCatalogs = result.slice(offset, offset + size);
+      return {
         previousPage: page > 1 ? page - 1 : null,
         nextPage: page < totalPages ? page + 1 : null,
         totalElements: totalItems,
@@ -246,7 +264,45 @@ export class NavigationService {
         keyword,
         content: paginatedMarketCatalogs
       };
-}
+    } catch (error) {
+      this.logger.error(
+        `Error   navigation   search ${error}`,
+        NavigationService.name,
+      );
+    }
+  }
+
+
+  async updateSoccerFixtures() {
+
+    try{
+    const eventTypes = await this.getFilterdRootMenu() 
+    const soccerFixtures = getSockerFixturesList( eventTypes ,"1")
+    if (soccerFixtures) await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+      CachedKeys.getSoccerFixture(),
+      29900,
+      JSON.stringify(soccerFixtures),
+    );
+    } catch (error) {
+    this.logger.error(
+      `Error   update Soccer Fixtures ${error}`,
+      NavigationService.name,
+    );
+  }
+  }
+
+
+  async getSoccerFixtures() {
+   const soccerFixturesData= await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,CachedKeys.getSoccerFixture());
+   if(soccerFixturesData) return JSON.parse(soccerFixturesData);
+   return []
+  }
+
+
+  private async getSoccerFixtureBtId(id):Promise<NavMenu | null> {
+    const soccerFixturesData=await this.getSoccerFixtures()
+     return soccerFixturesData?.find(m=>m?.id==id) 
+   }
 
 
 }
