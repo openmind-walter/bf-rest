@@ -87,17 +87,24 @@ export function addSecondsFormat(date:Date,sec:number)
 
 
 export function sortByDateString(data: string[]): string[] {
-  // Sort the data by extracting the day and month
-  return data.sort((a, b) => {
-    const dateA = extractDate(a);
-    const dateB = extractDate(b);
+  // Get current date in UK time zone
+  const currentUKDate = getUkDate(new Date());
+  // Filter and sort the data by extracting the day and month
+  return data
+    .filter(dateStr => {
+      const fixtureDate = extractFullDate(dateStr); 
+      return  addDays(fixtureDate,1) >= currentUKDate; 
+    })
+    .sort((a, b) => {
+      const dateA = extractDate(a);
+      const dateB = extractDate(b);
 
-    // Compare by month first, then by day
-    if (dateA.month !== dateB.month) {
-      return dateA.month - dateB.month;
-    }
-    return dateA.day - dateB.day;
-  })
+      // Compare by month first, then by day
+      if (dateA.month !== dateB.month) {
+        return dateA.month - dateB.month;
+      }
+      return dateA.day - dateB.day;
+    });
 }
 
 // Helper function to extract day and month from the string
@@ -116,6 +123,26 @@ function extractDate(fixture: string): { day: number, month: number } {
   }
 
   return { day: 0, month: 0 };  // Default if no match
+}
+
+function extractFullDate(fixture: string): Date {
+  const regex = /(\d{1,2}) (\w{3})/;  // Regex to match day and month (e.g., "10 Sep")
+  const monthMap: Record<string, number> = {
+    "Jan": 0, "Feb": 1, "Mar": 2, "Apr": 3, "May": 4, "Jun": 5,
+    "Jul": 6, "Aug": 7, "Sep": 8, "Oct": 9, "Nov": 10, "Dec": 11  // Zero-indexed months
+  };
+
+  const match = fixture.match(regex);
+  if (match) {
+    const day = parseInt(match[1], 10);
+    const month = monthMap[match[2]];
+
+    // Construct a date with the current year (assuming the year is the same)
+    const year = new Date().getFullYear();
+    return new Date(year, month, day); // No need to subtract 1 from month, already zero-indexed
+  }
+
+  return new Date(0);  // Default if no match
 }
 
 // Helper function to replace abbreviated month name with full month name

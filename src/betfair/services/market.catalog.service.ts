@@ -18,7 +18,6 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { add, addDays, isBefore, startOfDay } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
-import {  toZonedTime, format } from 'date-fns-tz';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class MarketCatalogService {
