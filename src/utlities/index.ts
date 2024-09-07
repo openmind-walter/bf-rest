@@ -3,7 +3,7 @@ import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds ,isToday as 
 
 
 import { format } from 'date-fns';
-import { fromZonedTime } from 'date-fns-tz'
+import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -44,7 +44,9 @@ export  function  sleep(ms: number): Promise<void> {
 export function getUkDate(date:Date)
 {
  
-  return fromZonedTime (date, 'Europe/London');
+  const timeZone = 'Europe/London';
+
+  return  toZonedTime(new Date(), timeZone);
 
 }
 

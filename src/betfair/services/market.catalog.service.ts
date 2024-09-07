@@ -18,7 +18,7 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
 import { add, addDays, isBefore, startOfDay } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
-
+import {  toZonedTime, format } from 'date-fns-tz';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class MarketCatalogService {
@@ -418,27 +418,32 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
+
       let startDate, endDate;
-      const currentDate = new Date();
-      const currentUKDate = getUkDate(currentDate); 
+      const currentDate =  getUkDate(new Date())
+      
+
       
       if (date === 'today') {
-        startDate = startOfDay(currentUKDate);
+      
+        startDate = startOfDay(currentDate);
         endDate = addDays(startDate, 1);
       } else if (date === 'tomorrow') {
-        startDate = addDays(startOfDay(currentUKDate), 1);
+  
+        startDate = addDays(startOfDay(currentDate), 1);
         endDate = addDays(startDate, 1);
+        
+  
+    
       } else {
         return [];
       }
       
       
-      const startDateUTC = new Date(startDate.toUTCString());
-      const endDateUTC = new Date(endDate.toUTCString());
       const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDateUTC, to: endDateUTC}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate, to: endDate}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
           this.COMMON_PROJECTION, null,
           100,
         );
@@ -475,13 +480,16 @@ export class MarketCatalogService {
   async getNextRace(eventTypeId:number)
   {
     try{
+      const currentDate=getUkDate(new Date() )
+     const  startDate = startOfDay(currentDate);
+     const  endDate = addDays(startDate, 1);
     const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: {
           eventTypeIds: [eventTypeId],
           marketTypeCodes: ['WIN'], 
           marketStartTime: {
-            from: getUkDate(new Date() ).toISOString(), 
-            to: getUkDate(new Date(Date.now() + 24 * 60 * 60 * 1000)).toISOString() 
+            from:  startDate, 
+            to: endDate 
           },
         },
         marketProjection: [
