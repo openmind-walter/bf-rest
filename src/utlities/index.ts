@@ -41,15 +41,30 @@ export  function  sleep(ms: number): Promise<void> {
 }
 
 
-export function getUkDate(date:Date)
-{
- 
-  const timeZone = 'Europe/London';
-
-  return  toZonedTime(new Date(), timeZone);
-
+export function getUkDate(date) {
+  let dataValue=date;
+  dataValue.setUTCHours(21, 0, 0, 0);
+   return dataValue;
 }
 
+
+export function getUTCDate(date: Date) {
+  const utcTime = date.toUTCString();
+  return new Date(utcTime);
+}
+
+
+export function getLondonDate(date: Date) {
+  const timeZone = 'Europe/London';
+  const londonTime = new Intl.DateTimeFormat('en-GB', { timeZone }).format(date);
+  const originalTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC' }).format(date);
+  if (londonTime === originalTime) {
+    return date;
+    
+  } else {
+    return toZonedTime(date, timeZone);
+  }
+}
 
 /**
  * Validates if the given date string is less than or equal to 3 hours from now.
@@ -88,7 +103,7 @@ export function addSecondsFormat(date:Date,sec:number)
 
 export function sortByDateString(data: string[]): string[] {
   // Get current date in UK time zone
-  const currentUKDate = getUkDate(new Date());
+  const currentUKDate = getUTCDate(new Date());
   // Filter and sort the data by extracting the day and month
   return data
     .filter(dateStr => {
