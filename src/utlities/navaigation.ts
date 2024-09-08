@@ -623,7 +623,11 @@ export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) 
 
 
 
-
+export const eventTypeFixturesMapping = {
+  "2147483666": "7",
+  "2147483647": "1",
+  "2147483999": "4339"
+};
 
 export const SoccerFixturesEventType: NavMenu = {
   id: "2147483647",

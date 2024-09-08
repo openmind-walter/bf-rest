@@ -438,6 +438,7 @@ export class MarketCatalogService {
         return [];
       }
       
+      console.log(`${date} API start date : ${startDate}, end Date: ${endDate}`)
       
       const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
