@@ -162,10 +162,10 @@ export class OrderService {
         app_key,
       );
 
-      const currentOrders = orderResponse?.data?.result?.currentOrders || [];
+    let currentOrders = orderResponse?.data?.result?.currentOrders || [];
       
       if (currentOrders.length === 0) return [];
-
+      currentOrders= currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
         const markets = await this.marketCatalogService.getMarkets([order.marketId]) as [MarketCatalogue];
         if (markets?.length > 0) {
