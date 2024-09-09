@@ -9,13 +9,13 @@ import {
   MarketSort,
   Operation
 } from 'src/models';
-import { CachedKeys, generatePacketID, getUkDate } from 'src/utlities';
+import { CachedKeys, generatePacketID, getLondonDate, getUkDate, getUTCDate  } from 'src/utlities';
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
-import { add, addDays, isBefore, startOfDay } from 'date-fns';
+import { add, addDays, endOfDay, isBefore, setHours, setMilliseconds, setMinutes, setSeconds, startOfDay, subDays } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
 
@@ -37,7 +37,6 @@ export class MarketCatalogService {
     MarketProjection.EVENT_TYPE,
     MarketProjection.MARKET_START_TIME,
     MarketProjection.RUNNER_DESCRIPTION,
-    MarketProjection.MARKET_DESCRIPTION
   ];
 
 
@@ -171,17 +170,17 @@ export class MarketCatalogService {
 
 
 
-  async getMatchOddsMarketByEventType(eventTypeId, maxResults = 30) {
+  async getMatchOddsMarketByEventType(eventTypeId, maxResults = 31) {
     try {
       const eventTypeIds = [eventTypeId]
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({ marketTypeCodes: ['MATCH_ODDS'], marketStartTime: { to: getUkDate(add(new Date(), { days: 3 })) }, eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({ marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
-          100,
+          31,
         );
       const response = await this.listMarketCatalog(getMarketCatalogDto, configuration.betfair.defualtLocal) as MarketCatalogue[];
-      return response?.length ? await this.addMarketchange(response?.slice(0, maxResults)) : [];
+      return response?.length ?  response : [];
     } catch (error) {
 
       this.logger.error(
@@ -329,12 +328,13 @@ export class MarketCatalogService {
     marketStartTimeTo?
   ) {
     try {
+      const cuurentDate=  getUTCDate(new Date())
       const eventTypeIds = eventTypeIdsParms.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
-      const now = new Date();
+   
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo ? { marketStartTime: { to: getUkDate(new Date(marketStartTimeTo)) }, 
-          eventTypeIds } : { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds
+          marketStartTimeTo ? { marketStartTime: { to: cuurentDate }, 
+          eventTypeIds } : { marketStartTime: { to: add( cuurentDate, { days: 3 }) }, eventTypeIds
            },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,
@@ -418,27 +418,30 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
+
       let startDate, endDate;
-      const currentDate = new Date();
-      const currentUKDate = getUkDate(currentDate); 
-      
-      if (date === 'today') {
-        startDate = startOfDay(currentUKDate);
+      const currentDate = getUTCDate(new Date())
+      if (date === 'today') {    
+        startDate = currentDate;
         endDate = addDays(startDate, 1);
       } else if (date === 'tomorrow') {
-        startDate = addDays(startOfDay(currentUKDate), 1);
+  
+        startDate = addDays(currentDate, 1);
         endDate = addDays(startDate, 1);
       } else {
         return [];
       }
+      if (date !== 'today') 
+       startDate=getUkDate(startDate);
+      endDate=getUkDate(endDate);
+       
       
+      console.log(`${date} API start date :`, startDate ,`end Date:`, endDate)
       
-      const startDateUTC = new Date(startDate.toUTCString());
-      const endDateUTC = new Date(endDate.toUTCString());
       const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDateUTC, to: endDateUTC}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
           this.COMMON_PROJECTION, null,
           100,
         );
@@ -475,13 +478,16 @@ export class MarketCatalogService {
   async getNextRace(eventTypeId:number)
   {
     try{
+     const  startDate = getUTCDate(new Date())
+     const  endDate = addDays(startDate, 1);
     const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: {
+          
           eventTypeIds: [eventTypeId],
           marketTypeCodes: ['WIN'], 
           marketStartTime: {
-            from: getUkDate(new Date() ).toISOString(), 
-            to: getUkDate(new Date(Date.now() + 24 * 60 * 60 * 1000)).toISOString() 
+            from: startDate, 
+            to: endDate 
           },
         },
         marketProjection: [
@@ -506,9 +512,7 @@ export class MarketCatalogService {
         startTime: market.marketStartTime,
         numberOfActiveRunners: market.runners.length
       })):[];
-     return markets 
-
-
+     return markets
     } catch (error) {
       this.logger.error(`get next race ${eventTypeId} : ${error}`, MarketCatalogService.name);
       return [];
@@ -523,7 +527,7 @@ export class MarketCatalogService {
     const  params={  filter: {
       eventTypeIds: sportsIds,
       textQuery: `${keyword}`,
-      to: getUkDate(new Date(getUkDate(add(new Date(), { days: 3 }))))
+      to: add(getUTCDate(new Date()), { days: 3 })
     }}
 
    const response=await this.bettingApi( Operation.LIST_EVENTS,params)
@@ -544,7 +548,7 @@ export class MarketCatalogService {
        const now = new Date();
        const getMarketCatalogDto =
          GetMarketCatalogDto.getMarketCatalogDtoInstance(
-         { marketStartTime: { to: getUkDate(add(now, { days: 3 })) }, eventTypeIds, 
+         { marketStartTime: { to: add(getUTCDate(new Date()), { days: 3 }) }, eventTypeIds, 
            marketBettingTypes
             },
            this.COMMON_PROJECTION,

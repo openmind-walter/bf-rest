@@ -8,6 +8,7 @@ import axios from 'axios';
 import { REQUEST } from '@nestjs/core';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { MarketCatalogService } from './market.catalog.service';
+import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -106,8 +107,11 @@ export class OrderService {
   }
 
 
-  async getlistCurrentOrderOfUser(userId: string, eventIds?, marketIds?, eventTypeIds?) {
+  async getlistCurrentOrderOfUser(userId: string, eventIds?, marketIds?, eventTypeParmsIds?) {
     try {
+      const eventTypeIds = eventTypeParmsIds
+        ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping [e] || e)
+        : []; 
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
       let userMarketData = userMarketResponse?.data?.result || [];
       if (userMarketData.length === 0) return [];
@@ -158,10 +162,10 @@ export class OrderService {
         app_key,
       );
 
-      const currentOrders = orderResponse?.data?.result?.currentOrders || [];
+    let currentOrders = orderResponse?.data?.result?.currentOrders || [];
       
       if (currentOrders.length === 0) return [];
-
+      currentOrders= currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
         const markets = await this.marketCatalogService.getMarkets([order.marketId]) as [MarketCatalogue];
         if (markets?.length > 0) {
