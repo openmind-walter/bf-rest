@@ -214,8 +214,9 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
             if (!parentparms.find(m => m.id == son.id))
               parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
             if (son?.children && (byId ? son.id == value : son?.name == value)) {
+             
               son.children.forEach((baby: any) => {
-
+                
                 if (baby.type == NavMenuType.MARKET) {
                   if (!isMarket) return
                   if (isValidDateWithinThreeDays(baby?.marketStartTime))
@@ -234,13 +235,13 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
 
                 }
                 } else if (baby.type == NavMenuType.EVENT) {
-
+                
                   if (checkIdEventMarket(baby))
                     navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
 
                 }
                 else {
-                  if (!getFixtures && !baby.name.includes("Fixtures"))
+                  if (!getFixtures )
                     navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
                 }
 
