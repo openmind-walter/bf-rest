@@ -432,9 +432,7 @@ export class MarketCatalogService {
       if (date !== 'today') 
        startDate=getUkDate(startDate);
       endDate=getUkDate(endDate);
-       
-      
-      console.log(`${date} API start date :`, startDate ,`end Date:`, endDate)
+      console.log(`${date} API start date :  ${startDate}  =>`, startDate ,`end Date: ${endDate}  =>`, endDate)
        let eventTypeIds=[]
       if(eventTypeIdsParms?.length>0)  eventTypeIds ==eventTypeIdsParms
       else{
