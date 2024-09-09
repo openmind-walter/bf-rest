@@ -418,7 +418,6 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
-
       let startDate, endDate;
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
@@ -436,11 +435,18 @@ export class MarketCatalogService {
        
       
       console.log(`${date} API start date :`, startDate ,`end Date:`, endDate)
-      
-      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
+       let eventTypeIds=[]
+      if(eventTypeIdsParms?.length>0)  eventTypeIds ==eventTypeIdsParms
+      else{
+        const defualtValue=configuration.betfair.defualtMatchOddsSport
+      const activeSport=(await this.sportService.getCachedSportsID()).map(e => e.toString())
+      defualtValue.forEach(val=>{
+        if(activeSport.includes(val)) eventTypeIds.push(val)
+      })
+      }
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
           this.COMMON_PROJECTION, null,
           100,
         );

@@ -520,10 +520,10 @@ export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | 
 }
 
 
-const getFixtureAlias = (navMenu: NavMenu) => {
+const getRaceAlias = (navMenu: NavMenu) => {
   return {
     id: navMenu.id,
-    name: `${navMenu.name} - Fixtures`,
+    name: `${navMenu.name} - Today's Card`,
     type: NavMenuType.EVENT_TYPE,
     metaGroup: "FIXTURES",
     parents: [],
@@ -552,7 +552,7 @@ export function findTodayRaceFixture(eventTypes: NavEventType[], id: (string | n
            const events= searchEventNav(eventTypes,Math.floor(Number(son.id)).toString() )
            const raceParent=events?.length>0?[...events[0].parents,{...events[0],parents:[]}]:[]
            const  name=id=="4339" && events?.length>0?events[0].name.split(" ")[0]:son.name
-            navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
+            navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getRaceAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
 
           } else {
 
