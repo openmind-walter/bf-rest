@@ -5,6 +5,7 @@ export default {
     ACCOUNT_URLS: {
       accounts: "https://api.betfair.com/exchange/account/json-rpc/v1"
     },
+     defualtMatchOddsSport:["1", "2", "4" , "7552" ,"27454571","6423"],
     localeSupported: ['en',
       //  'da'
       //  'de',  'it', 'pt', 'ru', 'es', 'sv'

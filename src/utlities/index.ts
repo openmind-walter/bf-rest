@@ -43,7 +43,7 @@ export  function  sleep(ms: number): Promise<void> {
 
 export function getUkDate(date) {
   let dataValue=date;
-  dataValue.setUTCHours(21, 0, 0, 0);
+  dataValue.setUTCHours(23, 59, 59, 59);
    return dataValue;
 }
 
