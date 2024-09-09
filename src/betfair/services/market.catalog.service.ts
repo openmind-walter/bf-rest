@@ -423,10 +423,9 @@ export class MarketCatalogService {
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
         startDate = currentDate;
-        endDate = addDays(startDate, 1);
+        endDate = endOfDay(startDate);
       } else if (date === 'tomorrow') {
-  
-        startDate = addDays(currentDate, 1);
+        startDate =  startOfDay(addDays(currentDate,1));
         endDate = addDays(startDate, 1);
       } else {
         return [];
