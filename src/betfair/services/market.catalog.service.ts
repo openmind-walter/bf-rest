@@ -15,7 +15,7 @@ import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
-import { add, addDays, endOfDay, isBefore, setHours, setMilliseconds, setMinutes, setSeconds, startOfDay, subDays } from 'date-fns';
+import { add, addDays, addHours, endOfDay, isBefore, setHours, setMilliseconds, setMinutes, setSeconds, startOfDay, sub, subDays, subHours } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
 
@@ -37,6 +37,7 @@ export class MarketCatalogService {
     MarketProjection.EVENT_TYPE,
     MarketProjection.MARKET_START_TIME,
     MarketProjection.RUNNER_DESCRIPTION,
+    MarketProjection.MARKET_DESCRIPTION,
   ];
 
 
@@ -418,30 +419,25 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
-
       let startDate, endDate;
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
         startDate = currentDate;
-        endDate = addDays(startDate, 1);
+        endDate = addHours(addDays(startDate, 1),2);
       } else if (date === 'tomorrow') {
-  
-        startDate = addDays(currentDate, 1);
-        endDate = addDays(startDate, 1);
+        startDate = subHours( addDays( startOfDay(currentDate) ,1 ),3);
+        endDate = addDays(startDate, 2);
       } else {
         return [];
       }
-      if (date !== 'today') 
-       startDate=getUkDate(startDate);
-      endDate=getUkDate(endDate);
-       
-      
-      console.log(`${date} API start date :`, startDate ,`end Date:`, endDate)
-      
-      const eventTypeIds = eventTypeIdsParms?.length>0?eventTypeIdsParms:(await this.sportService.getCachedSportsID()).map(e => e.toString())
+    
+       let eventTypeIds=[]
+      if(eventTypeIdsParms?.length>0)  eventTypeIds=eventTypeIdsParms
+      else
+        eventTypeIds=(await this.sportService.getCachedSportsID()).map(e => e.toString());
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
           this.COMMON_PROJECTION, null,
           100,
         );
@@ -478,7 +474,7 @@ export class MarketCatalogService {
   async getNextRace(eventTypeId:number)
   {
     try{
-     const  startDate = getUTCDate(new Date())
+     const  startDate = getUTCDate(new Date(Date.now()))
      const  endDate = addDays(startDate, 1);
     const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: {

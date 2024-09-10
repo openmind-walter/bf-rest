@@ -134,10 +134,8 @@ export class OrderService {
       const betIds = userMarketData.map(bet => bet?.BF_BET_ID);
       const bfAccount = userMarketData[0]?.BF_ACCOUNT;
 
-      if (!bfAccount) {
-        this.logger.error(`Error: No BF_ACCOUNT found for user ${userId}`, OrderService.name);
-        return [];
-      }
+      if (!bfAccount)  return [];
+
 
       // Retrieve session key using BF_ACCOUNT
       const sessionKeyResponse = await this.authBetfairService.getSessionKeyBfAccount(bfAccount);
