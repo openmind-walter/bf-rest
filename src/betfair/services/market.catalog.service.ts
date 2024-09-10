@@ -37,6 +37,7 @@ export class MarketCatalogService {
     MarketProjection.EVENT_TYPE,
     MarketProjection.MARKET_START_TIME,
     MarketProjection.RUNNER_DESCRIPTION,
+    MarketProjection.MARKET_DESCRIPTION,
   ];
 
 
