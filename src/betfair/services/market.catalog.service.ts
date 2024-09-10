@@ -15,7 +15,7 @@ import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets';
-import { add, addDays, endOfDay, isBefore, setHours, setMilliseconds, setMinutes, setSeconds, startOfDay, subDays } from 'date-fns';
+import { add, addDays, addHours, endOfDay, isBefore, setHours, setMilliseconds, setMinutes, setSeconds, startOfDay, sub, subDays, subHours } from 'date-fns';
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto';
 import { MarketEvent } from '../dto/eventMarket.dto';
 
@@ -419,15 +419,18 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
-      let endDate;
+      let startDate, endDate;
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
-        endDate = addDays(currentDate, 1);
+        startDate = currentDate;
+        endDate = addHours(addDays(startDate, 1),2);
       } else if (date === 'tomorrow') {
-        endDate = addDays(currentDate, 2);
+        startDate = subHours( addDays( startOfDay(currentDate) ,1 ),2);
+        endDate = addDays(startDate, 2);
       } else {
         return [];
       }
+    
        let eventTypeIds=[]
       if(eventTypeIdsParms?.length>0)  eventTypeIds=eventTypeIdsParms
       else
@@ -435,7 +438,7 @@ export class MarketCatalogService {
 
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: { to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
           this.COMMON_PROJECTION, null,
           100,
         );
@@ -472,7 +475,7 @@ export class MarketCatalogService {
   async getNextRace(eventTypeId:number)
   {
     try{
-     const  startDate = getUTCDate(new Date())
+     const  startDate = getUTCDate(new Date(Date.now()))
      const  endDate = addDays(startDate, 1);
     const response= await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: {
