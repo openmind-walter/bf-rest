@@ -421,11 +421,9 @@ export class MarketCatalogService {
       let startDate, endDate;
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
-        startDate = currentDate;
-        endDate = addDays(startDate, 1);
+        endDate = addDays(currentDate, 1);
       } else if (date === 'tomorrow') {
-        startDate =  addDays( startOfDay(currentDate) ,1 );
-        endDate = addDays(startDate, 2);
+        endDate = addDays(currentDate, 2);
       } else {
         return [];
       }
@@ -438,7 +436,7 @@ export class MarketCatalogService {
 
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
+        GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: { to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
           this.COMMON_PROJECTION, null,
           100,
         );
