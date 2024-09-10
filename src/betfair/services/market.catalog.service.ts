@@ -418,7 +418,7 @@ export class MarketCatalogService {
 
   async getTmMarkets(date,eventTypeIdsParms?) {
     try {
-      let startDate, endDate;
+      let endDate;
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
         endDate = addDays(currentDate, 1);
@@ -427,8 +427,6 @@ export class MarketCatalogService {
       } else {
         return [];
       }
-    
-      console.log(`${date} API start date :`, startDate ,`end Date: `, endDate)
        let eventTypeIds=[]
       if(eventTypeIdsParms?.length>0)  eventTypeIds=eventTypeIdsParms
       else
