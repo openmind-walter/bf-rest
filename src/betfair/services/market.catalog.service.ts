@@ -425,7 +425,7 @@ export class MarketCatalogService {
         startDate = currentDate;
         endDate = addHours(addDays(startDate, 1),2);
       } else if (date === 'tomorrow') {
-        startDate = subHours( addDays( startOfDay(currentDate) ,1 ),2);
+        startDate = subHours( addDays( startOfDay(currentDate) ,1 ),3);
         endDate = addDays(startDate, 2);
       } else {
         return [];
@@ -435,7 +435,6 @@ export class MarketCatalogService {
       if(eventTypeIdsParms?.length>0)  eventTypeIds=eventTypeIdsParms
       else
         eventTypeIds=(await this.sportService.getCachedSportsID()).map(e => e.toString());
-
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
