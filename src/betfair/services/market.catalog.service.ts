@@ -422,26 +422,20 @@ export class MarketCatalogService {
       const currentDate = getUTCDate(new Date())
       if (date === 'today') {    
         startDate = currentDate;
-        endDate = endOfDay(startDate);
-      } else if (date === 'tomorrow') {
-        startDate =  startOfDay(addDays(currentDate,1));
         endDate = addDays(startDate, 1);
+      } else if (date === 'tomorrow') {
+        startDate =  addDays( startOfDay(currentDate) ,1 );
+        endDate = addDays(startDate, 2);
       } else {
         return [];
       }
-      if (date !== 'today') 
-       startDate=getUkDate(startDate);
-      endDate=getUkDate(endDate);
-      console.log(`${date} API start date :  ${startDate}  =>`, startDate ,`end Date: ${endDate}  =>`, endDate)
+    
+      console.log(`${date} API start date :`, startDate ,`end Date: `, endDate)
        let eventTypeIds=[]
-      if(eventTypeIdsParms?.length>0)  eventTypeIds ==eventTypeIdsParms
-      else{
-        const defualtValue=configuration.betfair.defualtMatchOddsSport
-      const activeSport=(await this.sportService.getCachedSportsID()).map(e => e.toString())
-      defualtValue.forEach(val=>{
-        if(activeSport.includes(val)) eventTypeIds.push(val)
-      })
-      }
+      if(eventTypeIdsParms?.length>0)  eventTypeIds=eventTypeIdsParms
+      else
+        eventTypeIds=(await this.sportService.getCachedSportsID()).map(e => e.toString());
+
       if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance({  marketStartTime: {from:   startDate.toISOString(), to: endDate.toISOString()}, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds:["1","2","4"] },
