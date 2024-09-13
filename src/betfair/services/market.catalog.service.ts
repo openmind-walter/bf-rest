@@ -426,7 +426,7 @@ export class MarketCatalogService {
         endDate = addHours(addDays(startDate, 1),2);
       } else if (date === 'tomorrow') {
         startDate = subHours( addDays( startOfDay(currentDate) ,1 ),3);
-        endDate = addDays(startDate, 2);
+        endDate = addHours( addDays(startDate, 2),3);
       } else {
         return [];
       }
