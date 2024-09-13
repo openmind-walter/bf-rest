@@ -112,18 +112,34 @@ export class SportService {
 
   async getSportOfDomainName(domainName: string) {
     try {
-      const activeSportWLData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getSportIdsCacheWLKey(domainName));
+
+      const activeSportWLData = await this.redisMultiService.get(
+        configuration.redis.client.clientFrontEnd, 
+        CachedKeys.getSportIdsCacheWLKey(domainName)
+      );
+
       if (activeSportWLData) return JSON.parse(activeSportWLData);
+
       const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/white_label_active_sport/${domainName}`);
-      console.log(response)
+      console.log(response);
+  
       if (response?.data?.result && response?.data?.result?.length > 0) {
         const wls = response?.data?.result[0] as ActiveSport;
-        await this.redisMultiService.set(configuration.redis.client.clientFrontEndPub, CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 90000000, wls.SPORT_IDS)
+
+        await this.redisMultiService.set(
+          configuration.redis.client.clientFrontEndPub, 
+          CachedKeys.getSportIdsCacheWLKey(wls.DOMAIN_NAME), 
+          90000000, 
+          JSON.stringify(wls.SPORT_IDS) 
+        );
+  
+        return wls.SPORT_IDS;
       }
     } catch (error) {
-      this.logger.error(`get active Sport Of  white  label : ${error}`, SportService.name);
+      this.logger.error(`get active Sport Of white label : ${error}`, SportService.name);
       return [];
     }
   }
+  
 
 }
