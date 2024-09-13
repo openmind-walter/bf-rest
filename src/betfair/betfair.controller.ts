@@ -22,6 +22,7 @@ import { OrderService } from './services/order.service';
 import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager';
 import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 import { GetSettledOrderDto } from './dto/getSettledOrderDto';
+import { BetStatus } from 'src/models';
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -287,13 +288,19 @@ export class BetfairController {
   @ApiQuery({ name: 'betIds', required: true, description: 'The id of the betIds' })
   @ApiQuery({ name: 'customerOrderRefs', required: true, description: 'Customer order refs' })
   @ApiQuery({ name: 'bf_username', required: true, description: 'Betfair account user name' })
+  @ApiQuery({ 
+    name: 'betStatus', 
+    required: false, // Optional since it defaults to SETTLED
+    enum: BetStatus, // Provide enum values in Swagger documentation
+    description: 'The status of the bet (SETTLED, LAPSED, CANCELED, VOIDED)', 
+  })
   @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
   async getSettledOrder(@Query() query: GetSettledOrderDto) {
     try {
-      const { betIds, customerOrderRefs, bf_username } = query;
+      const { betIds, customerOrderRefs, bf_username ,betStatus } = query;
       const ids = betIds ? betIds.split(',').map((id) => id) : [];
       const customerOrderRefsIds = customerOrderRefs ? customerOrderRefs.split(',').map((id) => id) : [];
-      const response = await this.orderService.getSettledOrder(ids, customerOrderRefsIds, bf_username);
+      const response = await this.orderService.getSettledOrder(ids, customerOrderRefsIds, bf_username,betStatus);
       return response ? new ApiResponseDto(ApiMessage.SUCCESS, response): 
       new ApiResponseDto(` Betfair credential not found  for userneme :${bf_username}`, response)
     } catch (err) {
