@@ -58,8 +58,7 @@ export class BetfairModule implements OnModuleInit {
   constructor(private readonly authBetfairService: AuthBetfairService) {}
 
   async onModuleInit() {
-  
-    return;
+
     this.logger.log('Attempting to log in to Betfair...');
 
     const tryLogin = async () => {

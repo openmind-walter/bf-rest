@@ -50,33 +50,39 @@ export class CurrencyService {
 
   async getCurrencies( ) {
     try {
+      const  src_currencies: string[] = [];
+      const currenciesList: any[] = [];
+      let exchangeData = null;
+    
       const response = await this.authBetfairService.getBetfairAuthRedisToken();
-      const { token,app_key ,src_currency } = response
-      this.sessionKey =  token,
-      this.appKey = app_key;
-      this.src_currency=src_currency;
       if (!response) {
-        this.logger.error(
-          `get currencies  Api request  token  not provided`,
-          CurrencyService.name,
-        );
-        return null
-      }
-
-      const currencyRes= await this.listCurrencyRates();
-      if(currencyRes?.data?.result)
-      {
-        return {
-          src_currency,
-          currencies:currencyRes?.data?.result 
-        }
-
+        this.logger.error('Get currencies API request token not provided', CurrencyService.name);
+        return [];
       }
     
-      return null;
+      const { token, app_key, src_currency } = response;
+      this.sessionKey = token;
+      this.appKey = app_key;
+      this.src_currency = src_currency;
+    
+      const currencyRes = await this.listCurrencyRates();
+      if (currencyRes?.data) {
+        exchangeData = {
+          src_currency: configuration.betfair.fromCurrency,
+          currencies: currencyRes.data.result,
+        };
+        currenciesList.push(exchangeData);
+      } else {
+        return [];
+      }
+      const bfAccounts= await this.authBetfairService.getAllBetfairAccountToken();
+     if( bfAccounts?.length>0)   bfAccounts.map(bf=>src_currencies.push(bf?.dist_currency))
+    const bfCurruencies= src_currencies.map( src_currency=>   this.calculateExchangeRates(exchangeData,src_currency))  
+
+   return  [...currenciesList,...bfCurruencies]
     } catch (err) {
       this.logger.error(`Get currency rate : ${err}`, CurrencyService.name);
-      return null;
+      return [];
     }
   }
 
@@ -88,7 +94,7 @@ export class CurrencyService {
   private async listCurrencyRates() {
     try {
       return await this.accountApi("listCurrencyRates", {
-        "fromCurrency": configuration.betfair.fromCurrency,
+        "fromCurrency":configuration.betfair.fromCurrency,
       });
       
     } catch (err) {
@@ -112,6 +118,30 @@ export class CurrencyService {
     };
     return this.authBetfairService.makeRequest(configuration.betfair.ACCOUNT_URLS.accounts, 
       JSON.stringify(def), this.sessionKey ,this.appKey);
+  }
+
+
+
+  private calculateExchangeRates(exchangeData,srcCurrencyCode) {
+    // Find the rate of the new source currency
+    const sourceCurrency = exchangeData.currencies.find(c => c.currencyCode === srcCurrencyCode);
+  
+    if (!sourceCurrency) {
+      return `Currency code ${srcCurrencyCode} not found.`;
+    }
+  
+    const srcCurrencyRate = sourceCurrency.rate;
+  
+    // Recalculate all currencies based on the new source currency rate
+    const recalculatedCurrencies = exchangeData.currencies.map(c => ({
+      currencyCode: c.currencyCode,
+      rate: c.rate / srcCurrencyRate
+    }));
+  
+    return {
+      src_currency: srcCurrencyCode,
+      currencies: recalculatedCurrencies
+    };
   }
 
 }
