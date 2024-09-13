@@ -6,6 +6,9 @@ import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
+import { Cron } from '@nestjs/schedule';
+import { Cache } from '@nestjs/cache-manager';
+
 
 
 
@@ -19,11 +22,13 @@ export class MarketUpdateService   implements OnModuleInit {
     private logger: LoggerService,
     private navigationService: NavigationService,
     private redisMultiService: RedisMultiService,
-    private sportService: SportService
+    private sportService: SportService,
+    private readonly cacheManager: Cache
   ) {
  
   }
   onModuleInit() {
+    this.cleanupRedis();
 setTimeout(() => {
   this.updateActiveSports();
   this.subscribeDBSportUpdate();
@@ -31,6 +36,17 @@ setTimeout(() => {
   this.marketCataloguesUpdate()
 }, 4000);
   }
+
+
+  @Cron('0 * * * *') 
+  async cleanupRedis() {
+    try {
+      await this.cacheManager.reset();
+    } catch (err) {
+      this.logger.error('Error during Redis cache cleanup', err);
+    }
+  }
+  
 
 
 
@@ -53,8 +69,6 @@ setTimeout(() => {
       );
     }
   }
-
-
 
   /**
  * This function subscribes to a specific Redis topic  it calls the `updateCachedSports`
