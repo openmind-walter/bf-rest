@@ -11,6 +11,7 @@ const BETFAIR_SESSION = "betfair_token_quote"
 const EVENT_MARKETS = "event_markets"
 const MATCH_ODDS_MARKET = 'market_odds_market'
 const SOCCER_FIXTURE='soccer_fixture'
+const ACTIVE_SPORT_IDS_WL = "active_sport_wl";
 export class CachedKeys {
 
   static getMarketCatalogueCacheKey(locale: string) {
@@ -49,5 +50,9 @@ export class CachedKeys {
   static getSoccerFixture()
   {
     return SOCCER_FIXTURE
+  }
+
+  static getSportIdsCacheWLKey(domain_name) {
+    return ACTIVE_SPORT_IDS_WL+"_"+domain_name;
   }
 }

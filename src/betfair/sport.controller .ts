@@ -16,6 +16,17 @@ export class SportController {
   ) { }
 
 
+  @Get('')
+  async getSports() {
+    try {
+      const response = await this.sportService.getCachedSports();
+  
+        return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
   @Get('/:eventTypeId')
   async getSport(@Param('eventTypeId') eventTypeId: string) {
     try {
@@ -27,12 +38,12 @@ export class SportController {
   }
 
 
-  @Get('')
-  async getSports() {
-    try {
-      const response = await this.sportService.getCachedSports();
   
-        return new ApiResponseDto(ApiMessage.SUCCESS, response);
+  @Get('whilte-label/:domainName')
+  async getSportOfDomainName(@Param('domainName') domainName: string) {
+    try {
+      const response = await this.sportService. getSportOfDomainName(domainName)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
