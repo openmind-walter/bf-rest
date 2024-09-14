@@ -26,9 +26,9 @@ export class NavigationService {
  * Retrieves the navigation menu from the Betfair API.
  * @returns A Promise that resolves with the navigation menu data.
  */
-  async getFilterdRootMenu() {
+  async getFilterdRootMenu(domain_name?:string) {
     try {
-      const sportsIds = await this.sportService.getCachedSportsID();
+      const sportsIds =domain_name? await this.sportService.getSportOfDomainName(domain_name): await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
         const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey())
 
@@ -156,9 +156,9 @@ export class NavigationService {
     * Fetches all sports and converts the event types to navigation menu format.
     * @returns {Promise<NavMenu[]>} A promise that resolves to an array of NavMenu objects containing the sport details.
     */
-  async getSports() {
+  async getSports(domain_name?:string) {
     try {
-      let eventTypes = await this.getFilterdRootMenu();
+      let eventTypes = await this.getFilterdRootMenu(domain_name);
       
       // findTodayRaceFixture(eventTypes,"7")
       if (eventTypes?.length == 0) {
