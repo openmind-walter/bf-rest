@@ -322,17 +322,7 @@ export class BetfairController {
     }
   }
 
-  @Get('current-order/:user_id')
-  async getlistCurrentOrders(
-    @Query('marketIds') marketIds:string ,@Param('user_id') user_id:string)  {
-    try {
-      const  ids =marketIds?.split(',') as unknown as string[];
-      const response = await this.orderService.getlistCurrentOrders(ids,user_id );
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
-    }
-  }
+
 
   @Get('current-user-order/:user_id')
   @ApiQuery({ name: 'eventIds', required: false, description: 'Event IDs (optional) separated ,' })
@@ -351,17 +341,7 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
-  @Get('line-market')
-  async getlineMarket(
-    @Query('eventTypeIds') eventTypeIds: string)  {
-    try {
-      const  ids =eventTypeIds?.split(',') ;
-      const response = await this.marketCatalogService.getLineMarket(ids)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
-    }
-  }
+
 }
 
 
