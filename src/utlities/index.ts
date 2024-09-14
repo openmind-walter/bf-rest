@@ -198,3 +198,8 @@ export function isToday(ukDate: string): boolean {
   const parsedDate = parseISO(ukDate);
   return checkIsToday(parsedDate);
 }
+
+
+export function getUniqueFromStringList(arr: string[]): string[] {
+  return Array.from(new Set(arr));
+}
