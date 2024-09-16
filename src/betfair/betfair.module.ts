@@ -44,6 +44,7 @@ import { MarketUpdateController } from './market.update.controller';
         isGlobal: true,
         url: configService.get<string>('REDIS_FE_URL'),
         ttl: 120,
+        max: 1000,
       }),
       inject: [ConfigService],
     }),
@@ -57,6 +58,7 @@ export class BetfairModule implements OnModuleInit {
   constructor(private readonly authBetfairService: AuthBetfairService) {}
 
   async onModuleInit() {
+
     this.logger.log('Attempting to log in to Betfair...');
 
     const tryLogin = async () => {

@@ -11,7 +11,7 @@ import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 @ApiTags('Navigation')
 @Controller('navigation')
 @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-@CacheTTL(300*1000)
+@CacheTTL(40*1000)
 export class NavigationController {
   constructor(  private  navigationService:NavigationService,private  marketEventService:MarketEventService){}
   @Get('sports')

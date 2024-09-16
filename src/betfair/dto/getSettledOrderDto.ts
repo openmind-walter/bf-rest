@@ -1,4 +1,6 @@
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsEnum, IsNotEmpty } from 'class-validator';
+import { BetStatus } from 'src/models';
+
 
 
 export class GetSettledOrderDto {
@@ -13,4 +15,7 @@ export class GetSettledOrderDto {
   @IsString()
   @IsNotEmpty()
   bf_username: string;
+
+  @IsEnum(BetStatus, { message: 'betStatus must be one of SETTLED, LAPSED, CANCELED, VOIDED' })
+  betStatus: BetStatus = BetStatus.SETTLED; // Default value if not provided
 }

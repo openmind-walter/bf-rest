@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
-import { MarketCatalogue, Operation } from 'src/models';
+import { BetStatus, MarketCatalogue, Operation } from 'src/models';
 import { generatePacketID } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 import configuration from 'src/configuration';
@@ -14,19 +14,19 @@ const { exchangeUrl } = configuration.betfair;
 export class OrderService {
 
   constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService, private marketCatalogService: MarketCatalogService) { }
-  async getSettledOrder(betIds: string[], customerOrderRefs: string[], bf_username: string) {
-    try {
+  async getSettledOrder(betIds: string[], customerOrderRefs: string[], bf_username: string,  betStatus:BetStatus ) {
+    try {  
       const response = await this.authBetfairService.getSessionKeyBfAccount(bf_username);
       if (!response) {
         this.logger.error(
-          `Get Settled order betfair credential not found  for userneme:${bf_username}`,
+          `Get Settled order betfair credential not found  for user name:${bf_username}`,
           OrderService.name,
         );
         return null;
       }
       const { token, app_key } = response
       const params = {
-        betStatus: "SETTLED",
+        betStatus,
         betIds,
         customerOrderRefs,
         settledDateRange: {}

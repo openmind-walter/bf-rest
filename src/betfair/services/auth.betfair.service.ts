@@ -23,8 +23,8 @@ export class AuthBetfairService  implements OnModuleInit {
   }
 
 async   onModuleInit() {
-    await this.redisService.del(configuration.redis.client.clientBackEnd,
-      CachedKeys.getBetfairSessionCacheKey());
+  await this.redisService.del(configuration.redis.client.clientBackEnd,
+    CachedKeys.getBetfairSessionCacheKey());
   }
 
   /**
@@ -110,7 +110,7 @@ async   onModuleInit() {
 
 
 
-
+  
 
   async getStoredBfAuth(): Promise<GetBetfairAuthDto[] | null> {
   
@@ -210,7 +210,7 @@ async   onModuleInit() {
    */
     private async getBetfairAccountCreds(): Promise<BetfairCredDto[]> {
       try {
-        const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/bf`);
+        const response = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_account/users`);
         if( !response?.data?.result|| response?.data?.result?.length<1 )
           { 
               this.logger.error(' Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
