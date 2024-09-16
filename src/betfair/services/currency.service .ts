@@ -75,12 +75,15 @@ export class CurrencyService {
       } else {
         return [];
       }
-      const bfAccounts= await this.authBetfairService.getAllBetfairAccountToken();
-     if( bfAccounts?.length>0)   bfAccounts.map(bf=>src_currencies.push(bf?.dist_currency))
-      const currencies_unique=getUniqueFromStringList(src_currencies)?.filter(cu=>cu!=configuration.betfair.fromCurrency);
-    const bfCurruencies=  currencies_unique.map( src_currency=>   this.calculateExchangeRates(exchangeData,src_currency))  
 
-   return  [...currenciesList,...bfCurruencies]
+      return currenciesList;
+  //     const bfAccounts= await this.authBetfairService.getAllBetfairAccountToken();
+  //    if( bfAccounts?.length>0)   bfAccounts.map(bf=>src_currencies.push(bf?.dist_currency))
+  //   const bfCurruencies= src_currencies.map( src_currency=>   this.calculateExchangeRates(exchangeData,src_currency))  
+
+  //  return  [...currenciesList,...bfCurruencies]
+
+  
     } catch (err) {
       this.logger.error(`Get currency rate : ${err}`, CurrencyService.name);
       return [];

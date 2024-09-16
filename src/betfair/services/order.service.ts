@@ -9,6 +9,7 @@ import { REQUEST } from '@nestjs/core';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { MarketCatalogService } from './market.catalog.service';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
+import { PendingBet } from 'src/models/pending_bet';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -113,7 +114,7 @@ export class OrderService {
         ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping [e] || e)
         : []; 
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
-      let userMarketData = userMarketResponse?.data?.result || [];
+      let userMarketData = (userMarketResponse?.data?.result || [] )as PendingBet[];
       if (userMarketData.length === 0) return [];
       if (eventIds?.length > 0) {
         userMarketData = userMarketData.filter(p =>
@@ -174,6 +175,7 @@ export class OrderService {
             competitionName: market?.competition?.name,
             runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
             eventId: market?.event?.id,
+            betSize:userMarketData?.find(o=>o.BF_BET_ID==order.betId)?.SIZE,
             ...order
           };
         }
