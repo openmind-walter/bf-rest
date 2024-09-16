@@ -2,7 +2,7 @@ import { Injectable, } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { CurrencyRate } from 'src/models';
-import { generatePacketID } from 'src/utlities';
+import { generatePacketID, getUniqueFromStringList } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 
 
