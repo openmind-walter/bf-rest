@@ -329,13 +329,14 @@ export class MarketCatalogService {
     marketStartTimeTo?
   ) {
     try {
+      const  until_date=process.env.MARKET_BUFFER_DAYS?Number(process.env.MARKET_BUFFER_DAYS):7;
       const cuurentDate=  getUTCDate(new Date())
       const eventTypeIds = eventTypeIdsParms.length ? eventTypeIdsParms : await this.sportService.getCachedSportsID();
    
       const getMarketCatalogDto =
         GetMarketCatalogDto.getMarketCatalogDtoInstance(
           marketStartTimeTo ? { marketStartTime: { to: cuurentDate }, 
-          eventTypeIds } : { marketStartTime: { to: add( cuurentDate, { days: 3 }) }, eventTypeIds
+          eventTypeIds } : { marketStartTime: { to: add( cuurentDate, { days:  until_date }) }, eventTypeIds
            },
           this.COMMON_PROJECTION,
           MarketSort.FIRST_TO_START,

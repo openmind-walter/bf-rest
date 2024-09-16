@@ -107,7 +107,7 @@ export class NavigationService {
         if(eventTypes.find(m=>m.id=="7")&&id=="2147483666") return findTodayRaceFixture(eventTypes,"7");
         if(eventTypes.find(m=>m.id=="4339")&&id=="2147483999") return findTodayRaceFixture(eventTypes,"4339");
         const eventType = eventTypes?.find(eventType => eventType.id?.toString() == id?.toString())
-        return convertEventTypeToNavMenu(eventType)
+        return convertEventTypeToNavMenu(eventType, eventTypes)
       }
       return [];
     } catch (error) {
@@ -159,7 +159,7 @@ export class NavigationService {
   async getSports(domain_name?:string) {
     try {
       let eventTypes = await this.getFilterdRootMenu(domain_name);
-      
+        return eventTypes;
       // findTodayRaceFixture(eventTypes,"7")
       if (eventTypes?.length == 0) {
         this.getNavigationMenu().then(async () => {
