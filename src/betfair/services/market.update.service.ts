@@ -34,7 +34,7 @@ setTimeout(() => {
   this.subscribeDBSportUpdate();
   this.naviagationUpdate()
   this.marketCataloguesUpdate()
-}, 4000);
+}, 10000);
   }
 
 
@@ -104,14 +104,9 @@ setTimeout(() => {
                 local,
                 [sportsId]
               );
-              
-              // if (result?.length > 0) {
-              //   console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Market cache updated for sport ${sportsId}`, result.length);
-              // }
-              
-              marketCatalogs.push(...(result?.length === 0 ? [] : result));
-              
-              // Wait for 3 seconds before the next request
+
+              if (Array.isArray(result))
+                marketCatalogs.push(...result);
               await sleep(3000);
             } catch (error) {
               console.error(formatToCustomDateString(new Date()), 'BF-REST', `Failed to fetch market update for sportsId ${sportsId}:`, error);
