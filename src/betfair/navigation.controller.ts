@@ -15,10 +15,11 @@ import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 export class NavigationController {
   constructor(  private  navigationService:NavigationService,private  marketEventService:MarketEventService){}
   @Get('sports')
-  async getSports()
+  @ApiQuery({ name: 'domain_name', required: false, type: String })
+  async getSports(@Query('domain_name') domain_name: string)
   {
     try {
-      const data = await this.navigationService.getSports();
+      const data = await this.navigationService.getSports(domain_name);
       return new ApiResponseDto(ApiMessage.SUCCESS,  data);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');

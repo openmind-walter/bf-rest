@@ -2,7 +2,7 @@ import { Injectable, } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { CurrencyRate } from 'src/models';
-import { generatePacketID } from 'src/utlities';
+import { generatePacketID, getUniqueFromStringList } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 
 
@@ -75,11 +75,15 @@ export class CurrencyService {
       } else {
         return [];
       }
-      const bfAccounts= await this.authBetfairService.getAllBetfairAccountToken();
-     if( bfAccounts?.length>0)   bfAccounts.map(bf=>src_currencies.push(bf?.dist_currency))
-    const bfCurruencies= src_currencies.map( src_currency=>   this.calculateExchangeRates(exchangeData,src_currency))  
 
-   return  [...currenciesList,...bfCurruencies]
+      return currenciesList;
+  //     const bfAccounts= await this.authBetfairService.getAllBetfairAccountToken();
+  //    if( bfAccounts?.length>0)   bfAccounts.map(bf=>src_currencies.push(bf?.dist_currency))
+  //   const bfCurruencies= src_currencies.map( src_currency=>   this.calculateExchangeRates(exchangeData,src_currency))  
+
+  //  return  [...currenciesList,...bfCurruencies]
+
+  
     } catch (err) {
       this.logger.error(`Get currency rate : ${err}`, CurrencyService.name);
       return [];
