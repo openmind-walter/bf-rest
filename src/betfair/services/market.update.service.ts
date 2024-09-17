@@ -31,7 +31,6 @@ export class MarketUpdateService   implements OnModuleInit {
     this.cleanupRedis();
 setTimeout(() => {
   this.updateActiveSports();
-  this.subscribeDBSportUpdate();
   this.naviagationUpdate()
   this.marketCataloguesUpdate()
 }, 10000);
@@ -53,11 +52,7 @@ setTimeout(() => {
   async updateActiveSports() {
     try {
       const sports = await this.sportService.updateCachedSports();
-      if (sports?.length) {
-        await this.marketCataloguesUpdate()
-        await this.naviagationUpdate();
-      }
-      else
+      if (!sports?.length) 
         this.logger.error(
           ` Update  Active Sports from API Server `,
           MarketUpdateService.name,
@@ -68,20 +63,6 @@ setTimeout(() => {
         MarketUpdateService.name,
       );
     }
-  }
-
-  /**
- * This function subscribes to a specific Redis topic  it calls the `updateCachedSports`
- *  method of the SportService to refresh the cached sports data.
- * @returns {Promise<void>} A promise that resolves when the subscription is set up.
- */
-  async subscribeDBSportUpdate() {
-    await this.redisMultiService.subscribe(configuration.redis.client.clientFrontEndSub,
-      CachedKeys.getSportDBChangeCacheKey(), async () => {
-        const data = await this.sportService.updateCachedSports();
-        if (data) console.log(formatToCustomDateString(new Date()), MarketUpdateService.name, ' Active Sports updated');
-      }
-    )
   }
 
 
@@ -121,7 +102,7 @@ setTimeout(() => {
               configuration.betfair.marketCatalogueTtl,
               JSON.stringify(marketCatalogs),
             );
-            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local',  local,`Sport ${sportsIds}  :`, sortedMarketCatalogs.length);
+            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local',  local,` :`, sortedMarketCatalogs.length);
           }
           await sleep(5000);
         }
