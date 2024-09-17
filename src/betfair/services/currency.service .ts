@@ -130,9 +130,7 @@ export class CurrencyService {
     // Find the rate of the new source currency
     const sourceCurrency = exchangeData.currencies.find(c => c.currencyCode === srcCurrencyCode);
   
-    if (!sourceCurrency) {
-      return `Currency code ${srcCurrencyCode} not found.`;
-    }
+    if (!sourceCurrency)  return 
   
     const srcCurrencyRate = sourceCurrency.rate;
   
