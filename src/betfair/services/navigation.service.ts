@@ -158,9 +158,7 @@ export class NavigationService {
     */
   async getSports(domain_name?:string) {
     try {
-      let eventTypes = await this.getFilterdRootMenu(domain_name);
-        return eventTypes;
-      // findTodayRaceFixture(eventTypes,"7")
+      let eventTypes = await this.getFilterdRootMenu(domain_name); 
       if (eventTypes?.length == 0) {
         this.getNavigationMenu().then(async () => {
           eventTypes = await this.getFilterdRootMenu();
