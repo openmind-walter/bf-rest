@@ -72,12 +72,12 @@ export function getLondonDate(date: Date) {
  * @param dateStr - The date string to validate.
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
-export function isValidDateWithinThreeDays(dateStr: string): boolean {
-  return true;
+export function isValidDateWithinDays(dateStr: string): boolean {
+  const  until_date=process.env.MARKET_BUFFER_DAYS?Number(process.env.MARKET_BUFFER_DAYS):7;
   const now = new Date();
   const dateToCheck = parseISO(dateStr);
-  const threeDaysFromNow = addDays(now, 7);
-  return isBefore(dateToCheck, threeDaysFromNow) || isEqual(dateToCheck, threeDaysFromNow);
+  const threeDaysFromNow = addDays(now,  until_date);
+  return isBefore(dateToCheck, threeDaysFromNow);
 }
 
 export function formatToCustomDateString(date: Date): string {

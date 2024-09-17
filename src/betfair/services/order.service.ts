@@ -83,7 +83,6 @@ export class OrderService {
   async getAccountFundsBF() {
     try {
       const response = (await this.authBetfairService.getAllBetfairAccountToken())
-      console.log(response)
       return (await Promise.all(response?.map(async (res) => {
         if (res?.token) {
           const { token, app_key, bf_username } = res
