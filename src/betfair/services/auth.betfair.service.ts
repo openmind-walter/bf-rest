@@ -72,7 +72,7 @@ async   onModuleInit() {
   private async  deactivateBfAccount(USERNAME)
   {
     try{
-    await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_account/enable_disable`,{ IS_ACTIVE:false,USERNAME});
+    await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_account/login_failed`,{USERNAME});
     } catch (err) {
       this.logger.error(`deactivate Bf Account : ${err}`, AuthBetfairService.name);
      }
