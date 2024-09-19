@@ -19,6 +19,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CurrencyService } from './services/currency.service ';
 import { SportController } from './sport.controller ';
 import { MarketUpdateController } from './market.update.controller';
+import { BfAccountService } from './services/bf.account.service';
 
 
 @Module({
@@ -32,6 +33,7 @@ import { MarketUpdateController } from './market.update.controller';
     MarketEventService,
     CurrencyService,
     OrderService,
+    BfAccountService
   ],
   imports: [
     HttpModule,
@@ -58,7 +60,7 @@ export class BetfairModule implements OnModuleInit {
   constructor(private readonly authBetfairService: AuthBetfairService) {}
 
   async onModuleInit() {
-
+    
     this.logger.log('Attempting to log in to Betfair...');
 
     const tryLogin = async () => {

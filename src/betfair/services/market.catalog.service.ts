@@ -54,7 +54,7 @@ export class MarketCatalogService {
      const response = await this.authBetfairService.getBetfairAuthRedisToken();
       if (!response) {
         this.logger.error(
-          `Error get  betting Api request  token  not provided`,
+          `Failed to retrieve Betfair API token. Betting API request cannot be made.`,
           MarketCatalogService.name,
         );
         return null

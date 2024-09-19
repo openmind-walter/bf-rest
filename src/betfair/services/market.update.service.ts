@@ -90,7 +90,7 @@ setTimeout(() => {
                 marketCatalogs.push(...result);
               await sleep(3000);
             } catch (error) {
-              console.error(formatToCustomDateString(new Date()), 'BF-REST', `Failed to fetch market update for sportsId ${sportsId}:`, error);
+              console.error(formatToCustomDateString(new Date()), 'BF-REST', `Failed to fetch market update for sportsId ${sportsId}:`);
             }
           }
           const sortedMarketCatalogs = marketCatalogs.sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());

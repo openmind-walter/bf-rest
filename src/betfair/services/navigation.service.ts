@@ -54,7 +54,7 @@ export class NavigationService {
       if (!response) {
         {
           this.logger.error(
-            `Error get  betfair  navigation Api request  token not provided`,
+            `Failed to retrieve Betfair API token. Betting API request cannot be made.`,
             NavigationService.name,
           );
           return null
