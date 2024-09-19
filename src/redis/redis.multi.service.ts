@@ -73,6 +73,13 @@ export class RedisMultiService implements OnModuleDestroy {
   }
   }
 
+
+  async getKey(client:string,key:string)
+  {
+   const redis=  this.getClient(client);
+  if(redis) return await redis.keys(`${key}*`);
+  }
+  
   private getClient(clientName: string): Redis {
     return this.clients[clientName];
   }
@@ -82,4 +89,6 @@ export class RedisMultiService implements OnModuleDestroy {
       await client.quit();
     }
   }
+
+
 }

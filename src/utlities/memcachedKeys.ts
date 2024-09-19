@@ -1,5 +1,5 @@
 export const MARKET_CATALOGUE_PREFIX_KEY = "mc_";
-const BETFAIR_SESSION_PREFIX_KEY = "betfair-token_";
+export const BETFAIR_SESSION_PREFIX_KEY = "betfair-token_";
 
 const BETFAIR_NAVIGATION_PREFIX_KEY = "betfair_navigation";
 
