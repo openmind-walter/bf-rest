@@ -26,60 +26,60 @@ export class RedisMultiService implements OnModuleDestroy {
     }
   }
 
-  async getFieldFromHashMap( client:string,hashKey: string, fieldKey: string) {
-    const redis=  this.getClient(client);
-    if(redis)
-    {
-    const response= await redis.hget(hashKey, fieldKey);
-    return (response!== null && response?.trim() !== "" )?JSON.parse(response)?.data:null
+  async getFieldFromHashMap(client: string, hashKey: string, fieldKey: string) {
+    const redis = this.getClient(client);
+    if (redis) {
+      const response = await redis.hget(hashKey, fieldKey);
+      return (response !== null && response?.trim() !== "") ? JSON.parse(response)?.data : null
 
-  }
-  }
-
-  async get( client:string,key: string): Promise<string> {
-    const redis=  this.getClient(client);
-    if(redis)
-    return await redis.get(key);
+    }
   }
 
-  async set(client:string,key: string,seconds:number,value:string): Promise<string> {
-    const redis=  this.getClient(client);
-    if(redis)
-    return await redis.setex(key, seconds, value);
+  async get(client: string, key: string): Promise<string> {
+    const redis = this.getClient(client);
+    if (redis)
+      return await redis.get(key);
+  }
+
+  async set(client: string, key: string, seconds: number, value: string): Promise<string> {
+    const redis = this.getClient(client);
+    if (redis)
+      return await redis.setex(key, seconds, value);
   }
 
 
-  async del(client:string,key: string): Promise<number> {
-    const redis=  this.getClient(client);
+  async del(client: string, key: string): Promise<number> {
+    const redis = this.getClient(client);
     return await redis.del(key);
   }
 
-  async publish(client:string,channel: string, message: string): Promise<void> {
-    const redis=  this.getClient(client);
-    if(redis)
-    await redis.publish(channel, message);
-  }
-  
-  async subscribe(client:string,channel: string, handler: (message: string) => void): Promise<void> {
-    const redis=  this.getClient(client);
-    if(redis)
-   { 
-     await redis.subscribe(channel);
-    redis.on('message', (subChannel, message) => {
-      if (subChannel === channel) {
-        handler(message);
-      }
-    });
-  }
+  async publish(client: string, channel: string, message: string): Promise<void> {
+    const redis = this.getClient(client);
+    if (redis)
+      await redis.publish(channel, message);
   }
 
-
-  async getKey(client:string,key:string)
-  {
-   const redis=  this.getClient(client);
-  if(redis) return await redis.keys(`${key}*`);
+  async subscribe(client: string, channel: string, handler: (message: string) => void): Promise<void> {
+    const redis = this.getClient(client);
+    if (redis) {
+      await redis.subscribe(channel);
+      redis.on('message', (subChannel, message) => {
+        if (subChannel === channel) {
+          handler(message);
+        }
+      });
+    }
   }
-  
+  async getTTL(clientName: string, key: string): Promise<number | null> {
+    const redis = this.getClient(clientName);
+    if (!redis) return 0;
+    return await redis.ttl(key);
+  }
+  async getKey(client: string, key: string) {
+    const redis = this.getClient(client);
+    if (redis) return await redis.keys(`${key}*`);
+  }
+
   private getClient(clientName: string): Redis {
     return this.clients[clientName];
   }
