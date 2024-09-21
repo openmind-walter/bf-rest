@@ -15,29 +15,28 @@ import { Cache } from '@nestjs/cache-manager';
 
 
 @Injectable()
-export class MarketUpdateService   implements OnModuleInit {
+export class MarketUpdateService implements OnModuleInit {
   constructor(
     private marketCatalogService: MarketCatalogService,
     private redisService: RedisMultiService,
     private logger: LoggerService,
     private navigationService: NavigationService,
-    private redisMultiService: RedisMultiService,
     private sportService: SportService,
     private readonly cacheManager: Cache
   ) {
- 
+
   }
   onModuleInit() {
     this.cleanupRedis();
-setTimeout(() => {
-  this.updateActiveSports();
-  this.naviagationUpdate()
-  this.marketCataloguesUpdate()
-}, 10000);
+    setTimeout(() => {
+      this.updateActiveSports();
+      this.naviagationUpdate()
+      this.marketCataloguesUpdate()
+    }, 10000);
   }
 
 
-  @Cron('0 * * * *') 
+  @Cron('0 * * * *')
   async cleanupRedis() {
     try {
       await this.cacheManager.reset();
@@ -45,14 +44,14 @@ setTimeout(() => {
       this.logger.error('Error during Redis cache cleanup', err);
     }
   }
-  
+
 
 
 
   async updateActiveSports() {
     try {
       const sports = await this.sportService.updateCachedSports();
-      if (!sports?.length) 
+      if (!sports?.length)
         this.logger.error(
           ` Update  Active Sports from API Server `,
           MarketUpdateService.name,
@@ -67,17 +66,30 @@ setTimeout(() => {
 
 
 
+  async whiteLabelsActiveSportUpdate() {
+    try {
+      return await this.sportService.updateActiveSportOfWhiteLabels;
+    } catch (error) {
+      this.logger.error(
+        ` white Labels Active Sport Update : ${error}`,
+        MarketUpdateService.name,
+      );
+    }
+  }
+
+
+
   /**
    * Periodically updates the market catalogues every minute.
    * Fetches market updates and updates the cache with market catalogues and active market IDs.
    */
- async marketCataloguesUpdate() {
+  async marketCataloguesUpdate() {
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length)
         for (const local of configuration.betfair.localeSupported) {
           const marketCatalogs = [];
-          
+
           for (const sportsId of sportsIds) {
             try {
               const result = await this.marketCatalogService.getMarketUpdate(
@@ -94,7 +106,7 @@ setTimeout(() => {
             }
           }
           const sortedMarketCatalogs = marketCatalogs.sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-  
+
           if (sortedMarketCatalogs.length > 0) {
             await this.redisService.set(
               configuration.redis.client.clientFrontEnd,
@@ -102,7 +114,7 @@ setTimeout(() => {
               configuration.betfair.marketCatalogueTtl,
               JSON.stringify(marketCatalogs),
             );
-            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local',  local,` :`, sortedMarketCatalogs.length);
+            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local', local, ` :`, sortedMarketCatalogs.length);
           }
           await sleep(5000);
         }
@@ -114,26 +126,24 @@ setTimeout(() => {
     }
   }
 
-   private async   updateSportFixture()
-  {   
-    try {    
-    await  this.navigationService.updateSoccerFixtures() 
-  } catch (error) {
-    this.logger.error(
-      `error update sport fixture: ${error}`,
-      MarketUpdateService.name,
-    );
-  }
+  private async updateSportFixture() {
+    try {
+      await this.navigationService.updateSoccerFixtures()
+    } catch (error) {
+      this.logger.error(
+        `error update sport fixture: ${error}`,
+        MarketUpdateService.name,
+      );
+    }
   }
 
-async naviagationUpdate() {
+  async naviagationUpdate() {
     try {
       const naviagations = await this.navigationService.getNavigationMenu();
-      if (naviagations) 
-      {
+      if (naviagations) {
         await this.updateSportFixture()
-        console.log(formatToCustomDateString(new Date()),'BF-REST',MarketUpdateService.name, 'Menu naviagation updated');     
-      }    
+        console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Menu naviagation updated');
+      }
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
@@ -143,5 +153,9 @@ async naviagationUpdate() {
   }
 
 
-  
+
+
+
+
+
 }
