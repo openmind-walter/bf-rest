@@ -150,7 +150,6 @@ export class SportService {
         ))
         console.log(formatToCustomDateString(new Date()), SportService.name, `active sport updated  for  white labels`);
       }
-      console.log(response?.data?.result)
     } catch (err) {
       this.logger.error(`update active Of white label ${err}`, SportService.name);
     }

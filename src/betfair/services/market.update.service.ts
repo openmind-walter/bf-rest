@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { OnModuleInit } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
@@ -6,15 +6,17 @@ import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
-import { Cron } from '@nestjs/schedule';
 import { Cache } from '@nestjs/cache-manager';
+import { Process, Processor } from '@nestjs/bull';
+import { Cron } from '@nestjs/schedule/dist';
 
 
 
 
 
 
-@Injectable()
+
+@Processor('marketupdate')
 export class MarketUpdateService implements OnModuleInit {
   constructor(
     private marketCatalogService: MarketCatalogService,
@@ -23,17 +25,13 @@ export class MarketUpdateService implements OnModuleInit {
     private navigationService: NavigationService,
     private sportService: SportService,
     private readonly cacheManager: Cache
-  ) {
-
-  }
+  ) { }
   onModuleInit() {
     this.cleanupRedis();
-    setTimeout(() => {
-      this.updateActiveSports();
-      this.naviagationUpdate()
-      this.marketCataloguesUpdate()
-    }, 10000);
   }
+
+
+
 
 
   @Cron('0 * * * *')
@@ -48,6 +46,7 @@ export class MarketUpdateService implements OnModuleInit {
 
 
 
+  @Process('update-active-sport')
   async updateActiveSports() {
     try {
       const sports = await this.sportService.updateCachedSports();
@@ -56,6 +55,9 @@ export class MarketUpdateService implements OnModuleInit {
           ` Update  Active Sports from API Server `,
           MarketUpdateService.name,
         );
+      console.log(formatToCustomDateString(new Date()), 'BF-REST', `Active Sport of quote updated`);
+
+      return { success: true };
     } catch (error) {
       this.logger.error(
         ` Update  Active Sports : ${error}`,
@@ -65,10 +67,11 @@ export class MarketUpdateService implements OnModuleInit {
   }
 
 
-
+  @Process('update-white-labels-active-sport')
   async whiteLabelsActiveSportUpdate() {
     try {
-      return await this.sportService.updateActiveSportOfWhiteLabels;
+      await this.sportService.updateActiveSportOfWhiteLabels()
+      return { success: true };
     } catch (error) {
       this.logger.error(
         ` white Labels Active Sport Update : ${error}`,
@@ -79,11 +82,10 @@ export class MarketUpdateService implements OnModuleInit {
 
 
 
-  /**
-   * Periodically updates the market catalogues every minute.
-   * Fetches market updates and updates the cache with market catalogues and active market IDs.
-   */
+
+  @Process('update-market-catalogues')
   async marketCataloguesUpdate() {
+
     try {
       const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length)
@@ -118,6 +120,7 @@ export class MarketUpdateService implements OnModuleInit {
           }
           await sleep(5000);
         }
+      return { success: true };
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
@@ -136,7 +139,7 @@ export class MarketUpdateService implements OnModuleInit {
       );
     }
   }
-
+  @Process('update-navigation')
   async naviagationUpdate() {
     try {
       const naviagations = await this.navigationService.getNavigationMenu();
@@ -144,6 +147,7 @@ export class MarketUpdateService implements OnModuleInit {
         await this.updateSportFixture()
         console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Menu naviagation updated');
       }
+      return { success: true };
     } catch (error) {
       this.logger.error(
         `error marketCataloguesUpdate : ${error}`,
@@ -151,7 +155,6 @@ export class MarketUpdateService implements OnModuleInit {
       );
     }
   }
-
 
 
 

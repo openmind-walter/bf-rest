@@ -20,6 +20,8 @@ import { SportController } from './sport.controller '
 import { MarketUpdateController } from './market.update.controller'
 import { BfAccountService } from './services/bf.account.service'
 import { AccountController } from './account.controller'
+import { BullModule } from '@nestjs/bull'
+import { getSanitizedRedisUrl } from 'src/utlities'
 
 @Module({
   providers: [
@@ -38,12 +40,31 @@ import { AccountController } from './account.controller'
     HttpModule,
     RedisModule,
     ScheduleModule.forRoot(),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        url: getSanitizedRedisUrl(configService.get<string>('REDIS_FE_URL')),
+        limiter: {
+          max: 1000,
+          duration: 60000,
+        },
+        isGlobal: true,
+      }),
+      inject: [ConfigService],
+    }),
+    BullModule.registerQueue({
+      name: 'marketupdate',
+      defaultJobOptions: {
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    }),
     CacheModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
         store: redisStore as any,
         isGlobal: true,
-        url: configService.get<string>('REDIS_FE_URL'),
+        url: getSanitizedRedisUrl(configService.get<string>('REDIS_FE_URL')),
         max: 1000,
       }),
       inject: [ConfigService],
@@ -61,7 +82,7 @@ export class BetfairModule implements OnModuleInit {
   private readonly logger = new Logger(BetfairModule.name)
   private readonly maxRetries = 10
 
-  constructor(private readonly authBetfairService: AuthBetfairService) {}
+  constructor(private readonly authBetfairService: AuthBetfairService) { }
 
   async onModuleInit() {
     this.logger.log('Attempting to log in to Betfair...')

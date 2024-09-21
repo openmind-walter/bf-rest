@@ -12,7 +12,7 @@ export default {
       //  'de',  'it', 'pt', 'ru', 'es', 'sv'
     ],
     defualtLocal: 'en',
-    marketCatalogueTtl: 310,
+    marketCatalogueTtl: 330,
     nextraceTtl: 120,
     todayMarketsTtl: 220,
     tomorrowMarketsTtl: 600,
