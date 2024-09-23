@@ -1,5 +1,5 @@
 export * from './memcachedKeys';
-import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds ,isToday as checkIsToday } from 'date-fns';
+import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as checkIsToday } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -36,15 +36,15 @@ export function arrayToObjectString(arr: number[]): string {
   return `${obj}}`;
 }
 
-export  function  sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 
 export function getUkDate(date) {
-  let dataValue=date;
+  let dataValue = date;
   dataValue.setUTCHours(23, 59, 59, 59);
-   return dataValue;
+  return dataValue;
 }
 
 
@@ -60,7 +60,7 @@ export function getLondonDate(date: Date) {
   const originalTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC' }).format(date);
   if (londonTime === originalTime) {
     return date;
-    
+
   } else {
     return toZonedTime(date, timeZone);
   }
@@ -73,10 +73,10 @@ export function getLondonDate(date: Date) {
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinDays(dateStr: string): boolean {
-  const  until_date=process.env.MARKET_BUFFER_DAYS?Number(process.env.MARKET_BUFFER_DAYS):7;
+  const until_date = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 7;
   const now = new Date();
   const dateToCheck = parseISO(dateStr);
-  const threeDaysFromNow = addDays(now,  until_date);
+  const threeDaysFromNow = addDays(now, until_date);
   return isBefore(dateToCheck, threeDaysFromNow);
 }
 
@@ -85,18 +85,17 @@ export function formatToCustomDateString(date: Date): string {
 }
 
 export function formatString(input: string): string {
-  if(!input)  return  input
+  if (!input) return input
   const trimmedString = input.trim();
   const escapedString = trimmedString.replace(/'/g, "''");
-  const formattedString = ''+`${escapedString}`;
+  const formattedString = '' + `${escapedString}`;
   return formattedString;
 }
 
-export function addSecondsFormat(date:Date,sec:number)
-{
+export function addSecondsFormat(date: Date, sec: number) {
   // format(newDate , 'yyyy-MM-dd HH:mm:ss')
   const newDate = addSeconds(date, sec);
-  return  newDate;
+  return newDate;
 }
 
 
@@ -107,8 +106,8 @@ export function sortByDateString(data: string[]): string[] {
   // Filter and sort the data by extracting the day and month
   return data
     .filter(dateStr => {
-      const fixtureDate = extractFullDate(dateStr); 
-      return  addDays(fixtureDate,1) >= currentUKDate; 
+      const fixtureDate = extractFullDate(dateStr);
+      return addDays(fixtureDate, 1) >= currentUKDate;
     })
     .sort((a, b) => {
       const dateA = extractDate(a);
@@ -129,7 +128,7 @@ function extractDate(fixture: string): { day: number, month: number } {
     "Jan": 1, "Feb": 2, "Mar": 3, "Apr": 4, "May": 5, "Jun": 6,
     "Jul": 7, "Aug": 8, "Sep": 9, "Oct": 10, "Nov": 11, "Dec": 12
   };
-  
+
   const match = fixture.match(regex);
   if (match) {
     const day = parseInt(match[1], 10);
@@ -164,8 +163,8 @@ function extractFullDate(fixture: string): Date {
 export function replaceMonthWithFullName(fixture: string): string {
   const regex = /(\d{1,2}) (\w{3})/;  // Regex to match day and month
   const fullMonthMap: Record<string, string> = {
-    "Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April", "May": "May", 
-    "Jun": "June", "Jul": "July", "Aug": "August", "Sep": "September", 
+    "Jan": "January", "Feb": "February", "Mar": "March", "Apr": "April", "May": "May",
+    "Jun": "June", "Jul": "July", "Aug": "August", "Sep": "September",
     "Oct": "October", "Nov": "November", "Dec": "December"
   };
 
@@ -181,16 +180,16 @@ export function generateFixtureId(i: number): string {
   const baseNumber = 310679252903082250n;
   const sum = baseNumber + BigInt(i); // Add the passed value (i) to the base number
   const sumStr = sum.toString(); // Convert the result to a string
-  
+
   const maxLength = 18;
-  
+
   if (sumStr.length > maxLength) {
-    return sumStr.slice(0, maxLength); 
+    return sumStr.slice(0, maxLength);
   } else if (sumStr.length < maxLength) {
-    return sumStr.padStart(maxLength, '0'); 
+    return sumStr.padStart(maxLength, '0');
   }
 
-  return sumStr; 
+  return sumStr;
 }
 
 
@@ -202,4 +201,7 @@ export function isToday(ukDate: string): boolean {
 
 export function getUniqueFromStringList(arr: string[]): string[] {
   return Array.from(new Set(arr));
+}
+export function getSanitizedRedisUrl(redisUrl: string): string {
+  return redisUrl.endsWith('/') ? redisUrl.slice(0, -1) : redisUrl;
 }

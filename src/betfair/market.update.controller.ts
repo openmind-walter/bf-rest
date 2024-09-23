@@ -1,23 +1,35 @@
 import {
   Controller,
-  Get
+  Get,
+  OnModuleInit
 } from '@nestjs/common';
 import { ApiMessage, ApiResponseDto } from 'src/common';
-import { MarketUpdateService } from './services/market.update.service';
-
+import { ApiTags } from '@nestjs/swagger';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
+@ApiTags('Update Cache')
 @Controller('update-cache')
-
-export class MarketUpdateController {
+export class MarketUpdateController implements OnModuleInit {
   constructor(
-    private marketUpdateService:MarketUpdateService
+    @InjectQueue('marketupdate') private marketUpdateQueue: Queue
   ) { }
+  async onModuleInit() {
+    this.activeSportUpdate()
+    this.naviagationUpdate();
+    this.marketUpdate();
+    this.whiteLabelsActiveSportUpdate();
+  }
 
 
   @Get('market')
   async marketUpdate() {
     try {
-    await this.marketUpdateService.marketCataloguesUpdate()
-      return new ApiResponseDto(ApiMessage.SUCCESS , ' market updated ');
+
+      this.marketUpdateQueue.add('update-market-catalogues', {}, {
+        removeOnComplete: true,
+        removeOnFail: true,
+      });
+      return new ApiResponseDto(ApiMessage.SUCCESS, ' market updated ');
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
@@ -27,8 +39,11 @@ export class MarketUpdateController {
   @Get('naviagation')
   async naviagationUpdate() {
     try {
-      const response = await this.marketUpdateService.naviagationUpdate();
-        return new ApiResponseDto(ApiMessage.SUCCESS, 'naviagation updated');
+      this.marketUpdateQueue.add('update-navigation', {}, {
+        removeOnComplete: true,
+        removeOnFail: true,
+      });
+      return new ApiResponseDto(ApiMessage.SUCCESS, 'naviagation updated');
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
@@ -38,8 +53,25 @@ export class MarketUpdateController {
   @Get('active-sport')
   async activeSportUpdate() {
     try {
-         await this.marketUpdateService.updateActiveSports();
-        return new ApiResponseDto(ApiMessage.SUCCESS, "Active Sports updated");
+      this.marketUpdateQueue.add('update-active-sport', {}, {
+        removeOnComplete: true,
+        removeOnFail: true,
+      });
+      return new ApiResponseDto(ApiMessage.SUCCESS, "Active Sports updated");
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+  }
+
+
+  @Get('white-labels-active-sport')
+  async whiteLabelsActiveSportUpdate() {
+    try {
+      this.marketUpdateQueue.add('update-white-labels-active-sport', {}, {
+        removeOnComplete: true,
+        removeOnFail: true,
+      });
+      return new ApiResponseDto(ApiMessage.SUCCESS, "Active white labels active sport updated");
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }

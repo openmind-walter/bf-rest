@@ -4,7 +4,7 @@ import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
-import {  CachedKeys } from 'src/utlities/memcachedKeys';
+import { CachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
@@ -13,23 +13,23 @@ import { BfAccountService } from './bf.account.service';
 
 
 @Injectable()
-export class AuthBetfairService  implements OnModuleInit {
+export class AuthBetfairService implements OnModuleInit {
   private lastUnsuccessfulLogin: { [username: string]: number } = {};
   private lastUnsuccessfulLoginError: { [username: string]: string } = {}
   constructor(
     private redisService: RedisMultiService,
     private logger: LoggerService,
-    private bfAcountService:BfAccountService,
+    private bfAcountService: BfAccountService,
 
   ) {
-  
+
   }
 
 
 
-async   onModuleInit() {
-   await this.redisService.del(configuration.redis.client.clientBackEnd,
-  CachedKeys.getBetfairSessionCacheKey());
+  async onModuleInit() {
+    await this.redisService.del(configuration.redis.client.clientBackEnd,
+      CachedKeys.getBetfairSessionCacheKey());
 
   }
 
@@ -47,32 +47,32 @@ async   onModuleInit() {
       const lastLoginAttempt = this.lastUnsuccessfulLogin[betfairCred.USERNAME];
       const lastLoginError = this.lastUnsuccessfulLoginError[betfairCred.USERNAME];
 
-       if (
+      if (
         lastLoginError == 'TEMPORARY_BAN_TOO_MANY_REQUESTS' &&
         lastLoginAttempt &&
-        now - lastLoginAttempt < (Number(process.env.BF_TEMP_BAN_TIMEOUT) || 30 * 60 * 1000))
-       {
-        console.log(formatToCustomDateString(new Date()),`Login attempt blocked due to temporary ban for user ${betfairCred.USERNAME}`);
+        now - lastLoginAttempt < (Number(process.env.BF_TEMP_BAN_TIMEOUT) || 30 * 60 * 1000)) {
+        console.log(formatToCustomDateString(new Date()), `Login attempt blocked due to temporary ban for user ${betfairCred.USERNAME}`);
         callback(null);
         return;
       }
       const session = new Betfair.BetfairSession(betfairCred.APP_KEY);
       session.login(betfairCred.USERNAME, betfairCred.PASSWORD, async (err, response: BetfairAuth) => {
         if (response) {
-          if (callback){ 
+          if (callback) {
             this.lastUnsuccessfulLogin[betfairCred.USERNAME] = 0; // Reset on successful login
             this.lastUnsuccessfulLoginError[betfairCred.USERNAME] = null;
-            callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY })};
+            callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY })
+          };
         } else if (err) {
-          this.handleLoginError(err,betfairCred.USERNAME)
+          this.handleLoginError(err, betfairCred.USERNAME)
           await this.clearSessionToken(betfairCred.USERNAME);
-          
+
           callback(null);
         }
       });
     } catch (err) {
-        this.handleLoginError(err,betfairCred.USERNAME)
-       callback(null)
+      this.handleLoginError(err, betfairCred.USERNAME)
+      callback(null)
     }
   }
 
@@ -104,16 +104,16 @@ async   onModuleInit() {
       this.logger.error(`betfair login for user ${username}: ${errorMessage}`, AuthBetfairService.name);
     }
 
-   
+
   }
 
 
 
 
-  
+
 
   async getStoredBfAuth(): Promise<GetBetfairAuthDto[] | null> {
-  
+
     const bf_token_st = await this.redisService.get(configuration.redis.client.clientBackEnd,
       CachedKeys.getBetfairSessionCacheKey());
     if (!bf_token_st) return null;
@@ -128,10 +128,10 @@ async   onModuleInit() {
    */
   quoteMutex = Promise.resolve();
   async getBetfairAuthRedisToken(): Promise<GetBetfairAuthDto | undefined> {
-    let result: GetBetfairAuthDto | undefined; 
+    let result: GetBetfairAuthDto | undefined;
     try {
       await this.quoteMutex;
-      this.  quoteMutex = (async () => {
+      this.quoteMutex = (async () => {
         try {
           const bf_tokens = await this.getStoredBfAuth();
           if (bf_tokens?.length > 0) {
@@ -148,29 +148,28 @@ async   onModuleInit() {
       return result;
     } catch (err) {
       this.logger.error(`Error getting Betfair token: ${err}`, AuthBetfairService.name);
-      return ;
+      return;
     }
   }
-  
-  
 
 
-  async updateBetfairQuoteAccountCredential()
-  {
-  try {
-    const betfairCreds = await this. bfAcountService.getBetfairCreds();
-    for (const betfairCred of betfairCreds) {  
-      const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
-        this.login((sessionKey) => resolve(sessionKey), betfairCred);
-      });
-           if(auth)
-      await this.setBetfairAuthRedis(auth.token, auth.bf_username, auth.app_key,betfairCred.CURRENCY_CODE);
-      if (auth) return auth;
+
+
+  async updateBetfairQuoteAccountCredential() {
+    try {
+      const betfairCreds = await this.bfAcountService.getBetfairCreds();
+      for (const betfairCred of betfairCreds) {
+        const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
+          this.login((sessionKey) => resolve(sessionKey), betfairCred);
+        });
+        if (auth)
+          await this.setBetfairAuthRedis(auth.token, auth.bf_username, auth.app_key, betfairCred.CURRENCY_CODE);
+        if (auth) return auth;
+      }
+
+    } catch (error) {
+      this.logger.error(`Error update Betfair Quote Account Credential(: ${error}`, AuthBetfairService.name);
     }
-
-  } catch (error) {
-    this.logger.error(`Error update Betfair Quote Account Credential(: ${error}`, AuthBetfairService.name);
-  }
   }
 
   /**
@@ -182,22 +181,22 @@ async   onModuleInit() {
    * @returns Promise that resolves to string if the session token is successfully set in Redis.
    */
   async setBetfairAuthRedis(token: string, bf_username: string, app_key: string, src_currency): Promise<string> {
-    
-    const ttl = Number(process.env.BF_TOKEN_TTL) || 36000; 
-    const  auth = { bf_username, token, app_key , src_currency,expires_on: addSecondsFormat(new Date(),ttl)};
+
+    const ttl = Number(process.env.BF_TOKEN_TTL) || 36000;
+    const auth = { bf_username, token, app_key, src_currency, expires_on: addSecondsFormat(new Date(), ttl) };
 
     const bf_tokens = await this.getStoredBfAuth();
     // Initialize auths with the filtered array or an empty array
     const auths = (bf_tokens ?? []).filter(a => a.bf_username !== bf_username);
-  
-    
+
+
     // Add the new auth
     auths.push(auth);
     return await this.updateStoreBfAuth(auths);
   }
 
 
-  
+
   private async updateStoreBfAuth(bf_tokens_updated: GetBetfairAuthDto[]) {
     return await this.redisService.set(
       configuration.redis.client.clientBackEnd,
@@ -237,16 +236,17 @@ async   onModuleInit() {
       if (!bf_username) return await this.getBetfairAuthRedisToken();
       const sessionToken = (await this.getStoredBfAuth())?.find(s => s.bf_username == bf_username)
       if (sessionToken) {
-       
-        return sessionToken};
+
+        return sessionToken
+      };
       const betfairCred = await this.bfAcountService.getBetfairCred(bf_username)
       if (!betfairCred || !betfairCred?.IS_ACTIVE) return null;
       const auth = await new Promise<GetBetfairAuthDto | null>((resolve) => {
         this.login((sessionKey) => resolve(sessionKey), betfairCred);
       });
-      if(auth)
-      await this.setBetfairAuthRedis(auth.token, auth.bf_username, auth.app_key,betfairCred.CURRENCY_CODE);
-      return {...auth,  src_currency:betfairCred.CURRENCY_CODE}
+      if (auth)
+        await this.setBetfairAuthRedis(auth.token, auth.bf_username, auth.app_key, betfairCred.CURRENCY_CODE);
+      return { ...auth, src_currency: betfairCred.CURRENCY_CODE }
     } catch (err) {
       this.logger.error(`Error getting session key: ${err}`, AuthBetfairService.name);
       throw new InternalServerErrorException(err.message);
@@ -301,7 +301,7 @@ async   onModuleInit() {
       return null;
     }
   }
-  
+
 
   /**
  * Retrieves session tokens for all Betfair credentials auth.
@@ -311,14 +311,13 @@ async   onModuleInit() {
   async getAllBetfairToken() {
     try {
       const betfairCreds = await this.bfAcountService.getBetfairCreds();
-      if(!betfairCreds)
-      { 
-          this.logger.error('Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
-            process.exit(0)     
+      if (!betfairCreds) {
+        this.logger.error('Error Betfair of  quote type credential  not  found  from API Service ', AuthBetfairService.name)
+        process.exit(0)
       }
       if (betfairCreds) {
         const tokens = await Promise.all(betfairCreds?.map(async (bf_cred) => {
-          return  await this.getSessionKey(bf_cred.USERNAME)
+          return await this.getSessionKey(bf_cred.USERNAME)
         }))
         return tokens.filter(token => token !== null && token !== undefined);
       }
@@ -330,19 +329,15 @@ async   onModuleInit() {
   }
 
 
-   /**
- * Retrieves session tokens for all Betfair credentials auth BF  type.
- * @returns {Promise<GetBetfairAuthDto[]>} A promise that resolves with an array of session tokens for all Betfair credentials.
- * @throws {InternalServerErrorException} Throws an error if there's an issue retrieving the tokens.
- */
-   async getAllBetfairAccountToken() {
+  /**
+* Retrieves session tokens for all Betfair credentials auth BF  type.
+* @returns {Promise<GetBetfairAuthDto[]>} A promise that resolves with an array of session tokens for all Betfair credentials.
+* @throws {InternalServerErrorException} Throws an error if there's an issue retrieving the tokens.
+*/
+  async getAllBetfairAccountToken() {
     try {
       const betfairCreds = await this.bfAcountService.getBetfairAccountCreds();
-      if(!betfairCreds)
-      { 
-          this.logger.error('Error Betfair credential  not  found from DB ',AuthBetfairService.name)  
-            process.exit(0)     
-      }
+      if (!betfairCreds) return []
       if (betfairCreds) {
         const tokens = await Promise.all(
           betfairCreds.map(async (bf_cred) => {
@@ -358,8 +353,8 @@ async   onModuleInit() {
     }
   }
 
-  
- 
+
+
   /**
  * Makes a POST request to the specified URL with the provided data and headers.
  *
@@ -376,7 +371,7 @@ async   onModuleInit() {
     appKey: string,
   ) {
     try {
-      if(!sessionKey ||!appKey) return;
+      if (!sessionKey || !appKey) return;
       const formData = def;
       return axios({
         method: 'post',
@@ -395,13 +390,13 @@ async   onModuleInit() {
         `Error make request  to betfair api : ${err}`,
         AuthBetfairService.name,
       );
-     
+
     }
   }
 
-  async keepSessionAlive( betfairToken: GetBetfairAuthDto,type:string) {
+  async keepSessionAlive(betfairToken: GetBetfairAuthDto, type: string) {
     try {
-      if (!betfairToken) return 
+      if (!betfairToken) return
       const session = new Betfair.BetfairSession(betfairToken.app_key);
       const response = await axios.post('https://identitysso.betfair.com/api/keepAlive', {}, {
         headers: {
@@ -409,12 +404,12 @@ async   onModuleInit() {
           'X-Authentication': betfairToken.token,
         },
       });
-      
-      if(response?.data?.status== 'SUCCESS')
-      console.log(formatToCustomDateString(new Date()),` Betfair session keep alive ${type} type for  user name :`,betfairToken.bf_username);
-  
+
+      if (response?.data?.status == 'SUCCESS')
+        console.log(formatToCustomDateString(new Date()), ` Betfair session keep alive ${type} type for  user name :`, betfairToken.bf_username);
+
     } catch (error) {
-      this.logger.error(`Error keeping Betfair session alive: ${ error}`,  AuthBetfairService.name);
+      this.logger.error(`Error keeping Betfair session alive: ${error}`, AuthBetfairService.name);
     }
   }
 

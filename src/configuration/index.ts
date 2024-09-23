@@ -1,35 +1,39 @@
 export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
-    navigationUrl:"https://api.betfair.com/exchange/betting/rest/v1/en/navigation/menu.json",
+    navigationUrl:
+      'https://api.betfair.com/exchange/betting/rest/v1/en/navigation/menu.json',
     ACCOUNT_URLS: {
-      accounts: "https://api.betfair.com/exchange/account/json-rpc/v1"
+      accounts: 'https://api.betfair.com/exchange/account/json-rpc/v1',
     },
-    localeSupported: ['en',
+    localeSupported: [
+      'en',
       //  'da'
       //  'de',  'it', 'pt', 'ru', 'es', 'sv'
-      ],
-    defualtLocal:'en',
-    bfResponseCachTime: 800,
-    marketCatalogueTtl: 280,
-    marketActiveIdsTtl:432000,
+    ],
+    defualtLocal: 'en',
+    marketCatalogueTtl: 330,
+    nextraceTtl: 120,
+    todayMarketsTtl: 220,
+    tomorrowMarketsTtl: 600,
+    eventMarketsTtl: 80,
+    MatchOddMarkeTtl: 220,
+    InPlayMarkeTtl: 120,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
-    fromCurrency: "GBP",
-
+    fromCurrency: 'GBP',
   },
-  redis:{
-    bfHashMapKey:'mc_hash_map',
-    client:{
-     clientFrontEndSub:process.env.REDIS_FE_URL +'_subscribe',
-     clientFrontEndPub:process.env.REDIS_FE_URL +'_publish',
-     clientFrontEnd:process.env.REDIS_FE_URL,
-     clientBackEnd:process.env.REDIS_BE_URL ,
-     clientBackendEndPub:process.env.REDIS_BE_URL +'_publish',
+  redis: {
+    bfHashMapKey: 'mc_hash_map',
+    client: {
+      clientFrontEndSub: process.env.REDIS_FE_URL + '_subscribe',
+      clientFrontEndPub: process.env.REDIS_FE_URL + '_publish',
+      clientFrontEnd: process.env.REDIS_FE_URL,
+      clientBackEnd: process.env.REDIS_BE_URL,
+      clientBackendEndPub: process.env.REDIS_BE_URL + '_publish',
     },
-    topic:{
-      defaultbetfairCatlog:"defaultbetfairCalog"
-    }
- },
- 
-};
+    topic: {
+      defaultbetfairCatlog: 'defaultbetfairCalog',
+    },
+  },
+}

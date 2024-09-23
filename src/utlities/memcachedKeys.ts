@@ -1,58 +1,73 @@
-export const MARKET_CATALOGUE_PREFIX_KEY = "mc_";
-export const BETFAIR_SESSION_PREFIX_KEY = "betfair-token_";
+export const MARKET_CATALOGUE_PREFIX_KEY = 'mc_'
+export const BETFAIR_SESSION_PREFIX_KEY = 'betfair-token_'
 
-const BETFAIR_NAVIGATION_PREFIX_KEY = "betfair_navigation";
-
-const BETFAIR_ACTIVE_MARKET_IDS = "bf_active_market_ids";
-
-const ACTIVE_SPORT_IDS = "active_sport";
-const SPORT_CHANGE = "db:changes:sport"
-const BETFAIR_SESSION = "betfair_token_quote"
-const EVENT_MARKETS = "event_markets"
+const BETFAIR_NAVIGATION_PREFIX_KEY = 'betfair_navigation'
+const ACTIVE_SPORT_IDS = 'active_sport'
+const SPORT_CHANGE = 'db:changes:sport'
+const BETFAIR_SESSION = 'betfair_token_quote'
+const EVENT_MARKETS = 'event_markets'
 const MATCH_ODDS_MARKET = 'market_odds_market'
-const SOCCER_FIXTURE='soccer_fixture'
-const ACTIVE_SPORT_IDS_WL = "active_sport_wl";
+const SOCCER_FIXTURE = 'soccer_fixture'
+const ACTIVE_SPORT_IDS_WL = 'active_sport_wl'
+const NEXT_RACE = 'next_race'
+const TODAY_MARKETS = 'today_market'
+const TOMORROW_MARKETS = 'tomorrow_market'
+const MATCHODDMARKETS = 'match_odd_Market'
+const IN_PLAY_MARKETS = 'in_play_Market'
 export class CachedKeys {
-
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
   }
 
   static getBetfairSessionTokenCacheKey(user_id) {
-    return BETFAIR_SESSION_PREFIX_KEY + user_id;
+    return BETFAIR_SESSION_PREFIX_KEY + user_id
   }
 
   static getBetfairSessionCacheKey() {
-    return BETFAIR_SESSION;
+    return BETFAIR_SESSION
   }
   static getBetfairNavigationCacheKey() {
-    return BETFAIR_NAVIGATION_PREFIX_KEY;
-  }
-
-  static getBetfairMarketIdsCacheKey() {
-    return BETFAIR_ACTIVE_MARKET_IDS;
+    return BETFAIR_NAVIGATION_PREFIX_KEY
   }
 
   static getSportIdsCacheKey() {
-    return ACTIVE_SPORT_IDS;
+    return ACTIVE_SPORT_IDS
   }
   static getSportDBChangeCacheKey() {
-    return SPORT_CHANGE;
+    return SPORT_CHANGE
   }
   static getEventMarketsCacheKey(eventId: string) {
     return EVENT_MARKETS + eventId
   }
 
-  static getMatchOddsMarketsCacheKey(eventTypeId: string,) {
+  static getMatchOddsMarketsCacheKey(eventTypeId: string) {
     return MATCH_ODDS_MARKET + eventTypeId
   }
 
-  static getSoccerFixture()
-  {
+  static getSoccerFixture() {
     return SOCCER_FIXTURE
   }
 
   static getSportIdsCacheWLKey(domain_name) {
-    return ACTIVE_SPORT_IDS_WL+"_"+domain_name;
+    return ACTIVE_SPORT_IDS_WL + '_' + domain_name
+  }
+  static getNextRace(eventType: number) {
+    return NEXT_RACE + '_' + eventType
+  }
+
+  static getTodayTomorrowMarkets(
+    date: 'today' | 'tomorrow',
+    eventTypes?: string
+  ) {
+    const dateType = date == 'today' ? TODAY_MARKETS : TOMORROW_MARKETS
+    return eventTypes ? dateType + '_' + eventTypes : dateType
+  }
+
+  static getMatchOddMarketsCacheKey(eventType) {
+    return MATCHODDMARKETS + '_' + eventType
+  }
+
+  static getInPlayMarkets(date: 'today' | 'tomorrow', eventTypes?: string) {
+    return eventTypes ? IN_PLAY_MARKETS + '_' + eventTypes : IN_PLAY_MARKETS
   }
 }
