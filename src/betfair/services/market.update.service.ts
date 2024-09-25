@@ -2,7 +2,7 @@ import { OnModuleInit } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
-import { CachedKeys, formatToCustomDateString, sleep } from 'src/utlities';
+import { CachedKeys, formatToCustomDateString, getSupportedLocales, sleep } from 'src/utlities';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
@@ -129,9 +129,9 @@ export class MarketUpdateService implements OnModuleInit {
     }
   }
 
-  private async updateSportFixture() {
+  private async updateSportFixture(locale = configuration.betfair.defualtLocal) {
     try {
-      await this.navigationService.updateSoccerFixtures()
+      await this.navigationService.updateSoccerFixtures(locale)
     } catch (error) {
       this.logger.error(
         `error update sport fixture: ${error}`,
@@ -142,19 +142,28 @@ export class MarketUpdateService implements OnModuleInit {
   @Process('update-navigation')
   async naviagationUpdate() {
     try {
-      const naviagations = await this.navigationService.getNavigationMenu();
-      if (naviagations) {
-        await this.updateSportFixture()
-        console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Menu naviagation updated');
+      const getLocales = getSupportedLocales();
+      const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+      for (const locale of getLocales) {
+        const naviagations = await this.navigationService.getNavigationMenu(locale);
+
+        if (naviagations) {
+          await this.updateSportFixture(locale);
+          console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Menu navigation updated for locale: ${locale}`);
+        }
+        await delay(3000);
       }
       return { success: true };
+
     } catch (error) {
       this.logger.error(
-        `error marketCataloguesUpdate : ${error}`,
+        `error naviagationUpdate: ${error}`,
         MarketUpdateService.name,
       );
+      return { success: false, error };
     }
   }
+
 
 
 

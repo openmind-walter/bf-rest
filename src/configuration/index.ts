@@ -8,11 +8,11 @@ export default {
     },
     localeSupported: [
       'en',
-      //  'da'
-      //  'de',  'it', 'pt', 'ru', 'es', 'sv'
+      'da',
+      'de', 'it', 'pt', 'ru', 'es', 'sv'
     ],
     defualtLocal: 'en',
-    marketCatalogueTtl: 330,
+    marketCatalogueTtl: 30,
     nextraceTtl: 120,
     todayMarketsTtl: 220,
     tomorrowMarketsTtl: 600,

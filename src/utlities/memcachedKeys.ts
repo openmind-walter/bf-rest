@@ -26,8 +26,8 @@ export class CachedKeys {
   static getBetfairSessionCacheKey() {
     return BETFAIR_SESSION
   }
-  static getBetfairNavigationCacheKey() {
-    return BETFAIR_NAVIGATION_PREFIX_KEY
+  static getBetfairNavigationCacheKey(locale: string) {
+    return BETFAIR_NAVIGATION_PREFIX_KEY + "_" + locale
   }
 
   static getSportIdsCacheKey() {
@@ -44,8 +44,8 @@ export class CachedKeys {
     return MATCH_ODDS_MARKET + eventTypeId
   }
 
-  static getSoccerFixture() {
-    return SOCCER_FIXTURE
+  static getSoccerFixture(locale: string) {
+    return SOCCER_FIXTURE + `_${locale}`
   }
 
   static getSportIdsCacheWLKey(domain_name) {
@@ -68,6 +68,7 @@ export class CachedKeys {
   }
 
   static getInPlayMarkets(date: 'today' | 'tomorrow', eventTypes?: string) {
-    return eventTypes ? IN_PLAY_MARKETS + '_' + eventTypes : IN_PLAY_MARKETS
+    const cahcheKey = IN_PLAY_MARKETS + "_" + date;
+    return eventTypes ? cahcheKey + '_' + eventTypes : cahcheKey
   }
 }
