@@ -298,28 +298,6 @@ export class MarketCatalogService {
     }
   }
 
-  /**
-   * Retrieves the market catalogue for specific market IDs.
-   * @param marketIds The IDs of the market.
-   * @returns The market catalogue for the specified market IDs.
-   */
-  private async getCacheMarketcatalogs(
-    local = configuration.betfair.defualtLocal
-  ) {
-    try {
-      const data = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(local)
-      )
-      return (data ? JSON.parse(data) : []) as MarketCatalogue[]
-    } catch (error) {
-      this.logger.error(
-        `Error getCacheMarketcatalogs : ${error}`,
-        MarketCatalogService.name
-      )
-      throw new InternalServerErrorException(error.message)
-    }
-  }
 
   /**
    * Retrieves the market catalogue for aspecific market IDs.
@@ -330,17 +308,7 @@ export class MarketCatalogService {
    */
   async getMarkets(marketIds: string[], local?) {
     try {
-      let marketCatalogs = await this.getCacheMarketcatalogs(local)
-      if (
-        marketCatalogs.length > 0 &&
-        marketCatalogs?.filter((p) => marketIds.includes(p.marketId)).length ==
-        marketIds.length
-      ) {
-        marketCatalogs = marketCatalogs?.filter((p) =>
-          marketIds.includes(p.marketId)
-        )
-        return marketCatalogs
-      } else {
+
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
             { marketIds: marketIds },
@@ -350,7 +318,7 @@ export class MarketCatalogService {
           )
         const data = await this.listMarketCatalog(getMarketCatalogDto, local)
         return data
-      }
+      
     } catch (error) {
       this.logger.error(
         `Error get  Markets : ${error}`,
@@ -359,51 +327,6 @@ export class MarketCatalogService {
     }
   }
 
-  /**
-   * Retrieves updated market catalog.
-   * @param maxResults Maximum number of results to retrieve.
-   * @param local Locale for the request.
-   * @returns A list of updated market catalogs.
-   */
-  async getMarketUpdate(
-    maxResults = configuration.betfair.marketCatalogNumberMarketsPerRequest,
-    local = configuration.betfair.defualtLocal,
-    eventTypeIdsParms?,
-    marketStartTimeTo?
-  ) {
-    try {
-      const until_date = process.env.MARKET_BUFFER_DAYS
-        ? Number(process.env.MARKET_BUFFER_DAYS)
-        : 7
-      const cuurentDate = getUTCDate(new Date())
-      const eventTypeIds = eventTypeIdsParms.length
-        ? eventTypeIdsParms
-        : await this.sportService.getCachedSportsID()
-
-      const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo
-            ? { marketStartTime: { to: cuurentDate }, eventTypeIds }
-            : {
-              marketStartTime: { to: add(cuurentDate, { days: until_date }) },
-              eventTypeIds,
-            },
-          this.COMMON_PROJECTION,
-          MarketSort.FIRST_TO_START,
-          maxResults
-        )
-      return (await this.listMarketCatalog(
-        getMarketCatalogDto,
-        local
-      )) as MarketCatalogue[]
-    } catch (error) {
-      this.logger.error(
-        `Error get market  update : ${error}`,
-        MarketCatalogService.name
-      )
-      throw new InternalServerErrorException(error.message)
-    }
-  }
 
   /**
    * Retrieves the market catalogue for aspecific market IDs.

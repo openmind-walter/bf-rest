@@ -1,9 +1,7 @@
 import { OnModuleInit } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { RedisMultiService } from 'src/redis/redis.multi.service';
-import { CachedKeys, formatToCustomDateString, getSupportedLocales, sleep } from 'src/utlities';
-import { MarketCatalogService } from './market.catalog.service';
+import { CachedKeys, formatToCustomDateString, getSupportedLocales } from 'src/utlities';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
 import { Cache } from '@nestjs/cache-manager';
@@ -19,8 +17,6 @@ import { Cron } from '@nestjs/schedule/dist';
 @Processor('marketupdate')
 export class MarketUpdateService implements OnModuleInit {
   constructor(
-    private marketCatalogService: MarketCatalogService,
-    private redisService: RedisMultiService,
     private logger: LoggerService,
     private navigationService: NavigationService,
     private sportService: SportService,
@@ -83,51 +79,7 @@ export class MarketUpdateService implements OnModuleInit {
 
 
 
-  @Process('update-market-catalogues')
-  async marketCataloguesUpdate() {
 
-    try {
-      const sportsIds = await this.sportService.getCachedSportsID();
-      if (sportsIds?.length)
-        for (const local of configuration.betfair.localeSupported) {
-          const marketCatalogs = [];
-
-          for (const sportsId of sportsIds) {
-            try {
-              const result = await this.marketCatalogService.getMarketUpdate(
-                configuration.betfair.marketCatalogNumberMarketsPerRequest,
-                local,
-                [sportsId]
-              );
-
-              if (Array.isArray(result))
-                marketCatalogs.push(...result);
-              await sleep(3000);
-            } catch (error) {
-              console.error(formatToCustomDateString(new Date()), 'BF-REST', `Failed to fetch market update for sportsId ${sportsId}:`);
-            }
-          }
-          const sortedMarketCatalogs = marketCatalogs.sort((a, b) => new Date(b.marketStartTime).getTime() - new Date(a.marketStartTime).getTime());
-
-          if (sortedMarketCatalogs.length > 0) {
-            await this.redisService.set(
-              configuration.redis.client.clientFrontEnd,
-              CachedKeys.getMarketCatalogueCacheKey(local),
-              configuration.betfair.marketCatalogueTtl,
-              JSON.stringify(marketCatalogs),
-            );
-            console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, 'Market cache updated for local', local, ` :`, sortedMarketCatalogs.length);
-          }
-          await sleep(5000);
-        }
-      return { success: true };
-    } catch (error) {
-      this.logger.error(
-        `error marketCataloguesUpdate : ${error}`,
-        MarketUpdateService.name,
-      );
-    }
-  }
 
   private async updateSportFixture(locale = configuration.betfair.defualtLocal) {
     try {
