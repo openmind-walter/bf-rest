@@ -16,6 +16,7 @@ export default {
     nextraceTtl: 120,
     todayMarketsTtl: 220,
     tomorrowMarketsTtl: 600,
+    marketTtl:300,
     eventMarketsTtl: 80,
     MatchOddMarkeTtl: 220,
     InPlayMarkeTtl: 120,

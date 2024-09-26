@@ -13,7 +13,9 @@ const NEXT_RACE = 'next_race'
 const TODAY_MARKETS = 'today_market'
 const TOMORROW_MARKETS = 'tomorrow_market'
 const MATCHODDMARKETS = 'match_odd_Market'
-const IN_PLAY_MARKETS = 'in_play_Market'
+const IN_PLAY_MARKETS = 'in_play_Market';
+const EVENT_TYPE_MARKETS="event_type_markets"
+const MARKET="market"
 export class CachedKeys {
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
@@ -36,8 +38,8 @@ export class CachedKeys {
   static getSportDBChangeCacheKey() {
     return SPORT_CHANGE
   }
-  static getEventMarketsCacheKey(eventId: string) {
-    return EVENT_MARKETS + eventId
+  static getEventMarketsCacheKey(locale,eventId: string) {
+    return EVENT_MARKETS+"_"+locale+"_"+ eventId
   }
 
   static getMatchOddsMarketsCacheKey(eventTypeId: string) {
@@ -51,24 +53,33 @@ export class CachedKeys {
   static getSportIdsCacheWLKey(domain_name) {
     return ACTIVE_SPORT_IDS_WL + '_' + domain_name
   }
-  static getNextRace(eventType: number) {
-    return NEXT_RACE + '_' + eventType
+  static getNextRace(locale,eventType: number) {
+    return NEXT_RACE + '_'+locale+"_"+ eventType
   }
 
   static getTodayTomorrowMarkets(
+    locale:string,
     date: 'today' | 'tomorrow',
     eventTypes?: string
   ) {
     const dateType = date == 'today' ? TODAY_MARKETS : TOMORROW_MARKETS
-    return eventTypes ? dateType + '_' + eventTypes : dateType
+    return eventTypes ? dateType + '_'+locale+"_" + eventTypes : dateType
   }
 
-  static getMatchOddMarketsCacheKey(eventType) {
-    return MATCHODDMARKETS + '_' + eventType
+  static getMatchOddMarketsCacheKey(eventType,locale) {
+    return MATCHODDMARKETS+'_'+locale + '_' + eventType
   }
 
-  static getInPlayMarkets(date: 'today' | 'tomorrow', eventTypes?: string) {
+  static getInPlayMarkets(locale:string,date: 'today' | 'tomorrow', eventTypes?: string) {
     const cahcheKey = IN_PLAY_MARKETS + "_" + date;
-    return eventTypes ? cahcheKey + '_' + eventTypes : cahcheKey
+    return eventTypes ? cahcheKey+"_"+locale + '_' + eventTypes : cahcheKey+"_"+locale
+  }
+
+  static getMarket(locale,marketId)
+  {
+    return MARKET+"_"+locale+"_"+marketId
+  }
+  static  getEventTypeMarkets(locale: string,eventTypeId) {
+    return EVENT_TYPE_MARKETS+'_'+locale+'_'+eventTypeId;
   }
 }
