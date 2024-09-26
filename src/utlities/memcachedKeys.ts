@@ -63,7 +63,7 @@ export class CachedKeys {
     eventTypes?: string
   ) {
     const dateType = date == 'today' ? TODAY_MARKETS : TOMORROW_MARKETS
-    return eventTypes ? dateType + '_'+locale+"_" + eventTypes : dateType
+    return eventTypes ? dateType + '_'+locale+"_" + eventTypes : dateType+'_'+locale
   }
 
   static getMatchOddMarketsCacheKey(eventType,locale) {

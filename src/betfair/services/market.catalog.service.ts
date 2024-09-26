@@ -411,8 +411,9 @@ export class MarketCatalogService {
     })
   }
 
-  async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[],locale) {
+  async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[],locale=configuration.betfair.defualtLocal) {
     try {
+      console.log(locale)
       const getMarkets = async () => {
         let startDate, endDate
         const currentDate = getUTCDate(new Date())
