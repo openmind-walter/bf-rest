@@ -28,8 +28,8 @@ export class AuthBetfairService implements OnModuleInit {
 
 
   async onModuleInit() {
-    // await this.redisService.del(configuration.redis.client.clientBackEnd,
-    //   CachedKeys.getBetfairSessionCacheKey());
+    await this.redisService.del(configuration.redis.client.clientBackEnd,
+      CachedKeys.getBetfairSessionCacheKey());
 
   }
 
