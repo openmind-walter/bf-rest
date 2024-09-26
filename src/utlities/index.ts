@@ -211,7 +211,8 @@ export function getSanitizedRedisUrl(redisUrl: string): string {
 
 
 export function getSupportedLocales() {
-  return process.env.SUPPORTED_LOCALES ? process.env.SUPPORTED_LOCALES.split(',') : [configuration.betfair.defualtLocal];
+  return configuration.betfair.localeSupported;
+  //  process.env.SUPPORTED_LOCALES ? process.env.SUPPORTED_LOCALES.split(',') : [configuration.betfair.defualtLocal];
 }
 
 export function getNavigationUrl(locale: string) {
