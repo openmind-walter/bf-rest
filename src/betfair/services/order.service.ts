@@ -5,7 +5,6 @@ import { generatePacketID } from 'src/utlities';
 import { AuthBetfairService } from './auth.betfair.service';
 import configuration from 'src/configuration';
 import axios from 'axios';
-import { REQUEST } from '@nestjs/core';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { MarketCatalogService } from './market.catalog.service';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';

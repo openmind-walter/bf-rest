@@ -1,47 +1,40 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  IsDate,
-  IsIn,
-  IsNotEmpty,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEnum, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
-import configuration from 'src/configuration';
 
+export enum Locale {
+  EN = 'en',
+  DA = 'da',
+  DE = 'de',
+  IT = 'it',
+  PT = 'pt',
+  RU = 'ru',
+  ES = 'es',
+  SV = 'sv',
+}
 export class GetSportsMatchOddsAndWinHighlightsQueryDto {
+  @ApiPropertyOptional({ type: Date, description: 'Start time of the market' })
+  marketStartTimeTo?: Date;
+
   @ApiPropertyOptional({
     type: Number,
     description: 'Maximum number of results to return',
     default: 1,
   })
-  @IsOptional()
-  @IsNumber()
-  @Max(1000, { message: 'maxResults must not exceed 1000' })
   maxResults?: number;
 
   @ApiPropertyOptional({
-    type: String,
-    description: `local must be one of the following values: ${configuration.betfair.localeSupported.join(', ')}`,
+    enum: Locale, 
+    description: 'Locale (allowed values: en, da, de, it, pt, ru, es, sv)',
+    example: 'en', 
   })
   @IsOptional()
-  @IsString()
-  @IsIn(['en', 'da'], {
-    message: 'local must be one of the following values: en, da',
+  @Transform(({ value }) => value?.toLowerCase())
+  @IsEnum(Locale, {
+    message: `Locale must be one of the following values: ${Object.values(Locale).join(', ')}`,
   })
-  local?: string;
-
-  @ApiPropertyOptional({
-    type: Date,
-    description: 'Market Start Time To',
-  })
-  @IsOptional()
-  @IsDate()
-  @Type(() => Date)
-  marketStartTimeTo?: Date;
+  locale?: Locale;
 
   @ApiPropertyOptional({
     type: String,

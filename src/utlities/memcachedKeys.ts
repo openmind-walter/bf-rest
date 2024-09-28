@@ -1,3 +1,5 @@
+import configuration from "src/configuration"
+
 export const MARKET_CATALOGUE_PREFIX_KEY = 'mc_'
 export const BETFAIR_SESSION_PREFIX_KEY = 'betfair-token_'
 
@@ -16,6 +18,7 @@ const MATCHODDMARKETS = 'match_odd_Market'
 const IN_PLAY_MARKETS = 'in_play_Market';
 const EVENT_TYPE_MARKETS="event_type_markets"
 const MARKET="market"
+const MARKET_HIGhLIGHTS="market_highlights"
 export class CachedKeys {
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
@@ -81,5 +84,9 @@ export class CachedKeys {
   }
   static  getEventTypeMarkets(locale: string,eventTypeId) {
     return EVENT_TYPE_MARKETS+'_'+locale+'_'+eventTypeId;
+  }
+  static  getMarketHighLights(locale=configuration.betfair.defualtLocal,eventTypeIds:string,maxResults)
+  {
+    return MARKET_HIGhLIGHTS+"_"+locale+eventTypeIds+"_"+maxResults;
   }
 }

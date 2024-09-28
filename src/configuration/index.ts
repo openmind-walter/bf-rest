@@ -20,6 +20,7 @@ export default {
     eventMarketsTtl: 80,
     MatchOddMarkeTtl: 220,
     InPlayMarkeTtl: 120,
+    markethighLightsTtl:60,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',

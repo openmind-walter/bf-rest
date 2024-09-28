@@ -217,12 +217,13 @@ export class BetfairController {
 
 
   @Get('sportsMatchOddsAndWinHighlights')
+  @UsePipes(new ValidationPipe({ transform: true }))
   async getSportsMatchOddsAndWinHighlights(
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto
   ) {
     try {
       const response = await this.marketCatalogService.getHighLights(dto)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response.data)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }

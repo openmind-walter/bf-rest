@@ -377,24 +377,29 @@ export class MarketCatalogService {
   }
 
   async getHighLights(dto: GetSportsMatchOddsAndWinHighlightsQueryDto) {
-    // Get the current date and time and ddd 7 days to the current date
-    const now = new Date()
-    now.setDate(now.getDate() + 7)
-    const defaultMarketTimeTo = now.toISOString()
+    try {
 
-    const cachedSportsIds = await this.sportService.getCachedSportsID()
-    const sportIdsFromRequest = dto.sportsId.split(',') as unknown as number[]
-    const sportsIds = cachedSportsIds.filter((sportsId) =>
-      sportIdsFromRequest.includes(sportsId)
-    )
-    const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
-    return await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+      const cachedSportsIds = await this.sportService.getCachedSportsID()
+      const sportIdsFromRequest = dto.sportsId.split(',') as unknown as number[]
+      const sportsIds = cachedSportsIds.filter((sportsId) =>
+        sportIdsFromRequest.includes(sportsId)
+      )
+      const now = new Date()
+      now.setDate(now.getDate() +(Number( process.env.MARKET_BUFFER_DAYS) || 7))
+      const defaultMarketTimeTo = now.toISOString()
+      const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
+       const  {locale,maxResults}=dto;
+      const getHighLightsData=async(maxResults:number,marketStartTimeTo, sportsIds,  locale?)=>
+      {
+   // Get the current date and time and ddd 7 days to the current date
+    return  (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
       filter: {
         eventTypeIds: sportsIds,
         marketTypeCodes: ['MATCH_ODDS', 'WIN'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
         marketStartTime: {
           to: marketStartTimeTo,
         },
+        locale: locale || configuration.betfair.defualtLocal
       },
       marketProjection: [
         MarketProjection.EVENT,
@@ -406,14 +411,42 @@ export class MarketCatalogService {
         // MarketProjection.MARKET_DESCRIPTION,
       ],
       sort: 'FIRST_TO_START',
-      maxResults: dto.maxResults,
-      locale: dto.local,
-    })
+      maxResults,
+      locale,
+    }))?.data
+   
+    }
+    const cachedData = await this.redisMultiService.get(
+      configuration.redis.client.clientFrontEnd,
+      CachedKeys.getMarketHighLights(dto?.locale,sportsIds?.join(","),maxResults)
+    )
+    if (cachedData) {
+      this.checkCacheUpdate(
+        CachedKeys.getMarketHighLights(locale,sportsIds?.join(","),maxResults),
+       await  getHighLightsData(maxResults,marketStartTimeTo,sportsIds,locale),20, configuration.betfair.markethighLightsTtl
+      )
+      return JSON.parse(cachedData)
+    }
+    const markets =  await  getHighLightsData(maxResults,marketStartTimeTo,sportsIds,locale);
+    if (markets?.result?.length > 0)
+      this.redisMultiService.set(
+        configuration.redis.client.clientFrontEnd,
+        CachedKeys.getMarketHighLights(locale,sportsIds?.join(","),maxResults),
+        configuration.betfair.markethighLightsTtl,
+        JSON.stringify(markets)
+      )
+
+    return markets;
+  } catch (error) {
+    this.logger.error(
+      ` get high light : ${error}`,
+      MarketCatalogService.name
+    )
+  }
   }
 
   async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[],locale=configuration.betfair.defualtLocal) {
     try {
-      console.log(locale)
       const getMarkets = async () => {
         let startDate, endDate
         const currentDate = getUTCDate(new Date())
