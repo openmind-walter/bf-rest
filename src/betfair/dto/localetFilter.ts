@@ -1,16 +1,36 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
 
+  IsEnum,
   IsIn,
   IsOptional,
 } from 'class-validator';
-import configuration from 'src/configuration';
+
+
+export enum Locale {
+  EN = 'en',
+  DA = 'da',
+  DE = 'de',
+  IT = 'it',
+  PT = 'pt',
+  RU = 'ru',
+  ES = 'es',
+  SV = 'sv',
+}
 
 
 export class Localefilter {
-  @ApiPropertyOptional({ type: String })
+  @ApiPropertyOptional({
+    enum: Locale, 
+    description: 'Locale (allowed values: en, da, de, it, pt, ru, es, sv)',
+    example: 'en', 
+  })
   @IsOptional()
-  @IsIn(configuration.betfair.localeSupported, { message: `local must be one of the following values: ${configuration.betfair.localeSupported}` })
+  @Transform(({ value }) => value?.toLowerCase())
+  @IsEnum(Locale, {
+    message: `Locale must be one of the following values: ${Object.values(Locale).join(', ')}`,
+  })
   locale?: string;
 
 }

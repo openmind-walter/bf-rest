@@ -176,11 +176,11 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId)
+        CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId,    maxResults ? maxResults + 1 : 31)
       )
       if (cachedData) {
         this.checkCacheUpdate(
-          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId),
+          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId,    maxResults ? maxResults + 1 : 31),
           getOddmarkets,
           40,
           configuration.betfair.MatchOddMarkeTtl
@@ -191,7 +191,7 @@ export class MarketCatalogService {
       if (markets)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId),
+          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId, maxResults ? maxResults + 1 : 31),
           configuration.betfair.MatchOddMarkeTtl,
           JSON.stringify(markets)
         )

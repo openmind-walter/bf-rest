@@ -69,8 +69,8 @@ export class CachedKeys {
     return eventTypes ? dateType + '_'+locale+"_" + eventTypes : dateType+'_'+locale
   }
 
-  static getMatchOddMarketsCacheKey(eventType,locale) {
-    return MATCHODDMARKETS+'_'+locale + '_' + eventType
+  static getMatchOddMarketsCacheKey(eventType,locale,  maxResults) {
+    return MATCHODDMARKETS+'_'+locale + '_' + eventType+"_"+maxResults
   }
 
   static getInPlayMarkets(locale:string,date: 'today' | 'tomorrow', eventTypes?: string) {
