@@ -1,14 +1,12 @@
 import { Controller, Get } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
 import { ApiMessage, ApiResponseDto } from 'src/common'
-import { AuthBetfairService } from './services/auth.betfair.service'
 import { OrderService } from './services/order.service'
 
 @ApiTags('Account')
 @Controller('account')
 export class AccountController {
   constructor(
-    private authBetfairService: AuthBetfairService,
     private orderService: OrderService
   ) {}
 

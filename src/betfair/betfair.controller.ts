@@ -20,6 +20,7 @@ import { MarketCatalogService } from './services/market.catalog.service'
 import { OrderService } from './services/order.service'
 import { GetSettledOrderDto } from './dto/getSettledOrderDto'
 import { BetStatus } from 'src/models'
+import { Localefilter } from './dto/localetFilter'
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -137,16 +138,6 @@ export class BetfairController {
     }
   }
 
-  @Get('event-type-markets/:eventTypeId')
-  async getMarketByEventType(@Param('eventTypeId') eventTypeId: string) {
-    try {
-      const response =
-        await this.marketCatalogService.getMarketByEventType(eventTypeId)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response)
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
-    }
-  }
 
   @Get('market_status')
   async getMarkets(@Query() marketStatusFilter: MarketStatusFilter) {
@@ -157,14 +148,11 @@ export class BetfairController {
       if (idArray.length === 0) {
         throw new NotFoundException('No valid IDs provided')
       }
-      let markets = await this.marketCatalogService.getMarkets(
+      let repoponse = await this.marketCatalogService.getMarkets(
         idArray,
         marketStatusFilter?.local
       )
-      markets = markets?.length == 1 ? markets[0] : markets
-      if (!markets) {
-        throw new NotFoundException(`Market with IDs not found`)
-      }
+     const  markets =  repoponse?.length == 1 ?  repoponse[0] :  repoponse
       return new ApiResponseDto(ApiMessage.SUCCESS, markets)
     } catch (err) {
       return err.status == 404
@@ -187,14 +175,15 @@ export class BetfairController {
   })
   async getMatchOddsMarketByEventType(
     @Param('eventTypeId') eventTypeId: string,
-    @Query('maxResults', new DefaultValuePipe(10), ParseIntPipe)
-    maxResults?: number
+    @Query('maxResults', new DefaultValuePipe(10), ParseIntPipe) maxResults?: number,
+    @Query() locaFilter?: Localefilter
   ) {
     try {
       const response =
         await this.marketCatalogService.getMatchOddsMarketByEventType(
           eventTypeId,
-          maxResults
+          maxResults,
+          locaFilter?.locale
         )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -203,10 +192,10 @@ export class BetfairController {
   }
 
   @Get('in-play-markets')
-  async getInPlay(@Query('eventTypeIds') eventTypeIds: string) {
+  async getInPlay(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
-      const response = await this.marketCatalogService.getInPlayMarkets(ids)
+      const response = await this.marketCatalogService.getInPlayMarkets(ids,locaFilter?.locale)
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       console.log(err)
@@ -215,45 +204,39 @@ export class BetfairController {
   }
 
   @Get('event-markets/:eventId')
-  async getMarketByEvent(@Param('eventId') eventId: string) {
+  async getMarketByEvent(@Param('eventId') eventId: string, @Query() locaFilter?: Localefilter) {
     try {
       const response =
-        await this.marketCatalogService.getMarketsByEvent(eventId)
+        await this.marketCatalogService.getMarketsByEvent(eventId,locaFilter?.locale)
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
   }
 
-  @Get('event-type-events/:eventTypeId')
-  async getEventByEventType(@Param('eventTypeId') eventTypeId: string) {
-    try {
-      const response =
-        await this.marketCatalogService.getEventsByEventType(eventTypeId)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response)
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
-    }
-  }
+
 
   @Get('sportsMatchOddsAndWinHighlights')
+  @UsePipes(new ValidationPipe({ transform: true }))
   async getSportsMatchOddsAndWinHighlights(
     @Query() dto: GetSportsMatchOddsAndWinHighlightsQueryDto
   ) {
     try {
       const response = await this.marketCatalogService.getHighLights(dto)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response.data)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
   }
   @Get('today-markets')
-  async getTodayMarkets(@Query('eventTypeIds') eventTypeIds: string) {
+  async getTodayMarkets(@Query('eventTypeIds') eventTypeIds: string,
+  @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
         'today',
-        ids
+        ids,
+        locaFilter?.locale
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -262,12 +245,13 @@ export class BetfairController {
   }
 
   @Get('tomorrow-markets')
-  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string) {
+  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string ,@Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
         'tomorrow',
-        ids
+        ids,
+        locaFilter?.locale
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -276,12 +260,11 @@ export class BetfairController {
   }
 
   @Get('next-race/:eventTypeId')
-  // @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-  // @CacheTTL(20*1000)
-  async getNextRace(@Param('eventTypeId') eventTypeId: number) {
+  async getNextRace(@Param('eventTypeId') eventTypeId: number,@Query() locaFilter?: Localefilter) {
     try {
       const response = await this.marketCatalogService.getNextRace(
-        Number(eventTypeId)
+        Number(eventTypeId),
+        locaFilter?.locale
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {

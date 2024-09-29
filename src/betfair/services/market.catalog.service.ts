@@ -157,7 +157,7 @@ export class MarketCatalogService {
     }
   }
 
-  async getMatchOddsMarketByEventType(eventTypeId, maxResults?: number) {
+  async getMatchOddsMarketByEventType(eventTypeId, maxResults?: number,locale=configuration.betfair.defualtLocal) {
     try {
       const getOddmarkets = async () => {
         const eventTypeIds = [eventTypeId]
@@ -170,17 +170,17 @@ export class MarketCatalogService {
           )
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,
-          configuration.betfair.defualtLocal
+          locale
         )) as MarketCatalogue[]
         return response?.length ? response : []
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMatchOddMarketsCacheKey(eventTypeId)
+        CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId,    maxResults ? maxResults + 1 : 31)
       )
       if (cachedData) {
         this.checkCacheUpdate(
-          CachedKeys.getMatchOddMarketsCacheKey(eventTypeId),
+          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId,    maxResults ? maxResults + 1 : 31),
           getOddmarkets,
           40,
           configuration.betfair.MatchOddMarkeTtl
@@ -191,7 +191,7 @@ export class MarketCatalogService {
       if (markets)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getMatchOddMarketsCacheKey(eventTypeId),
+          CachedKeys.getMatchOddMarketsCacheKey(locale,eventTypeId, maxResults ? maxResults + 1 : 31),
           configuration.betfair.MatchOddMarkeTtl,
           JSON.stringify(markets)
         )
@@ -204,7 +204,7 @@ export class MarketCatalogService {
     }
   }
 
-  async getInPlayMarkets(eventTypeIdsParms) {
+  async getInPlayMarkets(eventTypeIdsParms,locale=configuration.betfair.defualtLocal) {
     try {
       const getInplaymarkets = async () => {
         const eventTypeIds =
@@ -223,8 +223,7 @@ export class MarketCatalogService {
           )
 
         const marketList = (await this.listMarketCatalog(
-          getMarketCatalogDto,
-          configuration.betfair.defualtLocal
+          getMarketCatalogDto,locale
         )) as MarketCatalogue[]
         if (marketList?.length > 0) {
           const inPlayMarkets = new EventTypeMarketDto()
@@ -245,11 +244,11 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getInPlayMarkets(eventTypeIdsParms?.join(','))
+        CachedKeys.getInPlayMarkets(locale,eventTypeIdsParms?.join(','))
       )
       if (cachedData) {
         this.checkCacheUpdate(
-          CachedKeys.getInPlayMarkets(eventTypeIdsParms?.join(',')),
+          CachedKeys.getInPlayMarkets(locale,eventTypeIdsParms?.join(',')),
           getInplaymarkets,
           20,
           configuration.betfair.InPlayMarkeTtl
@@ -260,7 +259,7 @@ export class MarketCatalogService {
       if (markets)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getInPlayMarkets(eventTypeIdsParms?.join(',')),
+          CachedKeys.getInPlayMarkets(locale,eventTypeIdsParms?.join(',')),
           configuration.betfair.InPlayMarkeTtl,
           JSON.stringify(markets)
         )
@@ -274,52 +273,7 @@ export class MarketCatalogService {
     }
   }
 
-  async getMarketByEventType(eventTypeId: string) {
-    try {
-      const storedMcCatalogs = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(
-          configuration.betfair.defualtLocal
-        )
-      )
-      let marketCatalogs = []
-      if (storedMcCatalogs) {
-        marketCatalogs = JSON.parse(storedMcCatalogs)
-        marketCatalogs = marketCatalogs.filter(
-          (m) => eventTypeId == m.eventType.id
-        )
-        return marketCatalogs?.length > 0 ? marketCatalogs : []
-      } else return []
-    } catch (error) {
-      this.logger.error(
-        `get Market By Event Type : ${error}`,
-        MarketCatalogService.name
-      )
-    }
-  }
-
-  /**
-   * Retrieves the market catalogue for specific market IDs.
-   * @param marketIds The IDs of the market.
-   * @returns The market catalogue for the specified market IDs.
-   */
-  private async getCacheMarketcatalogs(
-    local = configuration.betfair.defualtLocal
-  ) {
-    try {
-      const data = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(local)
-      )
-      return (data ? JSON.parse(data) : []) as MarketCatalogue[]
-    } catch (error) {
-      this.logger.error(
-        `Error getCacheMarketcatalogs : ${error}`,
-        MarketCatalogService.name
-      )
-      throw new InternalServerErrorException(error.message)
-    }
-  }
+ 
 
   /**
    * Retrieves the market catalogue for aspecific market IDs.
@@ -330,27 +284,38 @@ export class MarketCatalogService {
    */
   async getMarkets(marketIds: string[], local?) {
     try {
-      let marketCatalogs = await this.getCacheMarketcatalogs(local)
-      if (
-        marketCatalogs.length > 0 &&
-        marketCatalogs?.filter((p) => marketIds.includes(p.marketId)).length ==
-        marketIds.length
-      ) {
-        marketCatalogs = marketCatalogs?.filter((p) =>
-          marketIds.includes(p.marketId)
-        )
-        return marketCatalogs
-      } else {
+      const getMarkets=async (marketIds: string[])=>{
         const getMarketCatalogDto =
-          GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketIds: marketIds },
-            this.COMMON_PROJECTION,
-            MarketSort.FIRST_TO_START,
-            marketIds.length
-          )
-        const data = await this.listMarketCatalog(getMarketCatalogDto, local)
-        return data
+        GetMarketCatalogDto.getMarketCatalogDtoInstance(
+          { marketIds: marketIds },
+          this.COMMON_PROJECTION,
+          MarketSort.FIRST_TO_START,
+          marketIds.length
+        )
+      const data = await this.listMarketCatalog(getMarketCatalogDto, local)
+      return data
       }
+      const markets:MarketCatalogue[]=[];
+      const notFoundMarketIds:string[]=[];
+    
+      for ( let  marketId of marketIds)
+         {
+          const  market=await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
+                                         CachedKeys.getMarket(local,marketId));
+             if(market) markets.push(JSON.parse(market))
+              else  notFoundMarketIds.push(marketId)
+         }
+     if( notFoundMarketIds.length>0)
+     {
+    const   marketNs=(await getMarkets(notFoundMarketIds)) as  MarketCatalogue[];
+    if(marketNs?.length>0)
+    { await Promise.all(marketNs.map(market=>this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+       CachedKeys.getMarket(local,market.marketId),configuration.betfair.marketTtl,JSON.stringify(market))));
+       markets.push(...marketNs);
+     }
+       }
+  
+       return  markets    
     } catch (error) {
       this.logger.error(
         `Error get  Markets : ${error}`,
@@ -359,51 +324,6 @@ export class MarketCatalogService {
     }
   }
 
-  /**
-   * Retrieves updated market catalog.
-   * @param maxResults Maximum number of results to retrieve.
-   * @param local Locale for the request.
-   * @returns A list of updated market catalogs.
-   */
-  async getMarketUpdate(
-    maxResults = configuration.betfair.marketCatalogNumberMarketsPerRequest,
-    local = configuration.betfair.defualtLocal,
-    eventTypeIdsParms?,
-    marketStartTimeTo?
-  ) {
-    try {
-      const until_date = process.env.MARKET_BUFFER_DAYS
-        ? Number(process.env.MARKET_BUFFER_DAYS)
-        : 7
-      const cuurentDate = getUTCDate(new Date())
-      const eventTypeIds = eventTypeIdsParms.length
-        ? eventTypeIdsParms
-        : await this.sportService.getCachedSportsID()
-
-      const getMarketCatalogDto =
-        GetMarketCatalogDto.getMarketCatalogDtoInstance(
-          marketStartTimeTo
-            ? { marketStartTime: { to: cuurentDate }, eventTypeIds }
-            : {
-              marketStartTime: { to: add(cuurentDate, { days: until_date }) },
-              eventTypeIds,
-            },
-          this.COMMON_PROJECTION,
-          MarketSort.FIRST_TO_START,
-          maxResults
-        )
-      return (await this.listMarketCatalog(
-        getMarketCatalogDto,
-        local
-      )) as MarketCatalogue[]
-    } catch (error) {
-      this.logger.error(
-        `Error get market  update : ${error}`,
-        MarketCatalogService.name
-      )
-      throw new InternalServerErrorException(error.message)
-    }
-  }
 
   /**
    * Retrieves the market catalogue for aspecific market IDs.
@@ -428,11 +348,11 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getEventMarketsCacheKey(eventId)
+        CachedKeys.getEventMarketsCacheKey(local,eventId)
       )
       if (cachedData) {
         this.checkCacheUpdate(
-          CachedKeys.getEventMarketsCacheKey(eventId),
+          CachedKeys.getEventMarketsCacheKey(local,eventId),
           getEventMarkets,
           20,
           configuration.betfair.eventMarketsTtl
@@ -443,7 +363,7 @@ export class MarketCatalogService {
       if (markets)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getEventMarketsCacheKey(eventId),
+          CachedKeys.getEventMarketsCacheKey(local,eventId),
           configuration.betfair.eventMarketsTtl,
           JSON.stringify(markets)
         )
@@ -457,24 +377,29 @@ export class MarketCatalogService {
   }
 
   async getHighLights(dto: GetSportsMatchOddsAndWinHighlightsQueryDto) {
-    // Get the current date and time and ddd 7 days to the current date
-    const now = new Date()
-    now.setDate(now.getDate() + 7)
-    const defaultMarketTimeTo = now.toISOString()
+    try {
 
-    const cachedSportsIds = await this.sportService.getCachedSportsID()
-    const sportIdsFromRequest = dto.sportsId.split(',') as unknown as number[]
-    const sportsIds = cachedSportsIds.filter((sportsId) =>
-      sportIdsFromRequest.includes(sportsId)
-    )
-    const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
-    return await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+      const cachedSportsIds = await this.sportService.getCachedSportsID()
+      const sportIdsFromRequest = dto.sportsId.split(',') as unknown as number[]
+      const sportsIds = cachedSportsIds.filter((sportsId) =>
+        sportIdsFromRequest.includes(sportsId)
+      )
+      const now = new Date()
+      now.setDate(now.getDate() +(Number( process.env.MARKET_BUFFER_DAYS) || 7))
+      const defaultMarketTimeTo = now.toISOString()
+      const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
+       const  {locale,maxResults}=dto;
+      const getHighLightsData=async(maxResults:number,marketStartTimeTo, sportsIds,  locale?)=>
+      {
+   // Get the current date and time and ddd 7 days to the current date
+    return  (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
       filter: {
         eventTypeIds: sportsIds,
         marketTypeCodes: ['MATCH_ODDS', 'WIN'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
         marketStartTime: {
           to: marketStartTimeTo,
         },
+        locale: locale || configuration.betfair.defualtLocal
       },
       marketProjection: [
         MarketProjection.EVENT,
@@ -486,12 +411,41 @@ export class MarketCatalogService {
         // MarketProjection.MARKET_DESCRIPTION,
       ],
       sort: 'FIRST_TO_START',
-      maxResults: dto.maxResults,
-      locale: dto.local,
-    })
+      maxResults,
+      locale,
+    }))?.data
+   
+    }
+    const cachedData = await this.redisMultiService.get(
+      configuration.redis.client.clientFrontEnd,
+      CachedKeys.getMarketHighLights(dto?.locale,sportsIds?.join(","),maxResults)
+    )
+    if (cachedData) {
+      this.checkCacheUpdate(
+        CachedKeys.getMarketHighLights(locale,sportsIds?.join(","),maxResults),
+       await  getHighLightsData(maxResults,marketStartTimeTo,sportsIds,locale),20, configuration.betfair.markethighLightsTtl
+      )
+      return JSON.parse(cachedData)
+    }
+    const markets =  await  getHighLightsData(maxResults,marketStartTimeTo,sportsIds,locale);
+    if (markets?.result?.length > 0)
+      this.redisMultiService.set(
+        configuration.redis.client.clientFrontEnd,
+        CachedKeys.getMarketHighLights(locale,sportsIds?.join(","),maxResults),
+        configuration.betfair.markethighLightsTtl,
+        JSON.stringify(markets)
+      )
+
+    return markets;
+  } catch (error) {
+    this.logger.error(
+      ` get high light : ${error}`,
+      MarketCatalogService.name
+    )
+  }
   }
 
-  async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[]) {
+  async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[],locale=configuration.betfair.defualtLocal) {
     try {
       const getMarkets = async () => {
         let startDate, endDate
@@ -529,7 +483,7 @@ export class MarketCatalogService {
 
         let marketList = (await this.listMarketCatalog(
           getMarketCatalogDto,
-          configuration.betfair.defualtLocal
+         locale
         )) as MarketCatalogue[]
 
         marketList = marketList?.map((market) => {
@@ -555,11 +509,12 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getTodayTomorrowMarkets(date, eventTypeIdsParms?.join(','))
+        CachedKeys.getTodayTomorrowMarkets(locale,date, eventTypeIdsParms?.join(','))
       )
       if (cachedData) {
         this.checkCacheUpdate(
           CachedKeys.getTodayTomorrowMarkets(
+            locale,
             date,
             eventTypeIdsParms?.join(',')
           ),
@@ -576,6 +531,7 @@ export class MarketCatalogService {
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           CachedKeys.getTodayTomorrowMarkets(
+            locale,
             date,
             eventTypeIdsParms?.join(',')
           ),
@@ -594,7 +550,7 @@ export class MarketCatalogService {
     }
   }
 
-  async getNextRace(eventTypeId: number) {
+  async getNextRace(eventTypeId: number,locale) {
     try {
       const getData = async () => {
         const startDate = getUTCDate(new Date(Date.now()))
@@ -618,6 +574,7 @@ export class MarketCatalogService {
             ],
             sort: 'FIRST_TO_START',
             maxResults: 100,
+            locale,
           }
         )
 
@@ -637,11 +594,11 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getNextRace(eventTypeId)
+        CachedKeys.getNextRace(locale,eventTypeId)
       )
       if (cachedData) {
         this.checkCacheUpdate(
-          CachedKeys.getNextRace(eventTypeId),
+          CachedKeys.getNextRace(locale,eventTypeId),
           getData,
           30,
           configuration.betfair.nextraceTtl
@@ -652,7 +609,7 @@ export class MarketCatalogService {
       if (markets?.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getNextRace(eventTypeId),
+          CachedKeys.getNextRace(locale,eventTypeId),
           configuration.betfair.nextraceTtl,
           JSON.stringify(markets)
         )
@@ -667,7 +624,7 @@ export class MarketCatalogService {
     }
   }
 
-  async searchEvent(keyword: string, eventTypes?: number[]) {
+  async searchEvent(keyword: string, eventTypes?: number[],locale=configuration.betfair.defualtLocal) {
     try {
       const sportsIds =
         eventTypes?.length == 0
@@ -679,6 +636,7 @@ export class MarketCatalogService {
           textQuery: `${keyword}`,
           to: add(getUTCDate(new Date()), { days: 3 }),
         },
+        locale
       }
 
       const response = await this.bettingApi(Operation.LIST_EVENTS, params)

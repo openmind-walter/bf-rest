@@ -5,37 +5,38 @@ import { MarketCatalogService } from './market.catalog.service';
 import { LoggerService } from 'src/common';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
+import configuration from 'src/configuration';
 
 
 @Injectable()
-export class MarketEventService { 
-    constructor( private navigationService:NavigationService, private marketCatalogService:MarketCatalogService ,private logger:LoggerService) { }
+export class MarketEventService {
+  constructor(private navigationService: NavigationService, private marketCatalogService: MarketCatalogService, private logger: LoggerService) { }
 
 
-    /**
- * Retrieves event and market details based on the given event ID.
- *
- * @param id - The ID of the event to retrieve details for.
- * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
- */
+  /**
+* Retrieves event and market details based on the given event ID.
+*
+* @param id - The ID of the event to retrieve details for.
+* @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
+*/
 
-  async getEventMarket(id,local?) {
-    const eventTypes = await this.navigationService.getFilterdRootMenu()
+  async getEventMarket(id, locale = configuration.betfair.defualtLocal) {
+    const eventTypes = await this.navigationService.getFilterdRootMenu(undefined, locale)
     if (eventTypes) {
-      const eventNav = findNavEvent(eventTypes, id) 
-      if (!eventNav) return []   
+      const eventNav = findNavEvent(eventTypes, id)
+      if (!eventNav) return []
       const { event, parent } = eventNav;
-      let  markets = await this.marketCatalogService.getMarketsByEvent(id,local);
+      let markets = await this.marketCatalogService.getMarketsByEvent(id, locale);
       if (markets) {
         const matchOddsIndex = markets.findIndex(m => m?.marketName === "Match Odds");
         if (matchOddsIndex !== -1) {
-          const [matchOddsMenu] = markets .splice(matchOddsIndex, 1);
+          const [matchOddsMenu] = markets.splice(matchOddsIndex, 1);
           markets.unshift(matchOddsMenu);
         }
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
         marketEvent.name = event.name
-        marketEvent.countryCode=  markets[0]?.event?.countryCode
+        marketEvent.countryCode = markets[0]?.event?.countryCode
         marketEvent.openDate = markets[0]?.event?.openDate
         marketEvent.timezone = markets[0]?.event?.timezone
         marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
