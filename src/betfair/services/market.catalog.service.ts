@@ -718,7 +718,7 @@ export class MarketCatalogService {
         } else {
           const passedValue = updateApi?.name || JSON.stringify(updateApi);
          this.logger.error(
-        ``Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}``,
+        `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
         MarketCatalogService.name
       )
         }
