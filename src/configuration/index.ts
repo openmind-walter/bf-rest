@@ -8,17 +8,19 @@ export default {
     },
     localeSupported: [
       'en',
-      //  'da'
-      //  'de',  'it', 'pt', 'ru', 'es', 'sv'
+      'da',
+      'de', 'it', 'pt', 'ru', 'es', 'sv'
     ],
     defualtLocal: 'en',
-    marketCatalogueTtl: 330,
+    marketCatalogueTtl: 30,
     nextraceTtl: 120,
     todayMarketsTtl: 220,
     tomorrowMarketsTtl: 600,
+    marketTtl:300,
     eventMarketsTtl: 80,
     MatchOddMarkeTtl: 220,
     InPlayMarkeTtl: 120,
+    markethighLightsTtl:60,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',

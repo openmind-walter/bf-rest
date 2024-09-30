@@ -16,24 +16,10 @@ export class MarketUpdateController implements OnModuleInit {
   async onModuleInit() {
     this.activeSportUpdate()
     this.naviagationUpdate();
-    this.marketUpdate();
     this.whiteLabelsActiveSportUpdate();
   }
 
 
-  @Get('market')
-  async marketUpdate() {
-    try {
-
-      this.marketUpdateQueue.add('update-market-catalogues', {}, {
-        removeOnComplete: true,
-        removeOnFail: true,
-      });
-      return new ApiResponseDto(ApiMessage.SUCCESS, ' market updated ');
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
-    }
-  }
 
 
   @Get('naviagation')

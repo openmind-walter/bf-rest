@@ -1,9 +1,11 @@
 export * from './memcachedKeys';
+export * from './customLocale';
 import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as checkIsToday } from 'date-fns';
 
 
 import { format } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
+import configuration from 'src/configuration';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -178,8 +180,8 @@ export function replaceMonthWithFullName(fixture: string): string {
 
 export function generateFixtureId(i: number): string {
   const baseNumber = 310679252903082250n;
-  const sum = baseNumber + BigInt(i); // Add the passed value (i) to the base number
-  const sumStr = sum.toString(); // Convert the result to a string
+  const sum = baseNumber + BigInt(i);
+  const sumStr = sum.toString();
 
   const maxLength = 18;
 
@@ -204,4 +206,15 @@ export function getUniqueFromStringList(arr: string[]): string[] {
 }
 export function getSanitizedRedisUrl(redisUrl: string): string {
   return redisUrl.endsWith('/') ? redisUrl.slice(0, -1) : redisUrl;
+}
+
+
+
+export function getSupportedLocales() {
+  return configuration.betfair.localeSupported;
+  //  process.env.SUPPORTED_LOCALES ? process.env.SUPPORTED_LOCALES.split(',') : [configuration.betfair.defualtLocal];
+}
+
+export function getNavigationUrl(locale: string) {
+  return `https://api.betfair.com/exchange/betting/rest/v1/${locale ? locale : configuration.betfair.defualtLocal}/navigation/menu.json`
 }
