@@ -694,34 +694,46 @@ export class MarketCatalogService {
    */
 
   async checkCacheUpdate(
-    redisKey: string,
-    updateApi: () => Promise<any>,
-    ttlThreshold: number = 30,
-    cacheTTL: number = 360
-  ): Promise<void> {
-    const redisClient = configuration.redis.client.clientFrontEnd
+  redisKey: string,
+  updateApi: any, // Accept any type to handle non-function cases
+  ttlThreshold: number = 30,
+  cacheTTL: number = 360
+): Promise<void> {
+  const redisClient = configuration.redis.client.clientFrontEnd;
 
-    try {
-      await this.bfMutex
-      this.bfMutex = (async () => {
-        const ttl = await this.redisMultiService.getTTL(redisClient, redisKey)
-        if (ttl < ttlThreshold) {
-          const updatedData = await updateApi()
+  try {
+    await this.bfMutex;
+    this.bfMutex = (async () => {
+      const ttl = await this.redisMultiService.getTTL(redisClient, redisKey);
+
+      if (ttl < ttlThreshold) {
+        if (typeof updateApi === 'function') { 
+          const updatedData = await updateApi();
           await this.redisMultiService.set(
             redisClient,
             redisKey,
             cacheTTL,
             JSON.stringify(updatedData)
-          )
-        }
-      })()
-
-      await this.bfMutex
-    } catch (error) {
-      this.logger.error(
-        `Error fetching or updating cache for ke : ${error}`,
+          );
+        } else {
+          const passedValue = updateApi?.name || JSON.stringify(updateApi);
+         this.logger.error(
+        `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
         MarketCatalogService.name
       )
-    }
+        }
+      }
+    })();
+
+    await this.bfMutex;
+  } catch (error) {
+    const functionName = updateApi?.name || 'Unknown Function/Value';
+    this.logger.error(
+      `Error fetching or updating cache in function "${functionName}": ${error}`,
+      MarketCatalogService.name
+    );
   }
+}
+
+
 }
