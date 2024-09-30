@@ -31,7 +31,7 @@ export class NavigationService {
       if (sportsIds?.length > 0) {
         const cachedData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey(locale))
         if (cachedData) {
-          this.checkCacheUpdate(
+          this.redisMultiService.checkCacheUpdate(
             CachedKeys.getBetfairNavigationCacheKey(locale),
             async () => await this.getNavigationMenu(locale),
             120,
@@ -326,63 +326,6 @@ export class NavigationService {
 
     const soccerFixturesData = await this.getSoccerFixtures(locale)
     return soccerFixturesData?.find(m => m?.id == id)
-  }
-
-
-  navMutex = Promise.resolve()
-
-  /**
-   * Ensures cache is updated when necessary by checking the TTL (time to live) of a Redis key
-   * and calling an external API (Betfair) if the TTL is below a certain threshold.
-   *
-   * @param {string} redisKey - The key used to store and retrieve data from Redis.
-   * @param {() => Promise<any>} updateApi - A function that calls the Betfair API to fetch updated data.
-   * @param {number} [ttlThreshold=30] - The TTL threshold (in seconds) below which the cache will be updated. Default is 30 seconds.
-   * @param {number} [cacheTTL=360] - The new TTL (in seconds) for the Redis key when the cache is updated. Default is 360 seconds.
-   *
-   * @returns {Promise<void>} - No return value as the function is focused on updating the cache.
-   */
-
-  async checkCacheUpdate(
-    redisKey: string,
-    updateApi: any, // Accept any type to handle non-function cases
-    ttlThreshold: number = 30,
-    cacheTTL: number = 360
-  ): Promise<void> {
-    const redisClient = configuration.redis.client.clientFrontEnd;
-
-    try {
-      await this.navMutex
-      this.navMutex = (async () => {
-        const ttl = await this.redisMultiService.getTTL(redisClient, redisKey);
-
-        if (ttl < ttlThreshold) {
-          if (typeof updateApi === 'function') {
-            const updatedData = await updateApi();
-            await this.redisMultiService.set(
-              redisClient,
-              redisKey,
-              cacheTTL,
-              JSON.stringify(updatedData)
-            );
-          } else {
-            const passedValue = updateApi?.name || JSON.stringify(updateApi);
-            this.logger.error(
-              `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
-              MarketCatalogService.name
-            )
-          }
-        }
-      })();
-
-      await this.navMutex
-    } catch (error) {
-      const functionName = updateApi?.name || 'Unknown Function/Value';
-      this.logger.error(
-        `Error fetching or updating cache in function "${functionName}": ${error}`,
-        MarketCatalogService.name
-      );
-    }
   }
 
 

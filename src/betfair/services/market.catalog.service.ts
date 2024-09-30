@@ -179,7 +179,7 @@ export class MarketCatalogService {
         CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults ? maxResults + 1 : 31)
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults ? maxResults + 1 : 31),
           getOddmarkets,
           40,
@@ -247,7 +247,7 @@ export class MarketCatalogService {
         CachedKeys.getInPlayMarkets(locale, eventTypeIdsParms?.join(','))
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getInPlayMarkets(locale, eventTypeIdsParms?.join(',')),
           getInplaymarkets,
           20,
@@ -349,7 +349,7 @@ export class MarketCatalogService {
         CachedKeys.getEventMarketsCacheKey(local, eventId)
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getEventMarketsCacheKey(local, eventId),
           getEventMarkets,
           20,
@@ -418,7 +418,7 @@ export class MarketCatalogService {
         CachedKeys.getMarketHighLights(dto?.locale, sportsIds?.join(","), maxResults)
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getMarketHighLights(locale, sportsIds?.join(","), maxResults),
           async () => await getHighLightsData(maxResults, marketStartTimeTo, sportsIds, locale), 20, configuration.betfair.markethighLightsTtl
         )
@@ -509,7 +509,7 @@ export class MarketCatalogService {
         CachedKeys.getTodayTomorrowMarkets(locale, date, eventTypeIdsParms?.join(','))
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getTodayTomorrowMarkets(
             locale,
             date,
@@ -594,7 +594,7 @@ export class MarketCatalogService {
         CachedKeys.getNextRace(locale, eventTypeId)
       )
       if (cachedData) {
-        this.checkCacheUpdate(
+        this.redisMultiService.checkCacheUpdate(
           CachedKeys.getNextRace(locale, eventTypeId),
           getData,
           30,
@@ -674,63 +674,5 @@ export class MarketCatalogService {
       )
     }
   }
-
-  // Mutex initialized to ensure sequential cache updates
-  bfMutex = Promise.resolve()
-
-  /**
-   * Ensures cache is updated when necessary by checking the TTL (time to live) of a Redis key
-   * and calling an external API (Betfair) if the TTL is below a certain threshold.
-   *
-   * @param {string} redisKey - The key used to store and retrieve data from Redis.
-   * @param {() => Promise<any>} updateApi - A function that calls the Betfair API to fetch updated data.
-   * @param {number} [ttlThreshold=30] - The TTL threshold (in seconds) below which the cache will be updated. Default is 30 seconds.
-   * @param {number} [cacheTTL=360] - The new TTL (in seconds) for the Redis key when the cache is updated. Default is 360 seconds.
-   *
-   * @returns {Promise<void>} - No return value as the function is focused on updating the cache.
-   */
-
-  async checkCacheUpdate(
-    redisKey: string,
-    updateApi: any, // Accept any type to handle non-function cases
-    ttlThreshold: number = 30,
-    cacheTTL: number = 360
-  ): Promise<void> {
-    const redisClient = configuration.redis.client.clientFrontEnd;
-
-    try {
-      await this.bfMutex;
-      this.bfMutex = (async () => {
-        const ttl = await this.redisMultiService.getTTL(redisClient, redisKey);
-
-        if (ttl < ttlThreshold) {
-          if (typeof updateApi === 'function') {
-            const updatedData = await updateApi();
-            await this.redisMultiService.set(
-              redisClient,
-              redisKey,
-              cacheTTL,
-              JSON.stringify(updatedData)
-            );
-          } else {
-            const passedValue = updateApi?.name || JSON.stringify(updateApi);
-            this.logger.error(
-              `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
-              MarketCatalogService.name
-            )
-          }
-        }
-      })();
-
-      await this.bfMutex;
-    } catch (error) {
-      const functionName = updateApi?.name || 'Unknown Function/Value';
-      this.logger.error(
-        `Error fetching or updating cache in function "${functionName}": ${error}`,
-        MarketCatalogService.name
-      );
-    }
-  }
-
 
 }
