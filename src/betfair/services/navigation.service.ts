@@ -29,17 +29,34 @@ export class NavigationService {
     try {
       const sportsIds = domain_name ? await this.sportService.getSportOfDomainName(domain_name) : await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
-        const rootMenuString = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey(locale))
-
-        if (rootMenuString) {
-          const rootMenu = JSON.parse(rootMenuString);
+        const cachedData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey(locale))
+        if (cachedData) {
+          this.checkCacheUpdate(
+            CachedKeys.getBetfairNavigationCacheKey(locale),
+            async () => await this.getNavigationMenu(locale),
+            120,
+            configuration.betfair.naviagtionTtl
+          )
+          const rootMenu = JSON.parse(cachedData);
           return findEventTypesById(rootMenu, sportsIds)
+        }
+
+
+
+        const node = await this.getNavigationMenu(locale);
+        if (node) {
+          this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
+            CachedKeys.getBetfairNavigationCacheKey(locale),
+            configuration.betfair.naviagtionTtl,
+            JSON.stringify(node),
+          );
+          return findEventTypesById(node, sportsIds)
         }
       }
       return [];
     } catch (error) {
       this.logger.error(
-        `Error   navigation getGroup ${error}`,
+        `Error   navigation  get Filterd Root Menu ${error}`,
         NavigationService.name,
       );
     }
@@ -66,17 +83,17 @@ export class NavigationService {
         token,
         app_key,
       ))?.data;
-      if (node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object'))
-        return await this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-          CachedKeys.getBetfairNavigationCacheKey(locale),
-          29900,
-          JSON.stringify(node),
-        );
+      if (node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object')) {
+
+        return node;
+      }
       else {
+
         this.logger.error(
           `Unable  to get navigation menu  from Betfair API`,
           NavigationService.name,
         );
+
         return Promise.reject()
       }
     } catch (err) {
@@ -251,7 +268,7 @@ export class NavigationService {
   async search(page, size, keyword: string, eventTypeIds?: string, locale = configuration.betfair.defualtLocal) {
     try {
       const sportTypeIds = eventTypeIds?.split(',');
-      const events = await this.marketCatlogService.searchEvent(keyword.trim(), sportTypeIds?.map(p => Number(p)),locale)
+      const events = await this.marketCatlogService.searchEvent(keyword.trim(), sportTypeIds?.map(p => Number(p)), locale)
       const eventTypes = await this.getFilterdRootMenu(undefined, locale)
       if (!eventTypes) return []
       const result = searchEventParent(eventTypes, events, sportTypeIds);
@@ -309,6 +326,63 @@ export class NavigationService {
 
     const soccerFixturesData = await this.getSoccerFixtures(locale)
     return soccerFixturesData?.find(m => m?.id == id)
+  }
+
+
+  navMutex = Promise.resolve()
+
+  /**
+   * Ensures cache is updated when necessary by checking the TTL (time to live) of a Redis key
+   * and calling an external API (Betfair) if the TTL is below a certain threshold.
+   *
+   * @param {string} redisKey - The key used to store and retrieve data from Redis.
+   * @param {() => Promise<any>} updateApi - A function that calls the Betfair API to fetch updated data.
+   * @param {number} [ttlThreshold=30] - The TTL threshold (in seconds) below which the cache will be updated. Default is 30 seconds.
+   * @param {number} [cacheTTL=360] - The new TTL (in seconds) for the Redis key when the cache is updated. Default is 360 seconds.
+   *
+   * @returns {Promise<void>} - No return value as the function is focused on updating the cache.
+   */
+
+  async checkCacheUpdate(
+    redisKey: string,
+    updateApi: any, // Accept any type to handle non-function cases
+    ttlThreshold: number = 30,
+    cacheTTL: number = 360
+  ): Promise<void> {
+    const redisClient = configuration.redis.client.clientFrontEnd;
+
+    try {
+      await this.navMutex
+      this.navMutex = (async () => {
+        const ttl = await this.redisMultiService.getTTL(redisClient, redisKey);
+
+        if (ttl < ttlThreshold) {
+          if (typeof updateApi === 'function') {
+            const updatedData = await updateApi();
+            await this.redisMultiService.set(
+              redisClient,
+              redisKey,
+              cacheTTL,
+              JSON.stringify(updatedData)
+            );
+          } else {
+            const passedValue = updateApi?.name || JSON.stringify(updateApi);
+            this.logger.error(
+              `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
+              MarketCatalogService.name
+            )
+          }
+        }
+      })();
+
+      await this.navMutex
+    } catch (error) {
+      const functionName = updateApi?.name || 'Unknown Function/Value';
+      this.logger.error(
+        `Error fetching or updating cache in function "${functionName}": ${error}`,
+        MarketCatalogService.name
+      );
+    }
   }
 
 

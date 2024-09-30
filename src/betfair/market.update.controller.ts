@@ -15,7 +15,7 @@ export class MarketUpdateController implements OnModuleInit {
   ) { }
   async onModuleInit() {
     this.activeSportUpdate()
-    this.naviagationUpdate();
+    // this.naviagationUpdate();
     this.whiteLabelsActiveSportUpdate();
   }
 
