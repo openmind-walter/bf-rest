@@ -151,8 +151,21 @@ export class NavigationService {
         if (id?.length == 18) {
           const soccerGroupNav = await this.getSoccerFixtureBtId(eventTypes, id, locale);
           if (soccerGroupNav) {
+            const events = findGroupEventMarket(eventTypes, soccerGroupNav.name, false, false, false)
 
-            return findGroupEventMarket(eventTypes, soccerGroupNav.name, false, false, false)
+
+            return events.map(event => {
+              const parents = event?.parents?.map(node => {
+                const name = node.name.includes("Fixtures") ? translateText(replaceMonthWithFullName(node.name), locale) : node.name;
+                return { ...node, name }
+              })
+              return { ...event, parents }
+            })
+
+
+
+
+
           }
         }
         return findGroupEventMarket(eventTypes, id, false)
@@ -313,8 +326,9 @@ export class NavigationService {
   }
 
 
-  async getSoccerFixtures(eventTypes, locale: string) {
+  async getSoccerFixtures(eventTypes, locale: string, transalate = true) {
     const soccerFixtures = getSockerFixturesList(eventTypes, "1", locale)
+    if (!transalate) return soccerFixtures;
     return soccerFixtures.map(fixture => {
       const name = translateText(replaceMonthWithFullName(fixture.name), locale);
       return { ...fixture, name }
@@ -324,7 +338,7 @@ export class NavigationService {
 
 
   private async getSoccerFixtureBtId(eventTypes, id, locale: string): Promise<NavMenu | null> {
-    const soccerFixturesData = await this.getSoccerFixtures(eventTypes, locale)
+    const soccerFixturesData = await this.getSoccerFixtures(eventTypes, locale, false)
     return soccerFixturesData?.find(m => m?.id == id)
   }
 
