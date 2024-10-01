@@ -4,7 +4,7 @@ import { NavEventType, NavMetaGroupType, Root } from "src/models/navigation";
 import { generateFixtureId, isToday, isValidDateWithinDays, sortByDateString } from ".";
 import { EventNavGroupResult } from "src/models/eventNavGroup";
 import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
-import { translateCustomOrder, translateEventType, translateFixtures } from "./customLocale";
+import { translateCustomOrder, translateEventType, translateFixtures, translateText } from "./customLocale";
 
 function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
   const seenIds = new Set<string>();
@@ -503,8 +503,9 @@ export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | 
     if (eventType?.children && fixturesList.length == 0 && eventType.id == id)
       eventType.children.forEach((child: any) => {
         const findMarket = (son) => {
-          if (son.name.includes(fixtureLocale) && validateTime(eventTypes, son?.id))
+          if (son.name.includes("Fixtures") && validateTime(eventTypes, son?.id)) {
             fixturesList.push(son.name)
+          }
           else {
             if (son?.children) {
               son.children.forEach((baby: any) => {

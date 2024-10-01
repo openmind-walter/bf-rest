@@ -30,7 +30,7 @@ export class BetfairController {
     private marketCatalogService: MarketCatalogService,
     private currencyService: CurrencyService,
     private orderService: OrderService
-  ) {}
+  ) { }
 
   @Get('token')
   @ApiQuery({
@@ -152,7 +152,7 @@ export class BetfairController {
         idArray,
         marketStatusFilter?.local
       )
-     const  markets =  repoponse?.length == 1 ?  repoponse[0] :  repoponse
+      const markets = repoponse?.length == 1 ? repoponse[0] : repoponse
       return new ApiResponseDto(ApiMessage.SUCCESS, markets)
     } catch (err) {
       return err.status == 404
@@ -195,7 +195,7 @@ export class BetfairController {
   async getInPlay(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
-      const response = await this.marketCatalogService.getInPlayMarkets(ids,locaFilter?.locale)
+      const response = await this.marketCatalogService.getInPlayMarkets(ids, locaFilter?.locale)
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       console.log(err)
@@ -207,7 +207,7 @@ export class BetfairController {
   async getMarketByEvent(@Param('eventId') eventId: string, @Query() locaFilter?: Localefilter) {
     try {
       const response =
-        await this.marketCatalogService.getMarketsByEvent(eventId,locaFilter?.locale)
+        await this.marketCatalogService.getMarketsByEvent(eventId, locaFilter?.locale)
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
@@ -230,7 +230,7 @@ export class BetfairController {
   }
   @Get('today-markets')
   async getTodayMarkets(@Query('eventTypeIds') eventTypeIds: string,
-  @Query() locaFilter?: Localefilter) {
+    @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
@@ -245,7 +245,7 @@ export class BetfairController {
   }
 
   @Get('tomorrow-markets')
-  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string ,@Query() locaFilter?: Localefilter) {
+  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
@@ -260,7 +260,7 @@ export class BetfairController {
   }
 
   @Get('next-race/:eventTypeId')
-  async getNextRace(@Param('eventTypeId') eventTypeId: number,@Query() locaFilter?: Localefilter) {
+  async getNextRace(@Param('eventTypeId') eventTypeId: number, @Query() locaFilter?: Localefilter) {
     try {
       const response = await this.marketCatalogService.getNextRace(
         Number(eventTypeId),
@@ -311,9 +311,9 @@ export class BetfairController {
       return response
         ? new ApiResponseDto(ApiMessage.SUCCESS, response)
         : new ApiResponseDto(
-            ` Betfair credential not found  for userneme :${bf_username}`,
-            response
-          )
+          ` Betfair credential not found  for userneme :${bf_username}`,
+          response
+        )
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
@@ -339,8 +339,8 @@ export class BetfairController {
     @Param('user_id') user_id: string,
     @Query('eventIds') eventIds?: string,
     @Query('marketIds') marketIds?: string,
-    @Query('eventTypeIds') eventTypeIds?: string
-  ) {
+    @Query('eventTypeIds') eventTypeIds?: string,
+    @Query() locaFilter?: Localefilter) {
     try {
       if (
         marketIds == 'undefined' ||
@@ -355,7 +355,8 @@ export class BetfairController {
         user_id,
         eventids,
         marketids,
-        eventTypeids
+        eventTypeids,
+        locaFilter?.locale
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {

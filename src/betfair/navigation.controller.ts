@@ -11,7 +11,7 @@ import { Localefilter } from './dto/localetFilter';
 @ApiTags('Navigation')
 @Controller('navigation')
 @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-@CacheTTL(40 * 1000)
+@CacheTTL(10 * 1000)
 export class NavigationController {
   constructor(private navigationService: NavigationService, private marketEventService: MarketEventService) { }
   @Get('sports')

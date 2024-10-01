@@ -14,8 +14,8 @@ const { exchangeUrl } = configuration.betfair;
 export class OrderService {
 
   constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService, private marketCatalogService: MarketCatalogService) { }
-  async getSettledOrder(betIds: string[], customerOrderRefs: string[], bf_username: string,  betStatus:BetStatus ) {
-    try {  
+  async getSettledOrder(betIds: string[], customerOrderRefs: string[], bf_username: string, betStatus: BetStatus) {
+    try {
       const response = await this.authBetfairService.getSessionKeyBfAccount(bf_username);
       if (!response) {
         this.logger.error(
@@ -106,13 +106,13 @@ export class OrderService {
   }
 
 
-  async getlistCurrentOrderOfUser(userId: string, eventIds?, marketIds?, eventTypeParmsIds?) {
+  async getlistCurrentOrderOfUser(userId: string, eventIds?, marketIds?, eventTypeParmsIds?, locale?) {
     try {
       const eventTypeIds = eventTypeParmsIds
-        ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping [e] || e)
-        : []; 
+        ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping[e] || e)
+        : [];
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
-      let userMarketData = (userMarketResponse?.data?.result || [] )as PendingBet[];
+      let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
       if (userMarketData.length === 0) return [];
       if (eventIds?.length > 0) {
         userMarketData = userMarketData.filter(p =>
@@ -133,7 +133,7 @@ export class OrderService {
       const betIds = userMarketData.map(bet => bet?.BF_BET_ID);
       const bfAccount = userMarketData[0]?.BF_ACCOUNT;
 
-      if (!bfAccount)  return [];
+      if (!bfAccount) return [];
 
 
       // Retrieve session key using BF_ACCOUNT
@@ -159,12 +159,12 @@ export class OrderService {
         app_key,
       );
 
-    let currentOrders = orderResponse?.data?.result?.currentOrders || [];
-      
+      let currentOrders = orderResponse?.data?.result?.currentOrders || [];
+
       if (currentOrders.length === 0) return [];
-      currentOrders= currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
+      currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
-        const markets = await this.marketCatalogService.getMarkets([order.marketId]) as [MarketCatalogue];
+        const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
         if (markets?.length > 0) {
           const market = markets[0];
           return {
@@ -173,7 +173,7 @@ export class OrderService {
             competitionName: market?.competition?.name,
             runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
             eventId: market?.event?.id,
-            betSize:userMarketData?.find(o=>o.BF_BET_ID==order.betId)?.SIZE,
+            betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
             ...order
           };
         }

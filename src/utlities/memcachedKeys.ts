@@ -3,7 +3,7 @@ import configuration from "src/configuration"
 export const MARKET_CATALOGUE_PREFIX_KEY = 'mc_'
 export const BETFAIR_SESSION_PREFIX_KEY = 'betfair-token_'
 
-const BETFAIR_NAVIGATION_PREFIX_KEY = 'betfair_navigation'
+const BETFAIR_NAVIGATION_PREFIX_KEY = 'betfair_navigation_key'
 const ACTIVE_SPORT_IDS = 'active_sport'
 const SPORT_CHANGE = 'db:changes:sport'
 const BETFAIR_SESSION = 'betfair_token_quote'
@@ -16,9 +16,9 @@ const TODAY_MARKETS = 'today_market'
 const TOMORROW_MARKETS = 'tomorrow_market'
 const MATCHODDMARKETS = 'match_odd_Market'
 const IN_PLAY_MARKETS = 'in_play_Market';
-const EVENT_TYPE_MARKETS="event_type_markets"
-const MARKET="market"
-const MARKET_HIGhLIGHTS="market_highlights"
+const EVENT_TYPE_MARKETS = "event_type_markets"
+const MARKET = "market"
+const MARKET_HIGhLIGHTS = "market_highlights"
 export class CachedKeys {
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
@@ -41,8 +41,8 @@ export class CachedKeys {
   static getSportDBChangeCacheKey() {
     return SPORT_CHANGE
   }
-  static getEventMarketsCacheKey(locale,eventId: string) {
-    return EVENT_MARKETS+"_"+locale+"_"+ eventId
+  static getEventMarketsCacheKey(locale, eventId: string) {
+    return EVENT_MARKETS + "_" + locale + "_" + eventId
   }
 
   static getMatchOddsMarketsCacheKey(eventTypeId: string) {
@@ -56,37 +56,35 @@ export class CachedKeys {
   static getSportIdsCacheWLKey(domain_name) {
     return ACTIVE_SPORT_IDS_WL + '_' + domain_name
   }
-  static getNextRace(locale,eventType: number) {
-    return NEXT_RACE + '_'+locale+"_"+ eventType
+  static getNextRace(locale, eventType: number) {
+    return NEXT_RACE + '_' + locale + "_" + eventType
   }
 
   static getTodayTomorrowMarkets(
-    locale:string,
+    locale: string,
     date: 'today' | 'tomorrow',
     eventTypes?: string
   ) {
     const dateType = date == 'today' ? TODAY_MARKETS : TOMORROW_MARKETS
-    return eventTypes ? dateType + '_'+locale+"_" + eventTypes : dateType+'_'+locale
+    return eventTypes ? dateType + '_' + locale + "_" + eventTypes : dateType + '_' + locale
   }
 
-  static getMatchOddMarketsCacheKey(eventType,locale,  maxResults) {
-    return MATCHODDMARKETS+'_'+locale + '_' + eventType+"_"+maxResults
+  static getMatchOddMarketsCacheKey(eventType, locale, maxResults) {
+    return MATCHODDMARKETS + '_' + locale + '_' + eventType + "_" + maxResults
   }
 
-  static getInPlayMarkets(locale:string,date: 'today' | 'tomorrow', eventTypes?: string) {
+  static getInPlayMarkets(locale: string, date: 'today' | 'tomorrow', eventTypes?: string) {
     const cahcheKey = IN_PLAY_MARKETS + "_" + date;
-    return eventTypes ? cahcheKey+"_"+locale + '_' + eventTypes : cahcheKey+"_"+locale
+    return eventTypes ? cahcheKey + "_" + locale + '_' + eventTypes : cahcheKey + "_" + locale
   }
 
-  static getMarket(locale,marketId)
-  {
-    return MARKET+"_"+locale+"_"+marketId
+  static getMarket(locale, marketId) {
+    return MARKET + "_" + locale + "_" + marketId
   }
-  static  getEventTypeMarkets(locale: string,eventTypeId) {
-    return EVENT_TYPE_MARKETS+'_'+locale+'_'+eventTypeId;
+  static getEventTypeMarkets(locale: string, eventTypeId) {
+    return EVENT_TYPE_MARKETS + '_' + locale + '_' + eventTypeId;
   }
-  static  getMarketHighLights(locale=configuration.betfair.defualtLocal,eventTypeIds:string,maxResults)
-  {
-    return MARKET_HIGhLIGHTS+"_"+locale+eventTypeIds+"_"+maxResults;
+  static getMarketHighLights(locale = configuration.betfair.defualtLocal, eventTypeIds: string, maxResults) {
+    return MARKET_HIGhLIGHTS + "_" + locale + eventTypeIds + "_" + maxResults;
   }
 }
