@@ -118,3 +118,62 @@ const fixturesTranslations = {
 export function translateFixtures(locale: string): string {
     return fixturesTranslations[locale] || fixturesTranslations['en'];
 }
+
+import * as  i18next from 'i18next';
+import { format, Locale, parse } from 'date-fns';
+import { enUS, da, de, it, pt, ru, es, sv } from 'date-fns/locale';
+
+// Initialize i18next with translations
+i18next.init({
+    resources: {
+        en: { translation: { fixtures: 'Fixtures' } },
+        da: { translation: { fixtures: 'Kampe' } },
+        de: { translation: { fixtures: 'Spiele' } },
+        it: { translation: { fixtures: 'Partite' } },
+        pt: { translation: { fixtures: 'Jogos' } },
+        ru: { translation: { fixtures: 'Матчи' } },
+        es: { translation: { fixtures: 'Partidos' } },
+        sv: { translation: { fixtures: 'Matcher' } }
+    },
+    lng: 'en', // default language
+    fallbackLng: 'en', // fallback language in case of missing translation
+    interpolation: { escapeValue: false }
+});
+
+// Define date-fns locale mapping
+const dateLocales: { [key: string]: Locale } = {
+    en: enUS,
+    da: da,
+    de: de,
+    it: it,
+    pt: pt,
+    ru: ru,
+    es: es,
+    sv: sv
+};
+
+/**
+ * Translates a string like "Fixtures 19 October" into a given locale.
+ * 
+ * @param {string} text - The text to translate. Must contain a date in the "Fixtures <day> <month>" format.
+ * @param {string} locale - The target locale ('en', 'da', 'de', 'it', 'pt', 'ru', 'es', 'sv').
+ * @returns {string} - The translated string.
+ */
+export function translateText(text: string, locale: string): string {
+    if (locale == "en") return text;
+    const regex = /Fixtures (\d{1,2}) (\w+)/;
+    const match = text.match(regex);
+    if (!match) return text;
+    const day = match[1];
+    const month = match[2];
+    const currentYear = new Date().getFullYear();
+    const dateString = `${day} ${month} ${currentYear}`;
+    const date = parse(dateString, 'd MMMM yyyy', new Date(), { locale: dateLocales['en'] });
+
+    const translatedFixtures = i18next.t('fixtures', { lng: locale });
+    const formattedDate = format(date, 'd MMMM', { locale: dateLocales[locale] });
+    return `${translatedFixtures} ${formattedDate}`;
+}
+
+
+

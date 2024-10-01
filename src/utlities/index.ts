@@ -1,6 +1,6 @@
 export * from './memcachedKeys';
 export * from './customLocale';
-import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as checkIsToday } from 'date-fns';
+import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as checkIsToday, Locale } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -218,3 +218,4 @@ export function getSupportedLocales() {
 export function getNavigationUrl(locale: string) {
   return `https://api.betfair.com/exchange/betting/rest/v1/${locale ? locale : configuration.betfair.defualtLocal}/navigation/menu.json`
 }
+

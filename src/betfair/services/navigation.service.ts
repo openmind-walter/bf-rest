@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { CachedKeys, getNavigationUrl, replaceMonthWithFullName } from 'src/utlities';
+import { CachedKeys, getNavigationUrl, replaceMonthWithFullName, translateText } from 'src/utlities';
 import { convertEventTypeToNavMenu, findEventsOfMarket, findEventTypesById, findGroupEventMarket, findTodayRaceFixture, fliterSports, getActiveMarketIds, getEventTypeType, getRaceGroup, getSockerFixturesList, GreyhoundRacingTodaysCardEventType, HorseRacingTodaysCardEventType, searchEventNav, searchEventParent, SoccerFixturesEventType, sortNavMenuByName } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
@@ -50,8 +50,10 @@ export class NavigationService {
             configuration.betfair.naviagtionTtl,
             JSON.stringify(node),
           );
+
           return findEventTypesById(node, sportsIds)
         }
+
       }
       return [];
     } catch (error) {
@@ -118,9 +120,7 @@ export class NavigationService {
         if (id == "7" || id == "4339")
           return getRaceGroup(eventTypes, id)
         if (eventTypes.find(m => m.id == "1") && id == "2147483647")
-          return (await this.getSoccerFixtures(locale))?.map(fixture => {
-            return { ...fixture, name: replaceMonthWithFullName(fixture.name) };
-          });
+          return await this.getSoccerFixtures(eventTypes, locale)
         if (eventTypes.find(m => m.id == "7") && id == "2147483666") return findTodayRaceFixture(eventTypes, "7");
         if (eventTypes.find(m => m.id == "4339") && id == "2147483999") return findTodayRaceFixture(eventTypes, "4339");
         const eventType = eventTypes?.find(eventType => eventType.id?.toString() == id?.toString());
@@ -149,7 +149,7 @@ export class NavigationService {
       if (eventTypes) {
 
         if (id?.length == 18) {
-          const soccerGroupNav = await this.getSoccerFixtureBtId(id, locale);
+          const soccerGroupNav = await this.getSoccerFixtureBtId(eventTypes, id, locale);
           if (soccerGroupNav) {
 
             return findGroupEventMarket(eventTypes, soccerGroupNav.name, false, false, false)
@@ -313,18 +313,18 @@ export class NavigationService {
   }
 
 
-  async getSoccerFixtures(locale: string) {
-    const soccerFixturesData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getSoccerFixture(locale));
-    if (soccerFixturesData) {
-      return JSON.parse(soccerFixturesData)
-    }
-    return []
+  async getSoccerFixtures(eventTypes, locale: string) {
+    const soccerFixtures = getSockerFixturesList(eventTypes, "1", locale)
+    return soccerFixtures.map(fixture => {
+      const name = translateText(replaceMonthWithFullName(fixture.name), locale);
+      return { ...fixture, name }
+    })
+
   }
 
 
-  private async getSoccerFixtureBtId(id, locale: string): Promise<NavMenu | null> {
-
-    const soccerFixturesData = await this.getSoccerFixtures(locale)
+  private async getSoccerFixtureBtId(eventTypes, id, locale: string): Promise<NavMenu | null> {
+    const soccerFixturesData = await this.getSoccerFixtures(eventTypes, locale)
     return soccerFixturesData?.find(m => m?.id == id)
   }
 
