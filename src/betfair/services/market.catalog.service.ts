@@ -282,7 +282,7 @@ export class MarketCatalogService {
    * @param locale Optional. The locale of the market.
    * @returns The market catalogue for the specified market ID.
    */
-  async getMarkets(marketIds: string[], local?) {
+  async getMarkets(marketIds: string[], local = configuration.betfair.defualtLocal) {
     try {
       const getMarkets = async (marketIds: string[]) => {
         const getMarketCatalogDto =
