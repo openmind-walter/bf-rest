@@ -271,12 +271,34 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
       });
   }
   if (isMarket) {
-    const matchOddsIndex = navMenus.findIndex(menu => menu.name === "Match Odds");
+    const matchOddsIndex = navMenus?.findIndex(menu => menu?.name === "Match Odds");
+
     if (matchOddsIndex !== -1) {
-      const [matchOddsMenu] = navMenus.splice(matchOddsIndex, 1);
+      const [matchOddsMenu] = navMenus?.splice(matchOddsIndex, 1);
       navMenus.unshift(matchOddsMenu);
     }
+    const winnerIndex = navMenus?.findIndex(menu => menu?.name === "Winner");
+    if (winnerIndex !== -1) {
+      const [WinnerMenu] = navMenus?.splice(winnerIndex, 1);
+      navMenus.unshift(WinnerMenu);
+    }
+    const overUnderMenus = navMenus?.filter(menu => menu?.name.includes("Over/Under"));
+    navMenus = navMenus?.filter(menu => !menu.name.includes("Over/Under"));
+    navMenus.splice(1, 0, ...overUnderMenus);
+    const correctScoreIndex = navMenus?.findIndex(menu => menu?.name === "Correct Score");
+    if (correctScoreIndex !== -1) {
+      const [correctScoreMenu] = navMenus.splice(correctScoreIndex, 1);
+      navMenus.splice(1 + overUnderMenus.length, 0, correctScoreMenu);
+    }
+    const doubleChanceIndex = navMenus?.findIndex(menu => menu?.name === "Double Chance");
+    if (doubleChanceIndex !== -1) {
+      const [doubleChanceMenu] = navMenus?.splice(doubleChanceIndex, 1);
+      const correctScorePosition = navMenus?.findIndex(menu => menu?.name === "Correct Score");
+      navMenus.splice(correctScorePosition + 1, 0, doubleChanceMenu);
+    }
+    navMenus = navMenus?.filter(p => p?.name != "Asian Handicap")
   }
+
   return navMenus;
 }
 
