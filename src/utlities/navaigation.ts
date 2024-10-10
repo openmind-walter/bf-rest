@@ -51,8 +51,7 @@ export function convertEventTypeToNavMenu(eventType, eventTypes?): NavMenu[] {
       // if (child.type ==NavMenuType.GROUP ) {
       //  const metaGroup= isNavMetaGroupType(child.name)
       // if (checkIdEventMarket(child)) 
-
-      if (validateTime(eventType, child.id))
+      if (validateTime(child))
         groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
           [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null))
       // }
@@ -525,7 +524,7 @@ export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | 
     if (eventType?.children && fixturesList.length == 0 && eventType.id == id)
       eventType.children.forEach((child: any) => {
         const findMarket = (son) => {
-          if (son.name.includes("Fixtures") && validateTime(eventType, son?.id)) {
+          if (son.name.includes("Fixtures") && validateTime(son)) {
             fixturesList.push(son.name)
           }
           else {
@@ -674,26 +673,21 @@ export function validateTime2(event: any): boolean {
 }
 
 
-export function validateTime(eventType: NavEventType, id: string | number): boolean {
+export function validateTime(node: NavEventType): boolean {
   const checkChildrenDeep = (children: any[]): boolean => {
-    let isValid = false;
-    for (let child of children) {
-      if (child.id === id) {
-        return validateTime2(child);
-      } else if (child.children) {
-        const result = checkChildrenDeep(child.children);
-        if (result) {
-          isValid = true;
-          break;
-        }
+    for (const child of children) {
+      if (child.type === 'MARKET') {
+        return isValidDateWithinDays(child.marketStartTime);
+      }
+      if (child.children && checkChildrenDeep(child.children)) {
+        return true;
       }
     }
-    return isValid;
+    return false;
   };
-
-  return checkChildrenDeep(eventType.children);
-
+  return checkChildrenDeep(node.children);
 }
+
 
 
 
