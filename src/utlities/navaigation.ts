@@ -52,7 +52,7 @@ export function convertEventTypeToNavMenu(eventType, eventTypes?): NavMenu[] {
       //  const metaGroup= isNavMetaGroupType(child.name)
       // if (checkIdEventMarket(child)) 
 
-      if (validateTime(eventTypes, child.id))
+      if (validateTime(eventType, child.id))
         groupTypes.push(new NavMenu(child.id, child.name, child.type as NavMenuType,
           [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])], {}, null))
       // }
@@ -296,7 +296,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
       const correctScorePosition = navMenus?.findIndex(menu => menu?.name === "Correct Score");
       navMenus.splice(correctScorePosition + 1, 0, doubleChanceMenu);
     }
-    navMenus = navMenus?.filter(p => p?.name != "Asian Handicap")
+    // navMenus = navMenus?.filter(p => p?.name != "Asian Handicap")
   }
 
   return navMenus;
@@ -525,7 +525,7 @@ export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | 
     if (eventType?.children && fixturesList.length == 0 && eventType.id == id)
       eventType.children.forEach((child: any) => {
         const findMarket = (son) => {
-          if (son.name.includes("Fixtures") && validateTime(eventTypes, son?.id)) {
+          if (son.name.includes("Fixtures") && validateTime(eventType, son?.id)) {
             fixturesList.push(son.name)
           }
           else {
@@ -655,53 +655,44 @@ export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) 
 
 
 export function validateTime2(event: any): boolean {
-  let isValid = true;
-
+  let isValid = false;
   const checkChildrenDeep = (children: any[]): boolean => {
     for (let child of children) {
       if (child.type === 'MARKET') {
         isValid = isValidDateWithinDays(child.marketStartTime);
-        if (!isValid) return false; // Stop if any invalid date is found
+        if (!isValid) return false;
       } else if (child.children) {
-        const result = checkChildrenDeep(child.children);
-        if (!result) return false; // Propagate false if found in deeper children
+        return checkChildrenDeep(child.children);
       }
     }
-    return true; // Return true only if all checks are valid
+    return true;
   };
 
-  if (event.children) {
+  if (event.children)
     isValid = checkChildrenDeep(event.children);
-  }
-
   return isValid;
 }
 
 
-export function validateTime(eventTypes: NavEventType[], id: string | number): boolean {
-  let isValid = true;
-
+export function validateTime(eventType: NavEventType, id: string | number): boolean {
   const checkChildrenDeep = (children: any[]): boolean => {
+    let isValid = false;
     for (let child of children) {
       if (child.id === id) {
         return validateTime2(child);
       } else if (child.children) {
         const result = checkChildrenDeep(child.children);
-        if (!result) return false; // Stop if a deeper child is invalid.
+        if (result) {
+          isValid = true;
+          break;
+        }
       }
     }
-    return true; // All children and deeper children are valid.
+    return isValid;
   };
 
-  for (let eventType of eventTypes) {
-    if (!isValid) break; // Stop checking if an invalid date is found.
-    if (eventType.children) {
-      isValid = checkChildrenDeep(eventType.children);
-      if (!isValid) break;
-    }
-  }
+  return checkChildrenDeep(eventType.children);
 
-  return isValid;
 }
 
 
