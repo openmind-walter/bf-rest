@@ -174,6 +174,7 @@ export class OrderService {
             runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
             eventId: market?.event?.id,
             betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
+            eventTypeId: market?.eventType?.id,
             ...order
           };
         }
