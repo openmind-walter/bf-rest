@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, generatePacketID, getUTCDate } from 'src/utlities'
+import { CachedKeys, generatePacketID, getUTCDate, removeDecimalPart } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -338,7 +338,7 @@ export class MarketCatalogService {
       const getEventMarkets = async () => {
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { eventIds: [eventId] },
+            { eventIds: [removeDecimalPart(eventId)] },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START
           )

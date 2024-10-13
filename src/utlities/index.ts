@@ -219,3 +219,7 @@ export function getNavigationUrl(locale: string) {
   return `https://api.betfair.com/exchange/betting/rest/v1/${locale ? locale : configuration.betfair.defualtLocal}/navigation/menu.json`
 }
 
+export function removeDecimalPart(number: number | string): string {
+  return Math.floor(Number(number)).toString();
+}
+
