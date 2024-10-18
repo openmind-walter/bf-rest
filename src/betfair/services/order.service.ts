@@ -1,14 +1,14 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { LoggerService } from 'src/common/logger.service';
-import { BetStatus, MarketCatalogue, Operation } from 'src/models';
-import { generatePacketID } from 'src/utlities';
-import { AuthBetfairService } from './auth.betfair.service';
-import configuration from 'src/configuration';
+import { Injectable } from '@nestjs/common';
 import axios from 'axios';
+import { LoggerService } from 'src/common/logger.service';
+import configuration from 'src/configuration';
+import { BetStatus, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
-import { MarketCatalogService } from './market.catalog.service';
-import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { PendingBet } from 'src/models/pending_bet';
+import { generatePacketID } from 'src/utlities';
+import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
+import { AuthBetfairService } from './auth.betfair.service';
+import { MarketCatalogService } from './market.catalog.service';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -150,7 +150,6 @@ export class OrderService {
         params: { betIds },
         id: generatePacketID(),
       };
-
       // Make request to Betfair API to fetch current orders
       const orderResponse = await this.authBetfairService.makeRequest(
         exchangeUrl,
@@ -158,12 +157,15 @@ export class OrderService {
         token,
         app_key,
       );
-
-      let currentOrders = orderResponse?.data?.result?.currentOrders || [];
-
+      let currentOrders = (orderResponse?.data?.result?.currentOrders || []) as CurrentOrder[];
       if (currentOrders.length === 0) return [];
       currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
+        //check  size match update
+        if (order.priceSize.size != order.sizeMatched &&
+          userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED != order?.priceSize?.price) {
+          this.updatePriceMatched(order.customerOrderRef, order.priceSize.price)
+        }
         const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
         if (markets?.length > 0) {
           const market = markets[0];
@@ -182,8 +184,18 @@ export class OrderService {
       }));
 
     } catch (error) {
-      this.logger.error(`Error in getlistCurrentOrderOfUser: ${error.message}`, OrderService.name);
+      this.logger.error(`Error in get list Current Order Of User: ${error.message}`, OrderService.name);
       return [];
+    }
+  }
+
+
+  private async updatePriceMatched(ID, PRICE_MATCHED) {
+    try {
+      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`, { ID, PRICE_MATCHED }))?.data;
+      console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
+    } catch (error) {
+      this.logger.error(`Error update size mached  price of  place bet :${ID},${PRICE_MATCHED} ${error.message}`, OrderService.name);
     }
   }
 
