@@ -162,8 +162,9 @@ export class OrderService {
       currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
         //check  size match update
-        if (order.priceSize.size != order.sizeMatched &&
-          userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED != order?.priceSize?.price) {
+        const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
+        if (!price_matched || (order.priceSize.size != order.sizeMatched &&
+          price_matched != order?.priceSize?.price)) {
           this.updatePriceMatched(order.customerOrderRef, order.priceSize.price)
         }
         const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
