@@ -163,9 +163,9 @@ export class OrderService {
       return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
         //check  size match update
         const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
-        if (( price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
+        if ((price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
           price_matched != order?.priceSize?.price)) {
-          this.updatePriceMatched(order.customerOrderRef, order.priceSize.price)
+          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched)
         }
         const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
         if (markets?.length > 0) {
