@@ -363,4 +363,15 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
   }
+
+  @Get('list-market-book')
+  async getTomrrowMarkets(@Query('marketIds') marketIds: string) {
+    try {
+      const ids = marketIds?.split(',') as unknown as string[];
+      const response = await this.orderService.getListOfMarketBook(ids);
+      return new ApiResponseDto(ApiMessage.SUCCESS, response)
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
+    }
+  }
 }

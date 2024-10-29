@@ -9,6 +9,7 @@ import { generatePacketID } from 'src/utlities';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
+import { MarketBook } from 'src/models/marketBook';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -178,6 +179,7 @@ export class OrderService {
             eventId: market?.event?.id,
             betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
             eventTypeId: market?.eventType?.id,
+            bettingType: market?.description?.bettingType,
             ...order
           };
         }
@@ -200,6 +202,35 @@ export class OrderService {
     }
   }
 
+  async getListOfMarketBook(marketIds: string[]) {
+    try {
+      const authResponse = await this.authBetfairService.getBetfairAuthRedisToken()
+      if (!authResponse) {
+        this.logger.error(
+          `Failed to retrieve Betfair API token. Betting API request cannot be made.`,
+          MarketCatalogService.name
+        )
+        return []
+      }
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + Operation.LIST_MARKET_BOOK,
+        params: { marketIds },
+        id: generatePacketID(),
+      }
+      const { token, app_key } = authResponse;
+      const response = await this.authBetfairService.makeRequest(
+        exchangeUrl,
+        JSON.stringify(def),
+        token,
+        app_key
+      )
+      return (response?.data?.result || []) as MarketBook[];
+
+    } catch (error) {
+      this.logger.error(`Error get List Of Market Book `, OrderService.name);
+    }
+  }
 
 
 }
