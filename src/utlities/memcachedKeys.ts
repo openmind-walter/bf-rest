@@ -63,18 +63,19 @@ export class CachedKeys {
   static getTodayTomorrowMarkets(
     locale: string,
     date: 'today' | 'tomorrow',
+    maxResults: number,
     eventTypes?: string
   ) {
     const dateType = date == 'today' ? TODAY_MARKETS : TOMORROW_MARKETS
-    return eventTypes ? dateType + '_' + locale + "_" + eventTypes : dateType + '_' + locale
+    return (eventTypes ? dateType + '_' + locale + "_" + eventTypes : dateType + '_') + maxResults
   }
 
   static getMatchOddMarketsCacheKey(eventType, locale, maxResults) {
     return MATCHODDMARKETS + '_' + locale + '_' + eventType + "_" + maxResults
   }
 
-  static getInPlayMarkets(locale: string, date: 'today' | 'tomorrow', eventTypes?: string) {
-    const cahcheKey = IN_PLAY_MARKETS + "_" + date;
+  static getInPlayMarkets(locale: string, maxResults: number, eventTypes?: string,) {
+    const cahcheKey = IN_PLAY_MARKETS + "_" + "_" + maxResults;
     return eventTypes ? cahcheKey + "_" + locale + '_' + eventTypes : cahcheKey + "_" + locale
   }
 
