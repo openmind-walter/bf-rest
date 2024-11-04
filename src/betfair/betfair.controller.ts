@@ -175,7 +175,7 @@ export class BetfairController {
   })
   async getMatchOddsMarketByEventType(
     @Param('eventTypeId') eventTypeId: string,
-    @Query('maxResults', new DefaultValuePipe(10), ParseIntPipe) maxResults?: number,
+    @Query('maxResults', new DefaultValuePipe(30), ParseIntPipe) maxResults?: number,
     @Query() locaFilter?: Localefilter
   ) {
     try {
@@ -192,10 +192,24 @@ export class BetfairController {
   }
 
   @Get('in-play-markets')
-  async getInPlay(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter) {
+  @ApiQuery({
+    name: 'maxResults',
+    required: false,
+    description: 'Maximum number of results to return',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'eventTypeIds',
+    required: false,
+    description: 'eventTypeIds',
+    type: Number,
+  })
+  async getInPlay(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter,
+    @Query('maxResults', new DefaultValuePipe(100), ParseIntPipe) maxResults?: number) {
     try {
-      const ids = eventTypeIds?.split(',') as unknown as number[]
-      const response = await this.marketCatalogService.getInPlayMarkets(ids, locaFilter?.locale)
+      const ids = eventTypeIds?.split(',') as unknown as number[];
+
+      const response = await this.marketCatalogService.getInPlayMarkets(ids, locaFilter?.locale, maxResults)
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       console.log(err)
@@ -229,14 +243,28 @@ export class BetfairController {
     }
   }
   @Get('today-markets')
+  @ApiQuery({
+    name: 'maxResults',
+    required: false,
+    description: 'Maximum number of results to return',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'eventTypeIds',
+    required: false,
+    description: 'eventTypeIds',
+    type: Number,
+  })
   async getTodayMarkets(@Query('eventTypeIds') eventTypeIds: string,
+    @Query('maxResults', new DefaultValuePipe(100), ParseIntPipe) maxResults?: number,
     @Query() locaFilter?: Localefilter) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
         'today',
         ids,
-        locaFilter?.locale
+        locaFilter?.locale,
+        maxResults
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -245,13 +273,27 @@ export class BetfairController {
   }
 
   @Get('tomorrow-markets')
-  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter) {
+  @ApiQuery({
+    name: 'maxResults',
+    required: false,
+    description: 'Maximum number of results to return',
+    type: Number,
+  })
+  @ApiQuery({
+    name: 'eventTypeIds',
+    required: false,
+    description: 'eventTypeIds',
+    type: Number,
+  })
+  async getTomorrowMarkets(@Query('eventTypeIds') eventTypeIds: string, @Query() locaFilter?: Localefilter,
+    @Query('maxResults', new DefaultValuePipe(100), ParseIntPipe) maxResults?: number) {
     try {
       const ids = eventTypeIds?.split(',') as unknown as number[]
       const response = await this.marketCatalogService.getTmMarkets(
         'tomorrow',
         ids,
-        locaFilter?.locale
+        locaFilter?.locale,
+        maxResults
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
