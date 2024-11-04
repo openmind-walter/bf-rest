@@ -7,9 +7,7 @@ Before running this application, ensure you have the following installed:
 - Node.js (>=12.x)
 - npm (>=6.x)
 - pnpm
-  ```bash
-   docker compose up
-   ```
+
 
 ## Installation
 
@@ -28,15 +26,17 @@ To configure the application, follow these steps:
 ### Redis Configuration
 
 - `REDIS_BE_URL`: The host address for the Redis server.
-
+- REDIS_FE_URL
 
 ### Server Configuration
 
 - `SERVER_PORT`: The port number on which the server will run.
 
 - ### API Serrver URL Configuration
--API_SERVER_URL: URL
-
+-`API_SERVER_URL`
+-`MARKET_BUFFER_DAYS`
+-`DEV_ENV`
+-`POSTGRES_URL`
 
 
 ## Installation
