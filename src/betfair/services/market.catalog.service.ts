@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, generatePacketID, getUTCDate, removeDecimalPart } from 'src/utlities'
+import { CachedKeys, generatePacketID, getUTCDate, minusTenPercent, removeDecimalPart } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -377,21 +377,22 @@ export class MarketCatalogService {
   async getHighLights(dto: GetSportsMatchOddsAndWinHighlightsQueryDto) {
     try {
 
-      const cachedSportsIds = await this.sportService.getCachedSportsID()
-      const sportIdsFromRequest = dto.sportsId.split(',') as unknown as number[]
+      const cachedSportsIds = await this.sportService.getCachedSportsID();
+      const sportIdsFromRequest = dto.sportsId.split(',').map(id => id.toLowerCase());
       const sportsIds = cachedSportsIds.filter((sportsId) =>
-        sportIdsFromRequest.includes(sportsId)
-      )
+        sportIdsFromRequest.includes(sportsId.toString().toLowerCase())
+      );
       const now = new Date()
       now.setDate(now.getDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
       const defaultMarketTimeTo = now.toISOString()
       const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
       const { locale, maxResults } = dto;
-      const getHighLightsData = async (maxResults: number, marketStartTimeTo, sportsIds, locale?) => {
-        // Get the current date and time and ddd 7 days to the current date
-        return (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+      const getHighLightsData = async (maxResults: number, marketStartTimeTo, sportsId, locale?) => {
+        const eventTypeIds = sportsIds.filter(s => s != 4)
+        const getCriketSport = sportsIds.find(s => s == 4)
+        const markets = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
           filter: {
-            eventTypeIds: sportsIds,
+            eventTypeIds,
             marketTypeCodes: ['MATCH_ODDS', 'WIN'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
             marketStartTime: {
               to: marketStartTimeTo,
@@ -404,14 +405,34 @@ export class MarketCatalogService {
             MarketProjection.EVENT_TYPE,
             MarketProjection.MARKET_START_TIME,
             MarketProjection.RUNNER_DESCRIPTION,
-            // MarketProjection.RUNNER_METADATA,
-            // MarketProjection.MARKET_DESCRIPTION,
+
           ],
           sort: 'FIRST_TO_START',
-          maxResults,
+          maxResults: minusTenPercent(maxResults),
           locale,
         }))?.data
 
+
+        if (getCriketSport) {
+          const cricketMarket = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+            filter: {
+              eventTypeIds: [4],
+              marketTypeCodes: ['MATCH_ODDS'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
+              marketStartTime: {
+                to: marketStartTimeTo,
+              },
+              locale: locale || configuration.betfair.defualtLocal
+            },
+            marketProjection: this.COMMON_PROJECTION,
+            sort: 'FIRST_TO_START',
+            maxResults: 100,
+            locale,
+          }))?.data
+
+          if (cricketMarket?.result?.length)
+            return [...cricketMarket?.result, ...(cricketMarket?.result ? markets?.result : [])]
+        }
+        return markets?.result;
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
@@ -425,7 +446,7 @@ export class MarketCatalogService {
         return JSON.parse(cachedData)
       }
       const markets = await getHighLightsData(maxResults, marketStartTimeTo, sportsIds, locale);
-      if (markets?.result?.length > 0)
+      if (markets?.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           CachedKeys.getMarketHighLights(locale, sportsIds?.join(","), maxResults),
