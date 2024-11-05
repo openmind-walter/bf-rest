@@ -223,3 +223,6 @@ export function removeDecimalPart(number: number | string): string {
   return Math.floor(Number(number)).toString();
 }
 
+export function minusTenPercent(value: number): number {
+  return Math.floor(value * 0.9);
+}
