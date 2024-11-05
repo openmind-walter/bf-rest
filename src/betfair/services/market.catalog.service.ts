@@ -405,7 +405,7 @@ export class MarketCatalogService {
             MarketProjection.MARKET_START_TIME,
             MarketProjection.RUNNER_DESCRIPTION,
             // MarketProjection.RUNNER_METADATA,
-            MarketProjection.MARKET_DESCRIPTION,
+            // MarketProjection.MARKET_DESCRIPTION,
           ],
           sort: 'FIRST_TO_START',
           maxResults,
