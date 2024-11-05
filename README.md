@@ -15,6 +15,7 @@ Before running this application, ensure you have the following installed:
 $ pnpm install
 ```
 
+
 ## Configuration
 
 To configure the application, follow these steps:
