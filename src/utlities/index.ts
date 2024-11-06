@@ -224,5 +224,5 @@ export function removeDecimalPart(number: number | string): string {
 }
 
 export function minusTenPercent(value: number): number {
-  return Math.floor(value * 0.9);
+  return Math.floor(value * 0.95);
 }
