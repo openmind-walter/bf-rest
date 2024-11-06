@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, generatePacketID, getUTCDate, minusTenPercent, removeDecimalPart } from 'src/utlities'
+import { CachedKeys, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -408,11 +408,9 @@ export class MarketCatalogService {
 
           ],
           sort: 'FIRST_TO_START',
-          maxResults: minusTenPercent(maxResults),
+          maxResults: maxResults > 100 ? minusFivePercent(maxResults) : maxResults,
           locale,
         }))?.data
-
-
         if (getCriketSport) {
           const cricketMarket = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
             filter: {
@@ -425,19 +423,22 @@ export class MarketCatalogService {
             },
             marketProjection: this.COMMON_PROJECTION,
             sort: 'FIRST_TO_START',
-            maxResults: 100,
+            maxResults: maxResults < 100 ? maxResults : 100,
             locale,
           }))?.data
 
-          if (cricketMarket?.result?.length)
-            return [...cricketMarket?.result, ...(cricketMarket?.result ? markets?.result : [])]
+          if (cricketMarket?.result) {
+            markets.result = [...cricketMarket?.result, ...(markets?.result ? markets?.result : [])]
+          }
+
         }
-        return markets?.result;
+        return markets;
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getMarketHighLights(dto?.locale, sportsIds?.join(","), maxResults)
       )
+
       if (cachedData) {
         this.redisMultiService.checkCacheUpdate(
           CachedKeys.getMarketHighLights(locale, sportsIds?.join(","), maxResults),
@@ -446,7 +447,7 @@ export class MarketCatalogService {
         return JSON.parse(cachedData)
       }
       const markets = await getHighLightsData(maxResults, marketStartTimeTo, sportsIds, locale);
-      if (markets?.length > 0)
+      if (markets?.result.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           CachedKeys.getMarketHighLights(locale, sportsIds?.join(","), maxResults),
