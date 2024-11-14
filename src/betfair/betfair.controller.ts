@@ -405,7 +405,7 @@ export class BetfairController {
 
   @Get('list-market-book')
   @ApiQuery({ name: 'marketIds', required: true, type: String, description: 'Comma-separated list of market IDs' })
-  async getListOfMarketBoo(@Query('marketIds') marketIds: string) {
+  async getListOfMarketBook(@Query('marketIds') marketIds: string) {
     try {
       const ids = marketIds?.split(',') as unknown as string[];
       const response = await this.orderService.getListOfMarketBook(ids);
