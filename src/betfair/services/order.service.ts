@@ -167,7 +167,8 @@ export class OrderService {
         const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
         if ((price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
           price_matched != order?.priceSize?.price)) {
-          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched)
+          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched, order.sizeMatched,
+            order.sizeVoided, order.sizeCancelled, order.sizeLapsed, order.sizeRemaining)
         }
         const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
         if (markets?.length > 0) {
@@ -194,9 +195,10 @@ export class OrderService {
   }
 
 
-  private async updatePriceMatched(ID, PRICE_MATCHED) {
+  private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`, { ID, PRICE_MATCHED }))?.data;
+      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
+        { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
       this.logger.error(`Error update size mached  price of  place bet :${ID},${PRICE_MATCHED} ${error.message}`, OrderService.name);
@@ -252,9 +254,9 @@ export class OrderService {
 
 
 
-  async replceOrder(query:ReplaceOrderDto) {
+  async replceOrder(query: ReplaceOrderDto) {
     try {
-      const {marketId, bf_username ,betId ,newPrice} = query
+      const { marketId, bf_username, betId, newPrice } = query
       const response = await this.authBetfairService.getSessionKeyBfAccount(bf_username);
       if (!response) {
         this.logger.error(
