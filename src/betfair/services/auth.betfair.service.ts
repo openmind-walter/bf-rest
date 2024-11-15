@@ -64,47 +64,70 @@ export class AuthBetfairService implements OnModuleInit {
             callback({ bf_username: betfairCred.USERNAME, token: response.sessionKey, app_key: betfairCred.APP_KEY })
           };
         } else if (err) {
-          this.handleLoginError(err, betfairCred.USERNAME)
+          this.handleLoginError(err, callback, betfairCred)
           await this.clearSessionToken(betfairCred.USERNAME);
 
           callback(null);
         }
       });
     } catch (err) {
-      this.handleLoginError(err, betfairCred.USERNAME)
+      this.handleLoginError(err, callback, betfairCred)
       callback(null)
     }
   }
 
-
-
-
+  private retryIntervals: { [username: string]: NodeJS.Timeout } = {};
+  private clearRetryIntervals(username) {
+    if (this.retryIntervals[username]) {
+      clearInterval(this.retryIntervals[username]);
+      delete this.retryIntervals[username];
+       }
+  }
   private async handleLoginError(
     err: any,
-    username: string
+    callback, betfairCred
   ) {
     const now = Date.now();
     const errorMessage = err?.message || err;
+    const { username } = betfairCred;
 
-    // Log the error and update the last unsuccessful login time and error
-    this.lastUnsuccessfulLogin[username] = now;
-    this.lastUnsuccessfulLoginError[username] = errorMessage;
-
-    await this.clearSessionToken(username);
-    await this.bfAcountService.deactivateBfAccount(username);
-
+    if (!(errorMessage.includes('aborted'))) {
+      this.lastUnsuccessfulLogin[username] = now;
+      this.lastUnsuccessfulLoginError[username] = errorMessage;
+      await this.clearSessionToken(username);
+      await this.bfAcountService.deactivateBfAccount(username);
+    }
     if (errorMessage.includes('TEMPORARY_BAN_TOO_MANY_REQUESTS')) {
       this.logger.error(`Temporary ban detected for user ${username}.`, AuthBetfairService.name);
+      this.clearRetryIntervals(username)
     } else if (
       errorMessage.includes('INVALID_USERNAME_OR_PASSWORD') ||
       errorMessage.includes('ACCOUNT_PENDING_PASSWORD_CHANGE')
     ) {
       this.logger.error(`Invalid credentials or password change required for user ${username}.`, AuthBetfairService.name);
+      this.clearRetryIntervals(username)
+    }
+    else if (errorMessage.includes('aborted')) {
+      if (this.retryIntervals[username]) {
+        return;
+      }
+      this.retryIntervals[username] = setInterval(() => {
+        this.login((response) => {
+          if (response) {
+            this.clearRetryIntervals(username)
+            this.logger.info(`Login retry successful for user ${username}.`, AuthBetfairService.name);
+            callback(response);
+          }
+          else {
+            this.logger.error(`Betfair login for user ${username}: ${errorMessage}`, AuthBetfairService.name);
+          }
+        }, betfairCred);
+      }, 5 * 60 * 1000); // 5 minutes
     } else {
       this.logger.error(`betfair login for user ${username}: ${errorMessage}`, AuthBetfairService.name);
     }
 
-
+    
   }
 
 

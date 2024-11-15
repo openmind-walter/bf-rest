@@ -21,6 +21,7 @@ import { OrderService } from './services/order.service'
 import { GetSettledOrderDto } from './dto/getSettledOrderDto'
 import { BetStatus } from 'src/models'
 import { Localefilter } from './dto/localetFilter'
+import { ReplaceOrderDto } from './dto/replaceOrder'
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -350,12 +351,8 @@ export class BetfairController {
         bf_username,
         betStatus
       )
-      return response
-        ? new ApiResponseDto(ApiMessage.SUCCESS, response)
-        : new ApiResponseDto(
-          ` Betfair credential not found  for userneme :${bf_username}`,
-          response
-        )
+      return new ApiResponseDto(ApiMessage.SUCCESS, response)
+
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
@@ -407,11 +404,26 @@ export class BetfairController {
   }
 
   @Get('list-market-book')
-  async getTomrrowMarkets(@Query('marketIds') marketIds: string) {
+  @ApiQuery({ name: 'marketIds', required: true, type: String, description: 'Comma-separated list of market IDs' })
+  async getListOfMarketBook(@Query('marketIds') marketIds: string) {
     try {
       const ids = marketIds?.split(',') as unknown as string[];
       const response = await this.orderService.getListOfMarketBook(ids);
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
+    }
+  }
+
+
+
+  @Get('update-order')
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+  async replceOrder(@Query() query: ReplaceOrderDto) {
+    try {
+      const response = await this.orderService.replceOrder(query)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response)
+
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }

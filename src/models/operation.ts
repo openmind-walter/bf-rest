@@ -5,9 +5,10 @@ export enum Operation {
   LIST_MARKET_TYPES = 'listMarketTypes', // List market types operation.
   LIST_MARKET_CATALOGUE = 'listMarketCatalogue', //List market catalogue operation.
   LIST_MARKET_BOOK = 'listMarketBook', // List market book operation.
-   LIST_CLEARED_ORDERS = 'listClearedOrders',
-   GET_ACCOUNT_FUNDS ='getAccountFunds',
-   LIST_CURRENT_ORDERS='listCurrentOrders'
+  LIST_CLEARED_ORDERS = 'listClearedOrders',
+  GET_ACCOUNT_FUNDS = 'getAccountFunds',
+  LIST_CURRENT_ORDERS = 'listCurrentOrders',
+  REPLACE_ORDER = "replaceOrders"
 }
 
 export const isCacheable = (operation: Operation) => {

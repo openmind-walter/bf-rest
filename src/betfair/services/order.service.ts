@@ -10,6 +10,7 @@ import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
 import { MarketBook } from 'src/models/marketBook';
+import { ReplaceOrderDto } from '../dto/replaceOrder';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -166,7 +167,8 @@ export class OrderService {
         const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
         if ((price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
           price_matched != order?.priceSize?.price)) {
-          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched)
+          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched, order.sizeMatched,
+            order.sizeVoided, order.sizeCancelled, order.sizeLapsed, order.sizeRemaining)
         }
         const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
         if (markets?.length > 0) {
@@ -193,9 +195,10 @@ export class OrderService {
   }
 
 
-  private async updatePriceMatched(ID, PRICE_MATCHED) {
+  private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`, { ID, PRICE_MATCHED }))?.data;
+      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
+        { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
       this.logger.error(`Error update size mached  price of  place bet :${ID},${PRICE_MATCHED} ${error.message}`, OrderService.name);
@@ -212,10 +215,27 @@ export class OrderService {
         )
         return []
       }
+
+
+
       const def = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + Operation.LIST_MARKET_BOOK,
-        params: { marketIds },
+        params: {
+          marketIds,
+          priceProjection: {
+            priceData: ["EX_ALL_OFFERS"],  // Request prices if needed
+            exBestOffersOverrides: {},
+            virtualise: true,
+            rolloverStakes: false
+          },
+          orderProjection: "ALL",
+          matchProjection: "ROLLED_UP_BY_PRICE",
+          includeOverallPosition: true,
+          includeRunners: true,
+          includeEventTypes: true
+
+        },
         id: generatePacketID(),
       }
       const { token, app_key } = authResponse;
@@ -229,6 +249,49 @@ export class OrderService {
 
     } catch (error) {
       this.logger.error(`Error get List Of Market Book `, OrderService.name);
+    }
+  }
+
+
+
+  async replceOrder(query: ReplaceOrderDto) {
+    try {
+      const { marketId, bf_username, betId, newPrice } = query
+      const response = await this.authBetfairService.getSessionKeyBfAccount(bf_username);
+      if (!response) {
+        this.logger.error(
+          `for  replceOrder, betfair credential not found  for user name:${bf_username}`,
+          OrderService.name,
+        );
+        return null;
+      }
+      const { token, app_key } = response
+      const params = {
+        marketId,
+        instructions: [
+          {
+            betId,
+            newPrice
+          }
+        ],
+
+      }
+
+      const def = {
+        jsonrpc: '2.0',
+        method: 'SportsAPING/v1.0/' + Operation.REPLACE_ORDER,
+        params: params,
+        id: generatePacketID(),
+      };
+
+      const makeRequestResponse = await this.authBetfairService.makeRequest(
+        exchangeUrl, JSON.stringify(def), token, app_key);
+      return makeRequestResponse?.data?.result
+    } catch (error) {
+      this.logger.error(
+        `Replace order ${error}`,
+        OrderService.name,
+      );
     }
   }
 
