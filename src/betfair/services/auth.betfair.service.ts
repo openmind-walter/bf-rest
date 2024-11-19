@@ -4,11 +4,11 @@ import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
 import { RedisMultiService } from 'src/redis/redis.multi.service';
+import { addSecondsFormat, formatToCustomDateString } from 'src/utlities';
 import { CachedKeys } from 'src/utlities/memcachedKeys';
 import { BetfairAuth } from '../../models/bfApiTypes';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
-import { addSecondsFormat, formatToCustomDateString } from 'src/utlities';
 import { BfAccountService } from './bf.account.service';
 
 
@@ -81,15 +81,15 @@ export class AuthBetfairService implements OnModuleInit {
     if (this.retryIntervals[username]) {
       clearInterval(this.retryIntervals[username]);
       delete this.retryIntervals[username];
-       }
+    }
   }
   private async handleLoginError(
     err: any,
-    callback, betfairCred
+    callback, betfairCred: BetfairCredDto
   ) {
     const now = Date.now();
     const errorMessage = err?.message || err;
-    const { username } = betfairCred;
+    const username = betfairCred?.USERNAME;
 
     if (!(errorMessage.includes('aborted'))) {
       this.lastUnsuccessfulLogin[username] = now;
@@ -127,7 +127,7 @@ export class AuthBetfairService implements OnModuleInit {
       this.logger.error(`betfair login for user ${username}: ${errorMessage}`, AuthBetfairService.name);
     }
 
-    
+
   }
 
 
