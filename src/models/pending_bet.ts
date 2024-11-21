@@ -7,4 +7,6 @@ export class PendingBet {
     MARKET_ID: string;
     SIZE: number;
     PRICE_MATCHED: number;
+    POTENTIAL_PROFIT: number;
+    POTENTIAL_LOSS: number;
 }

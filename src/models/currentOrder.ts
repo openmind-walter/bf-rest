@@ -22,4 +22,6 @@ export class CurrentOrder {
   sizeVoided: number;
   regulatorCode: string;
   customerOrderRef: string;
+  potentialProfit: number;
+  potentialLoss: number;
 }
