@@ -182,6 +182,8 @@ export class OrderService {
             betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
             eventTypeId: market?.eventType?.id,
             bettingType: market?.description?.bettingType,
+            potentialProfit: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.POTENTIAL_PROFIT,
+            potentialLoss: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.POTENTIAL_LOSS,
             ...order
           };
         }
