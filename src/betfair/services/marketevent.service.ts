@@ -28,10 +28,14 @@ export class MarketEventService {
       const { event, parent } = eventNav;
       let markets = await this.marketCatalogService.getMarketsByEvent(id, locale);
       if (markets) {
-        const matchOddsIndex = markets.findIndex(m => m?.marketName === "Match Odds");
-        if (matchOddsIndex !== -1) {
-          const [matchOddsMenu] = markets.splice(matchOddsIndex, 1);
-          markets.unshift(matchOddsMenu);
+        let sortMaketOrder = (await this.navigationService.getEvent(id, locale))?.map(navMarket => navMarket?.name);
+        // Sort markets by sortMaketOrder
+        if (sortMaketOrder?.length) {
+          markets.sort((a, b) => {
+            const indexA = sortMaketOrder.indexOf(a.marketName);
+            const indexB = sortMaketOrder.indexOf(b.marketName);
+            return (indexA === -1 ? markets.length : indexA) - (indexB === -1 ? markets.length : indexB);
+          });
         }
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
@@ -48,7 +52,7 @@ export class MarketEventService {
     try {
     } catch (error) {
       this.logger.error(
-        `Error   navigation  getEventMarke ${error}`,
+        `Error navigation get event markets ${error}`,
         NavigationService.name,
       );
     }
