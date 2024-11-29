@@ -22,6 +22,7 @@ import { GetSettledOrderDto } from './dto/getSettledOrderDto'
 import { BetStatus } from 'src/models'
 import { Localefilter } from './dto/localetFilter'
 import { ReplaceOrderDto } from './dto/replaceOrder'
+import { MarketEventService } from './services/marketevent.service'
 
 @ApiTags('Betfair')
 @Controller('bf')
@@ -30,7 +31,8 @@ export class BetfairController {
     private authBetfairService: AuthBetfairService,
     private marketCatalogService: MarketCatalogService,
     private currencyService: CurrencyService,
-    private orderService: OrderService
+    private orderService: OrderService,
+    private marketEventService: MarketEventService
   ) { }
 
   @Get('token')
@@ -219,10 +221,18 @@ export class BetfairController {
   }
 
   @Get('event-markets/:eventId')
-  async getMarketByEvent(@Param('eventId') eventId: string, @Query() locaFilter?: Localefilter) {
+  @ApiQuery({
+    name: 'maxResults',
+    required: false,
+    description: 'Maximum number of results to return',
+    type: Number,
+  })
+  async getMarketByEvent(@Param('eventId') eventId: string, @Query() locaFilter?: Localefilter,
+    @Query('maxResults', new DefaultValuePipe(100), ParseIntPipe) maxResults?: number) {
     try {
-      const response =
-        await this.marketCatalogService.getMarketsByEvent(eventId, locaFilter?.locale)
+      const markets =
+        await this.marketEventService.getEventMarket(eventId, locaFilter?.locale, true)
+      const response = markets?.length > 0 ? markets.slice(0, maxResults) : [];
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
