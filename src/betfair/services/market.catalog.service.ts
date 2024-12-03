@@ -387,10 +387,10 @@ export class MarketCatalogService {
       const defaultMarketTimeTo = now.toISOString()
       const marketStartTimeTo = dto.marketStartTimeTo ?? defaultMarketTimeTo
       const { locale, maxResults } = dto;
-      const getHighLightsData = async (maxResults: number, marketStartTimeTo, sportsId, locale?) => {
-        const eventTypeIds = sportsIds.filter(s => s != 4)
+      const getHighLightsData = async (maxResults: number, marketStartTimeTo, locale?) => {
+        const eventTypeIds = sportsIds.filter(s => s != 4);
         const getCriketSport = sportsIds.find(s => s == 4)
-        const markets = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
+        const markets = eventTypeIds?.length > 0 ? (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
           filter: {
             eventTypeIds,
             marketTypeCodes: ['MATCH_ODDS', 'WIN'], // We use MATCH_ODDS for soccer, cricket, & tennis and WIN for horse and greyhound racing
@@ -410,7 +410,8 @@ export class MarketCatalogService {
           sort: 'FIRST_TO_START',
           maxResults: maxResults > 100 ? minusFivePercent(maxResults) : maxResults,
           locale,
-        }))?.data
+        }))?.data : { result: null }
+
         if (getCriketSport) {
           const cricketMarket = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
             filter: {
@@ -430,7 +431,6 @@ export class MarketCatalogService {
           if (cricketMarket?.result) {
             markets.result = [...cricketMarket?.result, ...(markets?.result ? markets?.result : [])]
           }
-
         }
         return markets;
       }
@@ -442,11 +442,11 @@ export class MarketCatalogService {
       if (cachedData) {
         this.redisMultiService.checkCacheUpdate(
           CachedKeys.getMarketHighLights(locale, sportsIds?.join(","), maxResults),
-          async () => await getHighLightsData(maxResults, marketStartTimeTo, sportsIds, locale), 20, configuration.betfair.markethighLightsTtl
+          async () => await getHighLightsData(maxResults, marketStartTimeTo, locale), 20, configuration.betfair.markethighLightsTtl
         )
         return JSON.parse(cachedData)
       }
-      const markets = await getHighLightsData(maxResults, marketStartTimeTo, sportsIds, locale);
+      const markets = await getHighLightsData(maxResults, marketStartTimeTo, locale);
       if (markets?.result.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
@@ -458,7 +458,7 @@ export class MarketCatalogService {
       return markets;
     } catch (error) {
       this.logger.error(
-        ` get high light : ${error}`,
+        ` get highlight : ${error}`,
         MarketCatalogService.name
       )
     }
