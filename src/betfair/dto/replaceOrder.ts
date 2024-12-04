@@ -13,7 +13,7 @@ export class ReplaceOrderDto {
         description: 'The new price to replace the order with.',
     })
     @IsNotEmpty()
-    newPrice: string;
+    newPrice: number;
 
     @ApiProperty({
         description: 'The ID of the bet to be replaced.',

@@ -1,10 +1,12 @@
 import {
+  Body,
   Controller,
   DefaultValuePipe,
   Get,
   NotFoundException,
   Param,
   ParseIntPipe,
+  Put,
   Query,
   UsePipes,
   ValidationPipe,
@@ -427,15 +429,14 @@ export class BetfairController {
 
 
 
-  @Get('update-order')
+  @Put('update-order')
   @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
-  async replceOrder(@Query() query: ReplaceOrderDto) {
+  async replaceOrder(@Body() body: ReplaceOrderDto) {
     try {
-      const response = await this.orderService.replceOrder(query)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response)
-
+      const response = await this.orderService.replceOrder(body);
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 }
