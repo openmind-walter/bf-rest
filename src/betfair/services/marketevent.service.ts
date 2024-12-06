@@ -20,7 +20,7 @@ export class MarketEventService {
 * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
 */
 
-  async getEventMarket(id, locale = configuration.betfair.defualtLocal) {
+  async getEventMarket(id, locale = configuration.betfair.defualtLocal,getMarketsOnly=false) {
     const eventTypes = await this.navigationService.getFilterdRootMenu(undefined, locale)
     if (eventTypes) {
       const eventNav = findNavEvent(eventTypes, id)
@@ -37,6 +37,7 @@ export class MarketEventService {
             return (indexA === -1 ? markets.length : indexA) - (indexB === -1 ? markets.length : indexB);
           });
         }
+        if(getMarketsOnly) return   markets;
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
         marketEvent.name = event.name
