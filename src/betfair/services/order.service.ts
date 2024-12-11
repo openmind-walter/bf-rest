@@ -114,6 +114,7 @@ export class OrderService {
         ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping[e] || e)
         : [];
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
+      console.log('pennding  bets for user', userId, userMarketResponse?.data?.result)
       let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
       if (userMarketData.length === 0) return [];
       if (eventIds?.length > 0) {
@@ -276,12 +277,11 @@ export class OrderService {
             newPrice
           }
         ],
-
       }
 
       const def = {
         jsonrpc: '2.0',
-        method: 'SportsAPING/v1.0/' + Operation.REPLACE_ORDER,
+        method: 'SportsAPING/v1.0/replaceOrders' + Operation.REPLACE_ORDER,
         params: params,
         id: generatePacketID(),
       };
