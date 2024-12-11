@@ -114,7 +114,6 @@ export class OrderService {
         ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping[e] || e)
         : [];
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
-      console.log('pennding  bets for user', userId, userMarketResponse?.data?.result)
       let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
       if (userMarketData.length === 0) return [];
       if (eventIds?.length > 0) {
