@@ -163,10 +163,11 @@ export class MarketCatalogService {
         const eventTypeIds = [eventTypeId]
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds },
+            { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
-            maxResults ? maxResults + 1 : 31
+            maxResults ? maxResults + 1 : 31,
+
           )
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,
@@ -373,6 +374,9 @@ export class MarketCatalogService {
       )
     }
   }
+  private filterOutTestMarket(markets?: MarketCatalogue[]) {
+    return markets?.filter(market => !market?.event?.name?.toLowerCase()?.includes("test"));
+  }
 
   async getHighLights(dto: GetSportsMatchOddsAndWinHighlightsQueryDto) {
     try {
@@ -411,7 +415,7 @@ export class MarketCatalogService {
           maxResults: maxResults > 100 ? minusFivePercent(maxResults) : maxResults,
           locale,
         }))?.data : { result: null }
-
+        markets.result = markets.result ? this.filterOutTestMarket(markets?.result) : []
         if (getCriketSport) {
           const cricketMarket = (await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
             filter: {
@@ -429,7 +433,8 @@ export class MarketCatalogService {
           }))?.data
 
           if (cricketMarket?.result) {
-            markets.result = [...cricketMarket?.result, ...(markets?.result ? markets?.result : [])]
+            markets.result = [...this.filterOutTestMarket(cricketMarket?.result), ...markets?.result ? markets?.result : []]
+
           }
         }
         return markets;
@@ -494,6 +499,7 @@ export class MarketCatalogService {
               },
               marketTypeCodes: ['MATCH_ODDS'],
               eventTypeIds,
+              turnInPlayEnabled: true
             },
             this.COMMON_PROJECTION,
             null,
