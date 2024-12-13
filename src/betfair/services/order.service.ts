@@ -276,12 +276,11 @@ export class OrderService {
             newPrice
           }
         ],
-
       }
 
       const def = {
         jsonrpc: '2.0',
-        method: 'SportsAPING/v1.0/' + Operation.REPLACE_ORDER,
+        method: 'SportsAPING/v1.0/replaceOrders' + Operation.REPLACE_ORDER,
         params: params,
         id: generatePacketID(),
       };
