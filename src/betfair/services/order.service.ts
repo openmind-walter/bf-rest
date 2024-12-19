@@ -208,6 +208,8 @@ export class OrderService {
               bettingType: market?.description?.bettingType,
               potentialProfit: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_PROFIT,
               potentialLoss: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_LOSS,
+              customerOrderRef: notFoundBet.ID,
+              side: notFoundBet.side,
               status: "PENDING",
             };
           } catch (error) {
