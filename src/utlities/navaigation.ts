@@ -363,24 +363,32 @@ export function searchEventParent(
 ): EventNavGroupResult[] {
   let events: EventNavGroupResult[] = [];
   const marketEvetIds = marketEvents.map(m => m.id);
-  const eventTyepFiltered = sportTypeIds?.length > 0 ? eventTypes.filter(p => sportTypeIds?.includes(p.id)) : eventTypes;
+  const eventTypeFiltered = sportTypeIds?.length > 0 ? eventTypes.filter(p => sportTypeIds?.includes(p.id)) : eventTypes;
 
-  for (let eventType of eventTyepFiltered) {
+  for (let eventType of eventTypeFiltered) {
     if (eventType?.children) {
       const findEvent = (son: any, parents, parentIds: string[]) => {
         if (marketEvetIds.includes(son.id) && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
           // When an event is found, create a new parents object and parentIds array
           let specificParents = parents;
           let specificParentIds = [...parentIds];
-
-
-
           const eventNavGroupResult = new EventNavGroupResult();
+      
+          let competitionEvent;
+          const parentValues = Object.values(parents);
+
+          if (parentValues?.length == 2) {
+            competitionEvent = parentValues[parentValues.length - 1]; // Take the last element
+          } else if (parentValues.length > 2) {
+            competitionEvent= parentValues[parentValues.length - 2]; // Take the second-to-last element
+          }
+          const competitionName= competitionEvent?.name?.trim();    
           eventNavGroupResult.id = son.id;
           eventNavGroupResult.name = son.name;
           eventNavGroupResult.navEntryType = son?.type == NavMenuType.EVENT ? NavMenuType.EVENT : NavMenuType.RACE;
-          eventNavGroupResult.venue = son?.venue ?? null;
-          eventNavGroupResult.startTime = son?.startTime || null;
+          eventNavGroupResult.venue = marketEvents.find(event => event.id == son.id)?.venue ?? null;
+          eventNavGroupResult.competitionName = competitionName;
+          eventNavGroupResult.startTime = marketEvents.find(event => event.id == son.id)?.openDate;
           eventNavGroupResult.parentIds = specificParentIds;
           eventNavGroupResult.parents = specificParents;
           events.push(eventNavGroupResult);
