@@ -478,7 +478,7 @@ export class MarketCatalogService {
           startDate = currentDate
           endDate = addHours(addDays(startDate, 1), 2)
         } else if (date === 'tomorrow') {
-          startDate = subHours(addDays(startOfDay(currentDate), 1), 3)
+          startDate = subHours(addDays(startOfDay(addHours(currentDate, 3)), 1), 3)
           endDate = addHours(addDays(startDate, 2), 3)
         } else {
           return []
@@ -657,11 +657,14 @@ export class MarketCatalogService {
         eventTypes?.length == 0
           ? await this.sportService.getCachedSportsID()
           : eventTypes
+          const now = new Date()
+          now.setDate(now.getDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
+          const defaultMarketTimeTo = now.toISOString()
       const params = {
         filter: {
           eventTypeIds: sportsIds,
           textQuery: `${keyword}`,
-          to: add(getUTCDate(new Date()), { days: 3 }),
+          to: defaultMarketTimeTo ,
         },
         locale
       }

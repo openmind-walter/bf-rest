@@ -6,4 +6,6 @@ export class EventNavGroupResult {
     venue:string | null;
     parents: Record<string, EventNavGroupResult>[];
     navEntryType:string;
+    competitionName?:string;
+
 }

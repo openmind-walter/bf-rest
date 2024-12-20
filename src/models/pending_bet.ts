@@ -1,3 +1,5 @@
+import { Side } from "./marketBook";
+
 export class PendingBet {
     ID: string;
     BF_BET_ID: string;
@@ -9,4 +11,6 @@ export class PendingBet {
     PRICE_MATCHED: number;
     POTENTIAL_PROFIT: number;
     POTENTIAL_LOSS: number;
+    selection_id: number
+    side: Side;
 }

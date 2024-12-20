@@ -162,7 +162,7 @@ export class OrderService {
       let currentOrders = (orderResponse?.data?.result?.currentOrders || []) as CurrentOrder[];
       if (currentOrders.length === 0) return [];
       currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
-      return Promise.all(currentOrders.map(async (order: CurrentOrder) => {
+      const currentOrdersWithMarket = await Promise.all(currentOrders.map(async (order: CurrentOrder) => {
         //check  size match update
         const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
         if ((price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
@@ -189,7 +189,38 @@ export class OrderService {
         }
         return order;
       }));
-
+      //bets on the current order
+      const notFoundBets = userMarketData?.filter(bet => !currentOrders.find(cu => cu.betId == bet.BF_BET_ID));
+      let notFoundBetsMarket = await Promise.all(
+        notFoundBets?.map(async (notFoundBet) => {
+          try {
+            const markets = await this.marketCatalogService.getMarkets([notFoundBet.MARKET_ID], locale) as [MarketCatalogue];
+            if (!markets) return null;
+            const market = markets[0];
+            return {
+              marketName: market?.marketName,
+              eventName: market?.event?.name,
+              competitionName: market?.competition?.name,
+              runnerName: market.runners?.find(runner => runner.selectionId === notFoundBet?.selection_id)?.runnerName,
+              eventId: market?.event?.id,
+              betSize: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.SIZE,
+              eventTypeId: market?.eventType?.id,
+              bettingType: market?.description?.bettingType,
+              potentialProfit: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_PROFIT,
+              potentialLoss: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_LOSS,
+              customerOrderRef: notFoundBet.ID,
+              side: notFoundBet.side,
+              status: "PENDING",
+            };
+          } catch (error) {
+            this.logger.error(`Error processing bet ID: ${notFoundBet?.BF_BET_ID}  ${error.message}`, OrderService.name);
+            return null;
+          }
+        }) || []
+      );
+      // Filter out any null or undefined results
+      notFoundBetsMarket = notFoundBetsMarket.filter(bet => bet !== null);
+      return [...currentOrdersWithMarket, ...notFoundBetsMarket]
     } catch (error) {
       this.logger.error(`Error in get list Current Order Of User: ${error.message}`, OrderService.name);
       return [];
