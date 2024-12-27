@@ -233,9 +233,9 @@ export class OrderService {
 
   private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      const respose = (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
+      return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
         { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
-      console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
+      // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
       this.logger.error(`Error update size mached  price of  place bet :${ID},${PRICE_MATCHED} ${error.message}`, OrderService.name);
     }
