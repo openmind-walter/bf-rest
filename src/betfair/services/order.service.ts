@@ -177,7 +177,7 @@ export class OrderService {
             marketName: market?.marketName,
             eventName: market?.event.name,
             competitionName: market?.competition?.name,
-            runnerName: market.runners?.find(runner => runner.selectionId === order.selectionId)?.runnerName,
+            runnerName: market?.runners?.find(runner => runner.selectionId == order.selectionId)?.runnerName,
             eventId: market?.event?.id,
             betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
             eventTypeId: market?.eventType?.id,
@@ -194,14 +194,14 @@ export class OrderService {
       let notFoundBetsMarket = await Promise.all(
         notFoundBets?.map(async (notFoundBet) => {
           try {
-            const markets = await this.marketCatalogService.getMarkets([notFoundBet.MARKET_ID], locale) as [MarketCatalogue];
-            if (!markets) return null;
+            const markets = await this.marketCatalogService.getMarkets([notFoundBet.MARKET_ID], locale) as MarketCatalogue[];
+            if (!markets || markets?.length==0) return null;
             const market = markets[0];
             return {
               marketName: market?.marketName,
               eventName: market?.event?.name,
               competitionName: market?.competition?.name,
-              runnerName: market.runners?.find(runner => runner.selectionId === notFoundBet?.selection_id)?.runnerName,
+              runnerName: market?.runners?.find(runner => runner.selectionId === notFoundBet?.selection_id)?.runnerName,
               eventId: market?.event?.id,
               betSize: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.SIZE,
               betId: notFoundBet?.BF_BET_ID,
