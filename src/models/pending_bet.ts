@@ -1,3 +1,4 @@
+import { BetStatus, MarketStatus } from "./bfApiTypes";
 import { Side } from "./marketBook";
 
 export class PendingBet {
@@ -8,9 +9,15 @@ export class PendingBet {
     SPORT_ID: number;
     MARKET_ID: string;
     SIZE: number;
-    PRICE_MATCHED: number;
-    POTENTIAL_PROFIT: number;
-    POTENTIAL_LOSS: number;
-    selection_id: number
-    side: Side;
+    PRICE_MATCHED?: number;
+    POTENTIAL_PROFIT?: number;
+    SIZE_MATCHED:number;
+    POTENTIAL_LOSS?: number;
+    SELECTION_ID?: number
+    SIDE: Side;
+    STATUS:MarketStatus
+    SIZE_REMAINING?:number
+    PROVIDER:string ;
+    PRICE:number;
+    BETTING_TYPE:string;
 }
