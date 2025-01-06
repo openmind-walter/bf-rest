@@ -386,12 +386,20 @@ export class BetfairController {
     required: false,
     description: 'Event Type IDs (optional) separated ,',
   })
+  @ApiQuery({
+    name: 'getFromSource',
+    required: false,
+    description: 'whether  to  get From source or  not',
+  })
+
   async getlistCurrentOrderOfUser(
     @Param('user_id') user_id: string,
     @Query('eventIds') eventIds?: string,
     @Query('marketIds') marketIds?: string,
     @Query('eventTypeIds') eventTypeIds?: string,
-    @Query() locaFilter?: Localefilter) {
+    @Query('getFromSource') getFromSource?: boolean,
+    @Query() locaFilter?: Localefilter
+  ) {
     try {
       if (
         marketIds == 'undefined' ||
@@ -407,7 +415,8 @@ export class BetfairController {
         eventids,
         marketids,
         eventTypeids,
-        locaFilter?.locale
+        locaFilter?.locale,
+        getFromSource
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
