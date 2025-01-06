@@ -116,7 +116,7 @@ export class OrderService {
       const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
       let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
       if (userMarketData.length === 0) return [];
-      if (getFromSource) {
+      if (getFromSource == true) {
         return userMarketData.map(bet => {
           return {
             id: bet.ID,
