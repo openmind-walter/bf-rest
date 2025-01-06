@@ -5,6 +5,7 @@ import {
   Get,
   NotFoundException,
   Param,
+  ParseBoolPipe,
   ParseIntPipe,
   Put,
   Query,
@@ -397,8 +398,8 @@ export class BetfairController {
     @Query('eventIds') eventIds?: string,
     @Query('marketIds') marketIds?: string,
     @Query('eventTypeIds') eventTypeIds?: string,
-    @Query('getFromSource') getFromSource?: boolean,
-    @Query() locaFilter?: Localefilter
+    @Query() locaFilter?: Localefilter,
+    @Query('getFromSource', new DefaultValuePipe(false), ParseBoolPipe) getFromSource?: boolean,
   ) {
     try {
       if (
