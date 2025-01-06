@@ -126,7 +126,7 @@ export class OrderService {
             side: bet.SIDE,
             size: bet.SIZE,
             price: bet.PRICE,
-            avgpriceMatched: bet.PRICE_MATCHED,
+            averagePriceMatched: bet.PRICE_MATCHED,
             status: bet.STATUS,
             betting_type: bet.BETTING_TYPE,
             potentialProfit: bet.POTENTIAL_PROFIT,
