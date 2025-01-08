@@ -131,7 +131,11 @@ export class OrderService {
       }
       const { token, app_key } = sessionKeyResponse;
 
-      if (!bfAccount) return [];
+      if (!bfAccount) {
+        this.logger.error(`Error processing  user current order  bf account  not found bf account: ${bfAccount} `, OrderService.name);
+        return [];
+      }
+
 
       if (eventIds?.length > 0)
         pendingBets = pendingBets.filter(bet =>
@@ -163,18 +167,14 @@ export class OrderService {
         app_key,
       );
       let currentOrders = (orderResponse?.data?.result?.currentOrders || []) as CurrentOrder[];
-   
+
       currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
       const currentOrdersWithMarket = await this.getCurentOrderFromBetfair(currentOrders, pendingBets, locale);
 
-      const notFoundBets = currentOrders.length > 0 
+      const notFoundBets = currentOrders.length > 0
         ? pendingBets.filter(bet => !currentOrders.find(order => order.betId == bet.BF_BET_ID))
         : pendingBets;
-      if (notFoundBets?.length > 0) {
-
-        console.log("pennding  bets", userId, JSON.stringify(notFoundBets))
-      }
       let notFoundBetsWithMarket = await this.mapCurentOrderFromDB(notFoundBets);
 
       return [...notFoundBetsWithMarket, ...currentOrdersWithMarket];
@@ -232,7 +232,10 @@ export class OrderService {
 
           const market = await this.getMarketDetails(notFoundBet?.EVENT_ID, notFoundBet?.MARKET_ID)
           const selection = await this.geSelectionDetails(notFoundBet?.SELECTION_ID)
-          if (!selection || !market) return null;
+          if (!selection || !market) {
+            this.logger.error(`Error processing  current order from DB, marketDetails not found for event id  ${notFoundBet?.EVENT_ID}  market  id ${notFoundBet?.MARKET_ID} ,selection  id ${notFoundBet?.SELECTION_ID}`, OrderService.name);
+            return null;
+          }
 
           return {
             marketName: market?.MARKET_NAME,
@@ -322,7 +325,6 @@ export class OrderService {
   private async getMarketDetails(eventId, marketId) {
     try {
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${eventId?.toString()}/${marketId}`))?.data?.result;
-      console.log(eventId, marketId, marketDetails)
       return (marketDetails?.length ? marketDetails[0] : null) as MarketDetails
 
     } catch (error) {
@@ -334,7 +336,6 @@ export class OrderService {
   private async geSelectionDetails(selection_id) {
     try {
       const selectionDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id?.toString()}`))?.data?.result;
-      console.log(selectionDetails, selectionDetails)
       return (selectionDetails?.length ? selectionDetails[0] : null) as SelectionDetails
 
     } catch (error) {
