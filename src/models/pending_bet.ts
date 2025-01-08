@@ -15,7 +15,7 @@ export class PendingBet {
     POTENTIAL_LOSS?: number;
     SELECTION_ID?: number
     SIDE: Side;
-    STATUS:MarketStatus
+    STATUS:string;
     SIZE_REMAINING?:number
     PROVIDER:string ;
     PRICE:number;
