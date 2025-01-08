@@ -169,7 +169,11 @@ export class OrderService {
       const currentOrdersWithMarket = await this.getCurentOrderFromBetfair(currentOrders, pendingBets, locale);
 
       const notFoundBets = pendingBets.filter(bet => !currentOrders.find(order => order.betId == bet.BF_BET_ID));
-      let notFoundBetsWithMarket = await this.mapCurentOrderFromDB(notFoundBets, locale);
+      if (notFoundBets?.length > 0) {
+
+        console.log("pennding  bets", userId, JSON.stringify(notFoundBets))
+      }
+      let notFoundBetsWithMarket = await this.mapCurentOrderFromDB(notFoundBets);
 
       return [...notFoundBetsWithMarket, ...currentOrdersWithMarket,];
     } catch (error) {
@@ -219,7 +223,7 @@ export class OrderService {
     }));
   }
 
-  private async mapCurentOrderFromDB(notFoundBets: PendingBet[], locale: any) {
+  private async mapCurentOrderFromDB(notFoundBets: PendingBet[]) {
     let notFoundBetsMarket = await Promise.all(
       notFoundBets?.map(async (notFoundBet) => {
         try {
@@ -316,6 +320,7 @@ export class OrderService {
   private async getMarketDetails(eventId, marketId) {
     try {
       const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${eventId?.toString()}/${marketId}`))?.data?.result;
+      console.log(eventId, marketId, marketDetails)
       return (marketDetails?.length ? marketDetails[0] : null) as MarketDetails
 
     } catch (error) {
@@ -327,6 +332,7 @@ export class OrderService {
   private async geSelectionDetails(selection_id) {
     try {
       const selectionDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id?.toString()}`))?.data?.result;
+      console.log(selectionDetails, selectionDetails)
       return (selectionDetails?.length ? selectionDetails[0] : null) as SelectionDetails
 
     } catch (error) {
