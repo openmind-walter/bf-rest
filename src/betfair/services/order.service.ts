@@ -163,19 +163,21 @@ export class OrderService {
         app_key,
       );
       let currentOrders = (orderResponse?.data?.result?.currentOrders || []) as CurrentOrder[];
-      if (currentOrders.length === 0) return [];
+   
       currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
       const currentOrdersWithMarket = await this.getCurentOrderFromBetfair(currentOrders, pendingBets, locale);
 
-      const notFoundBets = pendingBets.filter(bet => !currentOrders.find(order => order.betId == bet.BF_BET_ID));
+      const notFoundBets = currentOrders.length > 0 
+        ? pendingBets.filter(bet => !currentOrders.find(order => order.betId == bet.BF_BET_ID))
+        : pendingBets;
       if (notFoundBets?.length > 0) {
 
         console.log("pennding  bets", userId, JSON.stringify(notFoundBets))
       }
       let notFoundBetsWithMarket = await this.mapCurentOrderFromDB(notFoundBets);
 
-      return [...notFoundBetsWithMarket, ...currentOrdersWithMarket,];
+      return [...notFoundBetsWithMarket, ...currentOrdersWithMarket];
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
       return [];
