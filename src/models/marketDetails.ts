@@ -1,35 +1,18 @@
-import { MarketStatus } from "src/models";
-
-
-export class MarketDetails {
-  id: number;
-  sport_id: number;
-  event_id: string;
-  parent_events_ids: Object;
-  external_market_id: string;
-  market_name: string;
-  market_start_time: Date;
-  event_name: string;
-  parent_event_name: string;
-  competition_name: string;
-  race_name: string;
-  venue: string;
-  market_betting_type: number;
-  market_type: MarketType;
-  sportId?: number;
-  groupId?: number;
-  eventId?: number;
-  marketId?: number;
-  market_status? :MarketStatus
-  number_of_winners?:number
-  market_type_id?:number
+export interface MarketDetails {
+    EVENT_ID: string;
+    EXTERNAL_MARKET_ID: string;
+    MARKET_BETTING_TYPE: number
+    ID: number;
+    MARKET_NAME: string;
+    EVENT_NAME: string;
+    COMPETITION_NAME?: string;
+    RACE_NAME?: string;
+    VENUE?: string
 }
 
-export class MarketType {
-  id: number
-  marke_type: string;
-
-
+export interface SelectionDetails {
+    ID: number;
+    SELECTION_NAME: string
 }
 
 

@@ -411,7 +411,7 @@ export class BetfairController {
       const marketids = marketIds?.split(',')
       const eventTypeids = eventTypeIds?.split(',')
       const eventids = eventIds?.split(',')
-      const response = await this.orderService.getlistCurrentOrderOfUser(
+      const response = await this.orderService.getListCurrentOrdersForUser(
         user_id,
         eventids,
         marketids,
