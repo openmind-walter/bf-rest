@@ -227,36 +227,24 @@ export class OrderService {
 
   private async mapCurentOrderFromDB(notFoundBets: PendingBet[]) {
     let notFoundBetsMarket = await Promise.all(
-      notFoundBets?.map(async (notFoundBet) => {
+      notFoundBets?.map(async (bet) => {
         try {
-
-          const market = await this.getMarketDetails(notFoundBet?.EVENT_ID, notFoundBet?.MARKET_ID)
-          const selection = await this.geSelectionDetails(notFoundBet?.SELECTION_ID)
+          const market = await this.getMarketDetails(bet?.EVENT_ID, bet?.MARKET_ID)
+          const selection = await this.geSelectionDetails(bet?.SELECTION_ID)
           if (!selection || !market) {
-            this.logger.error(`Error processing  current order from DB, marketDetails not found for event id  ${notFoundBet?.EVENT_ID}  market  id ${notFoundBet?.MARKET_ID} ,selection  id ${notFoundBet?.SELECTION_ID}`, OrderService.name);
+            this.logger.error(`Error processing  current order from DB, marketDetails not found for event id  ${bet?.EVENT_ID}  market  id ${bet?.MARKET_ID} ,selection  id ${bet?.SELECTION_ID}`, OrderService.name);
             return null;
           }
-
           return {
+            ...PendingUserOrderBetDto.mapPendingBetToBetOrder(bet),
+            status: "PENDING",
             marketName: market?.MARKET_NAME,
             eventName: market?.EVENT_NAME,
             competitionName: market?.COMPETITION_NAME,
             runnerName: selection?.SELECTION_NAME,
-            eventId: notFoundBet?.EVENT_ID,
-            betSize: notFoundBets?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.SIZE,
-            betId: notFoundBet?.BF_BET_ID,
-            marketId: notFoundBet?.MARKET_ID,
-            selectionId: notFoundBet?.SELECTION_ID,
-            eventTypeId: notFoundBet.SPORT_ID,
-            bettingType: notFoundBets?.find(o => o.BF_BET_ID == notFoundBet.BF_BET_ID)?.BETTING_TYPE,
-            potentialProfit: notFoundBets?.find(o => o.BF_BET_ID == notFoundBet.BF_BET_ID)?.POTENTIAL_PROFIT,
-            potentialLoss: notFoundBets?.find(o => o.BF_BET_ID == notFoundBet.BF_BET_ID)?.POTENTIAL_LOSS,
-            customerOrderRef: notFoundBet.ID,
-            side: notFoundBet.SIDE,
-            status: "PENDING",
           };
         } catch (error) {
-          this.logger.error(`Error processing not found current order bet ID: ${notFoundBet?.BF_BET_ID}  ${error.message}`, OrderService.name);
+          this.logger.error(`Error processing not found current order bet ID: ${bet?.BF_BET_ID}  ${error.message}`, OrderService.name);
           return null;
         }
       }) || []

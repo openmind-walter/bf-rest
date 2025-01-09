@@ -19,6 +19,8 @@ export class PendingUserOrderBetDto {
     sizeMatched: number;
     sizeRemaining: number;
     customerOrderRef: string;
+    betId: string;
+    betSize:number
 
     constructor(init?: Partial<PendingUserOrderBetDto>) {
         Object.assign(this, init);
@@ -42,6 +44,8 @@ export class PendingUserOrderBetDto {
             sizeMatched: bet.SIZE_MATCHED,
             sizeRemaining: bet.SIZE_REMAINING,
             customerOrderRef: bet.ID,
+            betSize:bet.SIZE,
+            betId:bet.BF_BET_ID
         });
     }
 }
