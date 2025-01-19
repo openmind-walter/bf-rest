@@ -118,7 +118,7 @@ export class OrderService {
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
       let pendingBets = await this.getPendingBets(userId);
-      if (pendingBets.length === 0) return [];
+      if (pendingBets?.length == 0 || !pendingBets) return [];
       if (fetchFromSource)
         return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
 
@@ -186,12 +186,13 @@ export class OrderService {
 
 
   private async getPendingBets(userId: string) {
+    const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`
     try {
-      const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`);
+      const userMarketResponse = await axios.get(url);
       let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
       return userMarketData;
     } catch (error) {
-      this.logger.error(`Error  get pending Bets from api service ${error.message}`, OrderService.name);
+      this.logger.error(`Error  get pending Bets from api service url: ${url}, ${error.message}`, OrderService.name);
     }
   }
 
