@@ -11,13 +11,15 @@ export class PendingBet {
     SIZE: number;
     PRICE_MATCHED?: number;
     POTENTIAL_PROFIT?: number;
-    SIZE_MATCHED:number;
+    SIZE_MATCHED: number;
     POTENTIAL_LOSS?: number;
     SELECTION_ID?: number
     SIDE: Side;
-    STATUS:string;
-    SIZE_REMAINING?:number
-    PROVIDER:string ;
-    PRICE:number;
-    BETTING_TYPE:string;
+    STATUS: string;
+    SIZE_REMAINING?: number
+    PROVIDER: string;
+    PRICE: number;
+    BETTING_TYPE: string;
+    SERVICE_ID: string
+    PROVIDER_ID: string;
 }

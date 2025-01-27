@@ -218,9 +218,12 @@ export class OrderService {
           betSize: userBet?.SIZE,
           eventTypeId: market?.eventType?.id,
           bettingType: market?.description?.bettingType,
+          descriptionPrefix: "",
           potentialProfit: userBet?.POTENTIAL_PROFIT,
           potentialLoss: userBet?.POTENTIAL_LOSS,
           provider: userBet?.PROVIDER,
+          serviceId: userBet?.SERVICE_ID ??'0',
+          providerId: userBet?.PROVIDER_ID ??'0',
           ...order
         };
       }
@@ -240,6 +243,7 @@ export class OrderService {
           }
           return {
             ...PendingUserOrderBetDto.mapPendingBetToBetOrder(bet),
+            descriptionPrefix: "",
             status: "PENDING",
             marketName: market?.MARKET_NAME,
             eventName: market?.EVENT_NAME,

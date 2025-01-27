@@ -20,13 +20,16 @@ export class PendingUserOrderBetDto {
     sizeRemaining: number;
     customerOrderRef: string;
     betId: string;
-    betSize:number
+    betSize: number;
+    serviceId?: string;
+    providerId?: string;
 
     constructor(init?: Partial<PendingUserOrderBetDto>) {
         Object.assign(this, init);
     }
 
     static mapPendingBetToBetOrder(bet: PendingBet): PendingUserOrderBetDto {
+
         return new PendingUserOrderBetDto({
             id: bet.ID,
             bfBetId: bet.BF_BET_ID,
@@ -44,8 +47,10 @@ export class PendingUserOrderBetDto {
             sizeMatched: bet.SIZE_MATCHED,
             sizeRemaining: bet.SIZE_REMAINING,
             customerOrderRef: bet.ID,
-            betSize:bet.SIZE,
-            betId:bet.BF_BET_ID
+            betSize: bet.SIZE,
+            betId: bet.BF_BET_ID,
+            serviceId: bet?.SERVICE_ID ?? '0',
+            providerId: bet?.PROVIDER_ID ?? '0'
         });
     }
 }
