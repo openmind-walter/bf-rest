@@ -22,4 +22,5 @@ export class PendingBet {
     BETTING_TYPE: string;
     SERVICE_ID: string
     PROVIDER_ID: string;
+    F_ODDS: number;
 }

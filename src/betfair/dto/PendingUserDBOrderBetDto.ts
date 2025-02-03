@@ -23,7 +23,7 @@ export class PendingUserOrderBetDto {
     betSize: number;
     serviceId?: string;
     providerId?: string;
-
+    fOdds?: number;
     constructor(init?: Partial<PendingUserOrderBetDto>) {
         Object.assign(this, init);
     }
@@ -50,7 +50,8 @@ export class PendingUserOrderBetDto {
             betSize: bet.SIZE,
             betId: bet.BF_BET_ID,
             serviceId: bet?.SERVICE_ID ?? '0',
-            providerId: bet?.PROVIDER_ID ?? '0'
+            providerId: bet?.PROVIDER_ID ?? '0',
+            fOdds: bet?.F_ODDS,
         });
     }
 }

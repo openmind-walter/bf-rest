@@ -224,6 +224,7 @@ export class OrderService {
           provider: userBet?.PROVIDER,
           serviceId: userBet?.SERVICE_ID ??'0',
           providerId: userBet?.PROVIDER_ID ??'0',
+          fOdds: userBet?.F_ODDS,
           ...order
         };
       }
