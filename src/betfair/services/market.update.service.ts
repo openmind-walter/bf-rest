@@ -63,21 +63,6 @@ export class MarketUpdateService implements OnModuleInit {
   }
 
 
-  @Process('update-white-labels-active-sport')
-  async whiteLabelsActiveSportUpdate() {
-    try {
-      await this.sportService.updateActiveSportOfWhiteLabels()
-      return { success: true };
-    } catch (error) {
-      this.logger.error(
-        ` white Labels Active Sport Update : ${error}`,
-        MarketUpdateService.name,
-      );
-    }
-  }
-
-
-
 
 
 

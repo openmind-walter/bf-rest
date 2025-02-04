@@ -21,7 +21,7 @@ export class MarketEventService {
 */
 
   async getEventMarket(id, locale = configuration.betfair.defualtLocal,getMarketsOnly=false) {
-    const eventTypes = await this.navigationService.getFilterdRootMenu(undefined, locale)
+    const eventTypes = await this.navigationService.getFilterdRootMenu( locale)
     if (eventTypes) {
       const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return []
