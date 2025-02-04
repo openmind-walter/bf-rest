@@ -16,10 +16,10 @@ export class NavigationController {
   constructor(private navigationService: NavigationService, private marketEventService: MarketEventService) { }
   @Get('sports')
   @ApiQuery({ name: 'domain_name', required: false, type: String })
-  async getSports(@Query('domain_name') domain_name: string, @Query() locaFilter: Localefilter) {
+  async getSports( @Query() locaFilter: Localefilter) {
     try {
       const { locale } = locaFilter;
-      const data = await this.navigationService.getSports(domain_name, locale);
+      const data = await this.navigationService.getSports( locale);
       return new ApiResponseDto(ApiMessage.SUCCESS, data);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
