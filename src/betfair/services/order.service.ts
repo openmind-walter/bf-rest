@@ -11,6 +11,10 @@ import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
 import { MarketBook } from 'src/models/marketBook';
 import { ReplaceOrderDto } from '../dto/replaceOrder';
+import { PendingUserOrderBetDto } from '../dto/PendingUserDBOrderBetDto';
+
+import { SelectionDetails } from 'src/models/selectionDetails';
+import { MarketDetails } from 'src/models/marketDetails';
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -108,73 +112,54 @@ export class OrderService {
   }
 
 
-  async getlistCurrentOrderOfUser(userId: string, eventIds?, marketIds?, eventTypeParmsIds?, locale?, getFromSource?) {
+  async getListCurrentOrdersForUser(userId: string, eventIds?: string[], marketIds?: string[], eventTypeParamIds?: string[], locale?: any, fetchFromSource?: boolean) {
     try {
-      const eventTypeIds = eventTypeParmsIds
-        ? eventTypeParmsIds?.map(e => eventTypeFixturesMapping[e] || e)
+      const eventTypeIds = eventTypeParamIds
+        ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
-      const userMarketResponse = await axios.get(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/${userId}`);
-      let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
-      if (userMarketData.length === 0) return [];
-      if (getFromSource == true) {
-        return userMarketData.map(bet => {
-          return {
-            id: bet.ID,
-            bfBetId: bet.BF_BET_ID,
-            market_id: bet.MARKET_ID,
-            selection_id: bet.SELECTION_ID,
-            side: bet.SIDE,
-            size: bet.SIZE,
-            price: bet.PRICE,
-            averagePriceMatched: bet.PRICE_MATCHED,
-            status: bet.STATUS,
-            betting_type: bet.BETTING_TYPE,
-            potentialProfit: bet.POTENTIAL_PROFIT,
-            potentialLoss: bet.POTENTIAL_LOSS,
-            provider: bet.PROVIDER,
-            sizeMatched: bet.SIZE_MATCHED,
-            sizeRemaining: bet.SIZE_REMAINING
-          }
-        })
-      }
-
-      if (eventIds?.length > 0) {
-        userMarketData = userMarketData.filter(p =>
-          eventIds.includes(String(p?.EVENT_ID)) || eventIds.includes(Number(p?.EVENT_ID))
-        );
-      }
-      if (marketIds?.length > 0) {
-        userMarketData = userMarketData.filter(p =>
-          marketIds.includes(String(p?.MARKET_ID)) || marketIds.includes(Number(p?.MARKET_ID))
-        );
-      }
-
-      if (eventTypeIds?.length > 0) {
-        userMarketData = userMarketData.filter(p =>
-          eventTypeIds.includes(String(p?.SPORT_ID)) || eventTypeIds.includes(Number(p?.SPORT_ID))
-        );
-      }
-      const betIds = userMarketData.map(bet => bet?.BF_BET_ID);
-      const bfAccount = userMarketData[0]?.BF_ACCOUNT;
-
-      if (!bfAccount) return [];
+      let pendingBets = await this.getPendingBets(userId);
+      if (pendingBets?.length == 0 || !pendingBets) return [];
+      if (fetchFromSource)
+        return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
 
 
-      // Retrieve session key using BF_ACCOUNT
+      const bfAccount = pendingBets[0]?.BF_ACCOUNT;
       const sessionKeyResponse = await this.authBetfairService.getSessionKeyBfAccount(bfAccount);
       if (!sessionKeyResponse) {
         this.logger.error(`Error: Unable to get Betfair credentials for BF_ACCOUNT ${bfAccount}`, OrderService.name);
         return [];
       }
-
       const { token, app_key } = sessionKeyResponse;
+
+      if (!bfAccount) {
+        this.logger.error(`Error processing  user current order  bf account  not found bf account: ${bfAccount} `, OrderService.name);
+        return [];
+      }
+
+
+      if (eventIds?.length > 0)
+        pendingBets = pendingBets.filter(bet =>
+          eventIds.includes(String(bet?.EVENT_ID)) || eventIds.includes(bet?.EVENT_ID)
+        );
+
+      if (marketIds?.length > 0)
+        pendingBets = pendingBets.filter(bet =>
+          marketIds.includes(String(bet?.MARKET_ID)) || marketIds.includes(bet?.MARKET_ID))
+
+
+      if (eventTypeIds?.length > 0)
+        pendingBets = pendingBets.filter(bet =>
+          eventTypeIds.includes(String(bet?.SPORT_ID)) || eventTypeIds.includes(Number(bet?.SPORT_ID))
+        );
+
+      const betIds = pendingBets.map(bet => bet?.BF_BET_ID);
+
       const requestPayload = {
         jsonrpc: '2.0',
         method: 'SportsAPING/v1.0/' + Operation.LIST_CURRENT_ORDERS,
         params: { betIds },
         id: generatePacketID(),
       };
-      // Make request to Betfair API to fetch current orders
       const orderResponse = await this.authBetfairService.makeRequest(
         exchangeUrl,
         JSON.stringify(requestPayload),
@@ -182,76 +167,98 @@ export class OrderService {
         app_key,
       );
       let currentOrders = (orderResponse?.data?.result?.currentOrders || []) as CurrentOrder[];
-      if (currentOrders.length === 0) return [];
-      currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime())
-      const currentOrdersWithMarket = await Promise.all(currentOrders.map(async (order: CurrentOrder) => {
-        //check  size match update
-        const price_matched = userMarketData?.find(p => p.ID == order.customerOrderRef)?.PRICE_MATCHED
-        if ((price_matched == 0 || !price_matched) || (order.priceSize.size != order.sizeMatched &&
-          price_matched != order?.priceSize?.price)) {
-          this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched, order.sizeMatched,
-            order.sizeVoided, order.sizeCancelled, order.sizeLapsed, order.sizeRemaining)
-        }
-        const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
-        if (markets?.length > 0) {
-          const market = markets[0];
-          return {
-            marketName: market?.marketName,
-            eventName: market?.event.name,
-            competitionName: market?.competition?.name,
-            runnerName: market?.runners?.find(runner => runner.selectionId == order.selectionId)?.runnerName,
-            eventId: market?.event?.id,
-            betSize: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.SIZE,
-            eventTypeId: market?.eventType?.id,
-            bettingType: market?.description?.bettingType,
-            potentialProfit: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.POTENTIAL_PROFIT,
-            potentialLoss: userMarketData?.find(o => o.BF_BET_ID == order.betId)?.POTENTIAL_LOSS,
-            ...order
-          };
-        }
-        return order;
-      }));
-      //bets on the current order
-      const notFoundBets = userMarketData?.filter(bet => !currentOrders.find(cu => cu.betId == bet.BF_BET_ID));
-      let notFoundBetsMarket = await Promise.all(
-        notFoundBets?.map(async (notFoundBet) => {
-          try {
-            const markets = await this.marketCatalogService.getMarkets([notFoundBet.MARKET_ID], locale) as MarketCatalogue[];
-            if (!markets || markets?.length == 0) return null;
-            const market = markets[0];
-            return {
-              marketName: market?.marketName,
-              eventName: market?.event?.name,
-              competitionName: market?.competition?.name,
-              runnerName: market?.runners?.find(runner => runner.selectionId === notFoundBet?.SELECTION_ID)?.runnerName,
-              eventId: market?.event?.id,
-              betSize: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.SIZE,
-              betId: notFoundBet?.BF_BET_ID,
-              marketId: notFoundBet?.MARKET_ID,
-              selectionId: notFoundBet?.SELECTION_ID,
-              eventTypeId: market?.eventType?.id,
-              bettingType: market?.description?.bettingType,
-              potentialProfit: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_PROFIT,
-              potentialLoss: userMarketData?.find(o => o.BF_BET_ID === notFoundBet.BF_BET_ID)?.POTENTIAL_LOSS,
-              customerOrderRef: notFoundBet.ID,
-              side: notFoundBet.SIDE,
-              status: "PENDING",
-            };
-          } catch (error) {
-            this.logger.error(`Error processing bet ID: ${notFoundBet?.BF_BET_ID}  ${error.message}`, OrderService.name);
-            return null;
-          }
-        }) || []
-      );
-      // Filter out any null or undefined results
-      notFoundBetsMarket = notFoundBetsMarket.filter(bet => bet !== null);
-      return [...currentOrdersWithMarket, ...notFoundBetsMarket]
+
+      currentOrders = currentOrders.sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
+
+      const currentOrdersWithMarket = await this.getCurentOrderFromBetfair(currentOrders, pendingBets, locale);
+
+      const notFoundBets = currentOrders.length > 0
+        ? pendingBets.filter(bet => !currentOrders.find(order => order.betId == bet.BF_BET_ID))
+        : pendingBets;
+      let notFoundBetsWithMarket = await this.mapCurentOrderFromDB(notFoundBets);
+
+      return [...notFoundBetsWithMarket, ...currentOrdersWithMarket];
     } catch (error) {
-      this.logger.error(`Error in get list Current Order Of User: ${error.message}`, OrderService.name);
+      this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
       return [];
     }
   }
 
+
+  private async getPendingBets(userId: string) {
+    const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`
+    try {
+      const userMarketResponse = await axios.get(url);
+      let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
+      return userMarketData;
+    } catch (error) {
+      this.logger.error(`Error  get pending Bets from api service url: ${url}, ${error.message}`, OrderService.name);
+    }
+  }
+
+  private async getCurentOrderFromBetfair(currentOrders: CurrentOrder[], userBetsData: PendingBet[], locale: any) {
+    return await Promise.all(currentOrders.map(async (order: CurrentOrder) => {
+      //check  size match update
+      const userBet = userBetsData?.find(p => p.ID == order?.customerOrderRef);
+      if (userBet && (order?.sizeMatched != userBet?.SIZE_MATCHED ||
+        userBet?.PRICE != order?.averagePriceMatched || order?.sizeRemaining != userBet?.SIZE_REMAINING)) {
+        this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched, order.sizeMatched,
+          order.sizeVoided, order.sizeCancelled, order.sizeLapsed, order.sizeRemaining);
+      }
+      const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
+      if (markets?.length > 0) {
+        const market = markets[0];
+        const userBet = userBetsData?.find(o => o.BF_BET_ID == order.betId)
+        return {
+          marketName: market?.marketName,
+          eventName: market?.event.name,
+          competitionName: market?.competition?.name,
+          runnerName: market?.runners?.find(runner => runner.selectionId == order.selectionId)?.runnerName,
+          eventId: market?.event?.id,
+          betSize: userBet?.SIZE,
+          eventTypeId: market?.eventType?.id,
+          bettingType: market?.description?.bettingType,
+          descriptionPrefix: "",
+          potentialProfit: userBet?.POTENTIAL_PROFIT,
+          potentialLoss: userBet?.POTENTIAL_LOSS,
+          provider: userBet?.PROVIDER,
+          serviceId: userBet?.SERVICE_ID ??'0',
+          providerId: userBet?.PROVIDER_ID ??'0',
+          fOdds: userBet?.F_ODDS,
+          ...order
+        };
+      }
+      return order;
+    }));
+  }
+
+  private async mapCurentOrderFromDB(notFoundBets: PendingBet[]) {
+    const notFoundBetsMarkets = await Promise.all(
+      notFoundBets?.map(async (bet) => {
+        try {
+          const market = await this.getMarketDetails(bet?.EVENT_ID, bet?.MARKET_ID)
+          const selection = await this.geSelectionDetails(bet?.SELECTION_ID)
+          if (!selection || !market) {
+            this.logger.error(`Error processing  current order from DB, marketDetails not found for event id  ${bet?.EVENT_ID}  market  id ${bet?.MARKET_ID} ,selection  id ${bet?.SELECTION_ID}`, OrderService.name);
+            return null;
+          }
+          return {
+            ...PendingUserOrderBetDto.mapPendingBetToBetOrder(bet),
+            descriptionPrefix: "",
+            status: "PENDING",
+            marketName: market?.MARKET_NAME,
+            eventName: market?.EVENT_NAME,
+            competitionName: market?.COMPETITION_NAME,
+            runnerName: selection?.SELECTION_NAME,
+          };
+        } catch (error) {
+          this.logger.error(`Error processing PENDING settle current order bet ID: ${bet?.BF_BET_ID}  ${error.message}`, OrderService.name);
+          return null;
+        }
+      }) || []
+    );
+    return notFoundBetsMarkets?.filter(bet => bet !== null);
+  }
 
   private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
@@ -309,6 +316,29 @@ export class OrderService {
       this.logger.error(`Error get List Of Market Book `, OrderService.name);
     }
   }
+
+
+  private async getMarketDetails(eventId, marketId) {
+    try {
+      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${eventId?.toString()}/${marketId}`))?.data?.result;
+      return (marketDetails?.length ? marketDetails[0] : null) as MarketDetails
+
+    } catch (error) {
+      this.logger.error(`Error get Market details `, OrderService.name);
+    }
+  }
+
+
+  private async geSelectionDetails(selection_id) {
+    try {
+      const selectionDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id?.toString()}`))?.data?.result;
+      return (selectionDetails?.length ? selectionDetails[0] : null) as SelectionDetails
+
+    } catch (error) {
+      this.logger.error(`Error selection details  `, OrderService.name);
+    }
+  }
+
 
 
 
