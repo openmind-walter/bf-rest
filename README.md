@@ -1,6 +1,6 @@
 #  Bf  Rest
 
-## Prerequisites
+## Prerequisites before installation
 
 Before running this application, ensure you have the following installed:
 
@@ -40,7 +40,7 @@ To configure the application, follow these steps:
 -`POSTGRES_URL`
 
 
-## Installation
+## Installation 
 
 ```bash
 $ pnpm install
