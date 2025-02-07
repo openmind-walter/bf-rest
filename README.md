@@ -1,6 +1,6 @@
 #  Bf  Rest
 
-## Prerequisites before installation
+## Prerequisites
 
 Before running this application, ensure you have the following installed:
 
