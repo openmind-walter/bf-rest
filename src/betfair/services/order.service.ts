@@ -222,9 +222,10 @@ export class OrderService {
           potentialProfit: userBet?.POTENTIAL_PROFIT,
           potentialLoss: userBet?.POTENTIAL_LOSS,
           provider: userBet?.PROVIDER,
-          serviceId: userBet?.SERVICE_ID ??'0',
-          providerId: userBet?.PROVIDER_ID ??'0',
+          serviceId: userBet?.SERVICE_ID ?? '0',
+          providerId: userBet?.PROVIDER_ID ?? '0',
           fOdds: userBet?.F_ODDS,
+          dfOdds: userBet?.F_ODDS ? Math.round((Number(userBet?.F_ODDS) - 1) * 100) : 0,
           ...order
         };
       }

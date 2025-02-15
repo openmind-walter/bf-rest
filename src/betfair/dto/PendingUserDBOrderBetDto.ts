@@ -24,6 +24,7 @@ export class PendingUserOrderBetDto {
     serviceId?: string;
     providerId?: string;
     fOdds?: number;
+    dfOdds?: number;
     constructor(init?: Partial<PendingUserOrderBetDto>) {
         Object.assign(this, init);
     }
@@ -52,6 +53,7 @@ export class PendingUserOrderBetDto {
             serviceId: bet?.SERVICE_ID ?? '0',
             providerId: bet?.PROVIDER_ID ?? '0',
             fOdds: bet?.F_ODDS,
+            dfOdds: bet?.F_ODDS ? Math.round((Number(bet.F_ODDS) - 1) * 100) : 0,
         });
     }
 }
