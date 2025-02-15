@@ -39,15 +39,7 @@ export class SportController {
 
 
   
-  @Get('whilte-label/:domainName')
-  async getSportOfDomainName(@Param('domainName') domainName: string) {
-    try {
-      const response = await this.sportService. getSportOfDomainName(domainName)
-      return new ApiResponseDto(ApiMessage.SUCCESS, response);
-    } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
-    }
-  }
+
 
 
 }
