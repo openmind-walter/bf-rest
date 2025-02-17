@@ -18,13 +18,19 @@ export class RedisMultiService implements OnModuleDestroy {
     try {
       const client = new Redis(url);
       client.on('error', (err) => {
-        console.error(`Redis client ${clientName}  URL:${URL} encountered an error:`, err);
+        this.shutdownServer(`Cache client ${clientName} URL:${url} encountered    message: ${err}`);
       });
       this.clients[clientName] = client;
     } catch (err) {
-      console.error(`Failed to initialize Redis client ${clientName}  URL:${URL}`, err);
+      this.shutdownServer(`Failed to initialize Cache client ${clientName} URL:${url}   message:  ${err}`);
     }
   }
+
+  private shutdownServer(message?: string) {
+    console.error(`Shutting down server due  error... ${message}`);
+    process.exit(1); // Ensure graceful shutdown
+  }
+
 
   async getFieldFromHashMap(client: string, hashKey: string, fieldKey: string) {
     const redis = this.getClient(client);
