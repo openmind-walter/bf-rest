@@ -235,7 +235,7 @@ export class BetfairController {
     try {
       const markets =
         await this.marketEventService.getEventMarket(eventId, locaFilter?.locale, true)
-      const response = markets?.length > 0 ? markets.slice(0, maxResults) : [];
+        const response = Array.isArray(markets) && markets?.length > 0 ? markets.slice(0, maxResults) : [];
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')

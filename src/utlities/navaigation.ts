@@ -373,16 +373,16 @@ export function searchEventParent(
           let specificParents = parents;
           let specificParentIds = [...parentIds];
           const eventNavGroupResult = new EventNavGroupResult();
-      
+
           let competitionEvent;
           const parentValues = Object.values(parents);
 
           if (parentValues?.length == 2) {
             competitionEvent = parentValues[parentValues.length - 1]; // Take the last element
           } else if (parentValues.length > 2) {
-            competitionEvent= parentValues[parentValues.length - 2]; // Take the second-to-last element
+            competitionEvent = parentValues[parentValues.length - 2]; // Take the second-to-last element
           }
-          const competitionName= competitionEvent?.name?.trim();    
+          const competitionName = competitionEvent?.name?.trim();
           eventNavGroupResult.id = son.id;
           eventNavGroupResult.name = son.name;
           eventNavGroupResult.navEntryType = son?.type == NavMenuType.EVENT ? NavMenuType.EVENT : NavMenuType.RACE;
@@ -694,6 +694,40 @@ export function validateTime(node: NavEventType): boolean {
     return false;
   };
   return checkChildrenDeep(node.children);
+}
+
+
+
+export function getParentIds(
+  eventTypes: NavEventType[],
+  marketEvent: MarketEvent,
+  sportTypeId?: string
+): string[] {
+  let parentIds: Set<string> = new Set();
+  const marketEventId = marketEvent.id;
+
+  const filteredEventTypes = sportTypeId
+    ? eventTypes.filter(event => event.id === sportTypeId)
+    : eventTypes;
+
+  const findParentIds = (node: any, accumulatedParentIds: string[]) => {
+    if (node.id === marketEventId && (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE)) {
+      accumulatedParentIds.forEach(id => parentIds.add(id));
+    }
+
+    if (node.children) {
+      const newParentIds = [...accumulatedParentIds, node.id];
+      node.children.forEach((child: any) => findParentIds(child, newParentIds));
+    }
+  };
+
+  for (let eventType of filteredEventTypes) {
+    if (eventType.children) {
+      eventType.children.forEach(child => findParentIds(child, [eventType.id]));
+    }
+  }
+
+  return Array.from(parentIds);
 }
 
 

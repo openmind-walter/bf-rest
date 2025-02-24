@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { CachedKeys, getNavigationUrl, replaceMonthWithFullName, translateText } from 'src/utlities';
@@ -17,17 +17,16 @@ export class NavigationService {
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
     private redisMultiService: RedisMultiService,
-    private marketCatlogService: MarketCatalogService
-  ) { }
+) { }
 
 
   /**
  * Retrieves the navigation menu from the Betfair API.
  * @returns A Promise that resolves with the navigation menu data.
  */
-  async getFilterdRootMenu( locale = configuration.betfair.defualtLocal) {
+  async getFilterdRootMenu(locale = configuration.betfair.defualtLocal) {
     try {
-      const sportsIds =  await this.sportService.getCachedSportsID();
+      const sportsIds = await this.sportService.getCachedSportsID();
       if (sportsIds?.length > 0) {
         const cachedData = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd, CachedKeys.getBetfairNavigationCacheKey(locale))
         if (cachedData) {
@@ -114,7 +113,7 @@ export class NavigationService {
    */
   async getSport(id, locale = configuration.betfair.defualtLocal) {
     try {
-      const eventTypes = await this.getFilterdRootMenu( locale)
+      const eventTypes = await this.getFilterdRootMenu(locale)
 
       if (eventTypes) {
         if (id == "7" || id == "4339")
@@ -145,7 +144,7 @@ export class NavigationService {
    */
   async getGroup(id, locale = configuration.betfair.defualtLocal) {
     try {
-      const eventTypes = await this.getFilterdRootMenu( locale)
+      const eventTypes = await this.getFilterdRootMenu(locale)
       if (eventTypes) {
 
         if (id?.length == 18) {
@@ -185,12 +184,12 @@ export class NavigationService {
     * Fetches all sports and converts the event types to navigation menu format.
     * @returns {Promise<NavMenu[]>} A promise that resolves to an array of NavMenu objects containing the sport details.
     */
-  async getSports( locale = configuration.betfair.defualtLocal) {
+  async getSports(locale = configuration.betfair.defualtLocal) {
     try {
-      let eventTypes = await this.getFilterdRootMenu( locale);
+      let eventTypes = await this.getFilterdRootMenu(locale);
       if (eventTypes?.length == 0) {
         this.getNavigationMenu(locale).then(async () => {
-          eventTypes = await this.getFilterdRootMenu( locale);
+          eventTypes = await this.getFilterdRootMenu(locale);
         })
       }
       if (eventTypes?.length > 0) {
@@ -216,7 +215,7 @@ export class NavigationService {
 
   async getEvent(id, locale = configuration.betfair.defualtLocal) {
     try {
-      const eventTypes = await this.getFilterdRootMenu( locale)
+      const eventTypes = await this.getFilterdRootMenu(locale)
       if (eventTypes)
         // return  searchEventNav( eventTypes ,id)
         return findGroupEventMarket(eventTypes, id, true)
@@ -272,17 +271,17 @@ export class NavigationService {
 
 
   async getEventsOfMarket(marketId, locale) {
-    const eventTypes = await this.getFilterdRootMenu( locale)
+    const eventTypes = await this.getFilterdRootMenu(locale)
     return findEventsOfMarket(eventTypes, marketId)
   }
 
 
 
-  async search(page, size, keyword: string, eventTypeIds?: string, locale = configuration.betfair.defualtLocal) {
+  async search(marketCatalogService:MarketCatalogService,page, size, keyword: string, eventTypeIds?: string, locale = configuration.betfair.defualtLocal) {
     try {
       const sportTypeIds = eventTypeIds?.split(',');
-      const events = await this.marketCatlogService.searchEvent(keyword.trim(), sportTypeIds?.map(p => Number(p)), locale)
-      const eventTypes = await this.getFilterdRootMenu( locale)
+      const events = await marketCatalogService.searchEvent(keyword.trim(), sportTypeIds?.map(p => Number(p)), locale)
+      const eventTypes = await this.getFilterdRootMenu(locale)
       if (!eventTypes) return []
       const result = searchEventParent(eventTypes, events, sportTypeIds);
       const offset = (page - 1) * size;
@@ -341,6 +340,9 @@ export class NavigationService {
     const soccerFixturesData = await this.getSoccerFixtures(eventTypes, locale, false)
     return soccerFixturesData?.find(m => m?.id == id)
   }
+
+
+
 
 
 }

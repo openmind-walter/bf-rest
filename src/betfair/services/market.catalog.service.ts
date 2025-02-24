@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common'
+import { forwardRef, Inject, Injectable, InternalServerErrorException } from '@nestjs/common'
 import { LoggerService } from 'src/common'
 import configuration from 'src/configuration'
 import {
@@ -17,6 +17,8 @@ import { GetSportsMatchOddsAndWinHighlightsQueryDto } from '../dto/getMarkets'
 import { add, addDays, addHours, startOfDay, subHours } from 'date-fns'
 import { EventTypeMarketDto } from '../dto/eventTypeMarketDto'
 import { MarketEvent } from '../dto/eventMarket.dto'
+import { getParentIds } from 'src/utlities/navaigation'
+import { NavigationService } from './navigation.service'
 
 const { exchangeUrl } = configuration.betfair
 @Injectable()
@@ -25,7 +27,8 @@ export class MarketCatalogService {
     private redisMultiService: RedisMultiService,
     private logger: LoggerService,
     private sportService: SportService,
-    private authBetfairService: AuthBetfairService
+    private authBetfairService: AuthBetfairService,
+    private navigationService: NavigationService
   ) { }
 
   COMMON_PROJECTION = [
@@ -169,11 +172,12 @@ export class MarketCatalogService {
             maxResults ? maxResults + 1 : 31,
 
           )
+
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,
           locale
         )) as MarketCatalogue[]
-        return response?.length ? response : []
+        return response?.length ? await this.getMarketCatalogueWithNavIds(response, locale) : []
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
@@ -228,17 +232,24 @@ export class MarketCatalogService {
         )) as MarketCatalogue[]
         if (marketList?.length > 0) {
           const inPlayMarkets = new EventTypeMarketDto()
-          eventTypeIds.forEach((eventTypeId) => {
-            const markets = marketList.filter(
+          await Promise.all(eventTypeIds.map(async (eventTypeId) => {
+            let markets = marketList.filter(
               (p) => p.eventType.id == eventTypeId
             )
 
-            if (markets.length > 0)
+            markets = await this.getMarketCatalogueWithNavIds(markets, locale)
+            if (markets.length > 0) {
               inPlayMarkets.add(
                 eventTypeId + '_' + markets[0].eventType.name,
                 markets
               )
-          })
+
+            }
+
+          }))
+
+
+
           return inPlayMarkets.getAll()
         }
         return
@@ -314,7 +325,7 @@ export class MarketCatalogService {
         }
       }
 
-      return markets
+      return await this.getMarketCatalogueWithNavIds(markets, local)
     } catch (error) {
       this.logger.error(
         `Error get  Markets : ${error}`,
@@ -343,9 +354,11 @@ export class MarketCatalogService {
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START
           )
-        return await this.listMarketCatalog(getMarketCatalogDto, local)
+
+        const markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        return await this.getMarketCatalogueWithNavIds(markets, local);
       }
-      const cachedData = await this.redisMultiService.get(
+      const cachedData =  await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getEventMarketsCacheKey(local, eventId)
       )
@@ -437,7 +450,7 @@ export class MarketCatalogService {
 
           }
         }
-        return markets;
+        return { ...markets, result: await this.getMarketCatalogueWithNavIds(markets.result, locale) };
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
@@ -501,7 +514,7 @@ export class MarketCatalogService {
               eventTypeIds,
               turnInPlayEnabled: true
             },
-            this.COMMON_PROJECTION,
+            this.COMMON_PROJECTION.filter(m => m != MarketProjection.MARKET_DESCRIPTION),
             null,
             maxResults
           )
@@ -511,9 +524,7 @@ export class MarketCatalogService {
           locale
         )) as MarketCatalogue[]
 
-        marketList = marketList?.map((market) => {
-          return { ...market, description: null }
-        })
+        marketList = await this.getMarketCatalogueWithNavIds(marketList, locale)
         if (marketList?.length > 0) {
           const inMarkets = new EventTypeMarketDto()
           eventTypeIds.forEach((eventTypeId) => {
@@ -577,6 +588,8 @@ export class MarketCatalogService {
     }
   }
 
+
+
   async getNextRace(eventTypeId: number, locale) {
     try {
       const getData = async () => {
@@ -604,7 +617,7 @@ export class MarketCatalogService {
             locale,
           }
         )
-
+        const navs = await this.navigationService.getFilterdRootMenu(locale)
         const markets = response.data?.result?.length
           ? response.data.result.map((market) => ({
             id: market.marketId,
@@ -615,6 +628,7 @@ export class MarketCatalogService {
             raceName: market.event.name,
             startTime: market.marketStartTime,
             numberOfActiveRunners: market.runners.length,
+            navIds: navs ? [...getParentIds(navs, market.event, market.eventType.id), market?.marketId] : []
           }))
           : []
         return markets
@@ -657,14 +671,14 @@ export class MarketCatalogService {
         eventTypes?.length == 0
           ? await this.sportService.getCachedSportsID()
           : eventTypes
-          const now = new Date()
-          now.setDate(now.getDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
-          const defaultMarketTimeTo = now.toISOString()
+      const now = new Date()
+      now.setDate(now.getDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
+      const defaultMarketTimeTo = now.toISOString()
       const params = {
         filter: {
           eventTypeIds: sportsIds,
           textQuery: `${keyword}`,
-          to: defaultMarketTimeTo ,
+          to: defaultMarketTimeTo,
         },
         locale
       }
@@ -708,4 +722,22 @@ export class MarketCatalogService {
     }
   }
 
+
+  async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale) {
+
+    try {
+      const navs = await this.navigationService.getFilterdRootMenu(locale)
+      return marketList?.map((market) => {
+        return { ...market, navIds: navs ? [...getParentIds(navs, market.event, market?.eventType?.id), market?.event?.id, market?.marketId] : [] }
+      })
+
+    } catch (error) {
+      this.logger.error(
+        `get MarketCatalogue eith navIds : ${error}`,
+        MarketCatalogService.name
+      )
+      return marketList;
+    }
+
+  }
 }
