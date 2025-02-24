@@ -295,8 +295,6 @@ export class OrderService {
             virtualise: true,
             rolloverStakes: false
           },
-          orderProjection: "ALL",
-          matchProjection: "ROLLED_UP_BY_PRICE",
           includeOverallPosition: true,
           includeRunners: true,
           includeEventTypes: true
