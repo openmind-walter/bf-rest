@@ -6,6 +6,7 @@ import { MarketEventService } from './services/marketevent.service';
 import { CacheInterceptor, CacheTTL } from '@nestjs/cache-manager';
 import { CacheIfNotEmptyInterceptor } from 'src/common/cacheIfNotEmpty.inter';
 import { Localefilter } from './dto/localetFilter';
+import { MarketCatalogService } from './services/market.catalog.service';
 
 
 @ApiTags('Navigation')
@@ -13,13 +14,13 @@ import { Localefilter } from './dto/localetFilter';
 @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
 @CacheTTL(10 * 1000)
 export class NavigationController {
-  constructor(private navigationService: NavigationService, private marketEventService: MarketEventService) { }
+  constructor(private navigationService: NavigationService, private marketEventService: MarketEventService, private marketCatalogService: MarketCatalogService) { }
   @Get('sports')
   @ApiQuery({ name: 'domain_name', required: false, type: String })
-  async getSports( @Query() locaFilter: Localefilter) {
+  async getSports(@Query() locaFilter: Localefilter) {
     try {
       const { locale } = locaFilter;
-      const data = await this.navigationService.getSports( locale);
+      const data = await this.navigationService.getSports(locale);
       return new ApiResponseDto(ApiMessage.SUCCESS, data);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
@@ -123,12 +124,14 @@ export class NavigationController {
 
     try {
 
-      const response = await this.navigationService.search(Number(page), Number(size), keyword, eventTypeIds, locale);
+      const response = await this.navigationService.search(this.marketCatalogService, Number(page), Number(size), keyword, eventTypeIds, locale);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
+
+
 }
 
 
