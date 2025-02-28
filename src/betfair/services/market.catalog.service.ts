@@ -628,7 +628,7 @@ export class MarketCatalogService {
             raceName: market.event.name,
             startTime: market.marketStartTime,
             numberOfActiveRunners: market.runners.length,
-            navIds: navs ? [...getParentIds(navs, market.event, market.eventType.id), market?.marketId] : []
+            navIds:navs ? [...getParentIds(navs, market.event, market.eventType.id), market?.marketId] : []
           }))
           : []
         return markets
@@ -728,7 +728,7 @@ export class MarketCatalogService {
     try {
       const navs = await this.navigationService.getFilterdRootMenu(locale)
       return marketList?.map((market) => {
-        return { ...market, navIds: navs ? [...getParentIds(navs, market.event, market?.eventType?.id), market?.event?.id, market?.marketId] : [] }
+        return { ...market, navIds: navs ? [...getParentIds(navs, market.event, market?.eventType?.id), market?.marketId] : [] }
       })
 
     } catch (error) {

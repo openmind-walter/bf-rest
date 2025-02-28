@@ -711,7 +711,8 @@ export function getParentIds(
     : eventTypes;
 
   const findParentIds = (node: any, accumulatedParentIds: string[]) => {
-    if (node.id === marketEventId && (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE)) {
+    if (node.id == marketEventId &&(node.type == NavMenuType.EVENT || node.type == NavMenuType.RACE || node.type == NavMenuType.GROUP )) {
+      
       accumulatedParentIds.forEach(id => parentIds.add(id));
     }
 
@@ -727,7 +728,7 @@ export function getParentIds(
     }
   }
 
-  return Array.from(parentIds);
+  return [...Array.from(parentIds), marketEvent?.id];
 }
 
 
