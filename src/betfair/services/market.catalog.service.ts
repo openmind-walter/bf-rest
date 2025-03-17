@@ -1,4 +1,4 @@
-import { forwardRef, Inject, Injectable, InternalServerErrorException } from '@nestjs/common'
+import { Injectable, InternalServerErrorException } from '@nestjs/common'
 import { LoggerService } from 'src/common'
 import configuration from 'src/configuration'
 import {
@@ -19,6 +19,7 @@ import { EventTypeMarketDto } from '../dto/eventTypeMarketDto'
 import { MarketEvent } from '../dto/eventMarket.dto'
 import { getParentIds } from 'src/utlities/navaigation'
 import { NavigationService } from './navigation.service'
+import Bottleneck from 'bottleneck'
 
 const { exchangeUrl } = configuration.betfair
 @Injectable()
@@ -49,37 +50,45 @@ export class MarketCatalogService {
    * @param appKey The application key obtained from configuration.
    * @returns A Promise that resolves with the response from the API.
    */
-  async bettingApi(method: string, params: any) {
-    try {
-      const response = await this.authBetfairService.getBetfairAuthRedisToken()
-      if (!response) {
-        this.logger.error(
-          `Failed to retrieve Betfair API token. Betting API request cannot be made.`,
-          MarketCatalogService.name
-        )
-        return null
-      }
+  private limiter = new Bottleneck({
+    maxConcurrent: 10, // Max 10 parallel requests
+    minTime: 200 // At least 200ms gap between requests (~5 requests/sec)
+  });
 
-      const def = {
-        jsonrpc: '2.0',
-        method: 'SportsAPING/v1.0/' + method,
-        params: params,
-        id: generatePacketID(),
+  private async bettingApi(method: string, params: any) {
+    return this.limiter.schedule(async () => {
+      try {
+        const response = await this.authBetfairService.getBetfairAuthRedisToken();
+        if (!response) {
+          this.logger.error(
+            `Failed to retrieve Betfair API token. Betting API request cannot be made.`,
+            MarketCatalogService.name
+          );
+          return null;
+        }
+
+        const def = {
+          jsonrpc: '2.0',
+          method: 'SportsAPING/v1.0/' + method,
+          params: params,
+          id: generatePacketID(),
+        };
+        const { token, app_key } = response;
+
+        return await this.authBetfairService.makeRequest(
+          exchangeUrl,
+          JSON.stringify(def),
+          token,
+          app_key
+        );
+      } catch (err) {
+        this.logger.error(
+          `Error in bettingApi: ${err}`,
+          MarketCatalogService.name
+        );
+        throw new InternalServerErrorException(err.message);
       }
-      const { token, app_key } = response
-      return await this.authBetfairService.makeRequest(
-        exchangeUrl,
-        JSON.stringify(def),
-        token,
-        app_key
-      )
-    } catch (err) {
-      this.logger.error(
-        `Error get   bettingApi : ${err}`,
-        MarketCatalogService.name
-      )
-      throw new InternalServerErrorException(err.message)
-    }
+    });
   }
 
   /**
@@ -358,7 +367,7 @@ export class MarketCatalogService {
         const markets = await this.listMarketCatalog(getMarketCatalogDto, local);
         return await this.getMarketCatalogueWithNavIds(markets, local);
       }
-      const cachedData =  await this.redisMultiService.get(
+      const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getEventMarketsCacheKey(local, eventId)
       )
@@ -481,6 +490,8 @@ export class MarketCatalogService {
       )
     }
   }
+
+
 
   async getTmMarkets(date: 'today' | 'tomorrow', eventTypeIdsParms: number[], locale = configuration.betfair.defualtLocal, maxResults = 100) {
     try {
@@ -628,7 +639,7 @@ export class MarketCatalogService {
             raceName: market.event.name,
             startTime: market.marketStartTime,
             numberOfActiveRunners: market.runners.length,
-            navIds:navs ? [...getParentIds(navs, market.event, market.eventType.id), market?.marketId] : []
+            navIds: navs ? [...getParentIds(navs, market.event, market.eventType.id), market?.marketId] : []
           }))
           : []
         return markets
@@ -725,28 +736,29 @@ export class MarketCatalogService {
 
   async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale) {
     if (!marketList?.length) return [];
-    
+
     try {
+
       // Get navigation data once for all markets
       const navs = await this.navigationService.getFilterdRootMenu(locale);
       if (!navs) return marketList;
-      
-      // Create a cache for parent IDs to avoid recalculating for the same event/eventType
-      const parentIdsCache = new Map<string, string[]>();
-      
-      // Process markets in batches to reduce memory pressure
+
+      // Use WeakMap instead of Map to avoid memory leaks
+      const parentIdsCache = new WeakMap<object, string[]>();
+
+      // Define batch size to reduce memory pressure
       const BATCH_SIZE = 50;
-      const result = [];
-      
+      const result: MarketCatalogue[] = [];
+
       for (let i = 0; i < marketList.length; i += BATCH_SIZE) {
         const batch = marketList.slice(i, i + BATCH_SIZE);
-        
+
         const processedBatch = batch.map(market => {
           if (!market?.event?.id || !market?.marketId) return market;
-          
-          // Create a cache key using event ID and event type ID
-          const cacheKey = `${market.event.id}_${market?.eventType?.id || ''}`;
-          
+
+          // Create a cache key object instead of a string
+          const cacheKey = { id: market.event.id, eventType: market?.eventType?.id };
+
           // Check if we already calculated parent IDs for this combination
           let parentIds: string[];
           if (parentIdsCache.has(cacheKey)) {
@@ -756,17 +768,16 @@ export class MarketCatalogService {
             parentIds = getParentIds(navs, market.event, market?.eventType?.id);
             parentIdsCache.set(cacheKey, parentIds);
           }
-          
-          // Add navIds to market without creating a completely new object
-          return { 
-            ...market, 
+
+          return {
+            ...market,
             navIds: [...parentIds, market.marketId]
           };
         });
-        
+
         result.push(...processedBatch);
       }
-      
+
       return result;
     } catch (error) {
       this.logger.error(
@@ -776,4 +787,5 @@ export class MarketCatalogService {
       return marketList;
     }
   }
+
 }

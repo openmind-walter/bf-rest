@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, NotFoundException, Param, ParseIntPipe, Query, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Controller, Get, NotFoundException, Param, Query, UseInterceptors } from '@nestjs/common';
 import { ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiMessage, ApiResponseDto } from 'src/common';
 import { NavigationService } from './services/navigation.service';
@@ -11,8 +11,6 @@ import { MarketCatalogService } from './services/market.catalog.service';
 
 @ApiTags('Navigation')
 @Controller('navigation')
-@UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-@CacheTTL(100 * 1000)
 export class NavigationController {
   constructor(private navigationService: NavigationService, private marketEventService: MarketEventService, private marketCatalogService: MarketCatalogService) { }
   @Get('sports')

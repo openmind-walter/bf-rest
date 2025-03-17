@@ -19,6 +19,8 @@ const IN_PLAY_MARKETS = 'in_play_Market';
 const EVENT_TYPE_MARKETS = "event_type_markets"
 const MARKET = "market"
 const MARKET_HIGhLIGHTS = "market_highlights"
+const SPORTS = "sports"
+const SPORT = "sport"
 export class CachedKeys {
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
@@ -58,6 +60,14 @@ export class CachedKeys {
   }
   static getNextRace(locale, eventType: number) {
     return NEXT_RACE + '_' + locale + "_" + eventType
+  }
+
+  static getSports(locale) {
+    return SPORTS + '_' + locale;
+  }
+
+  static getNav(id, locale) {
+    return SPORT + '_' + id + '_' + locale
   }
 
   static getTodayTomorrowMarkets(
