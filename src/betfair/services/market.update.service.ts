@@ -1,12 +1,11 @@
-import { OnModuleInit } from '@nestjs/common';
+
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { CachedKeys, formatToCustomDateString, getSupportedLocales } from 'src/utlities';
+import {  formatToCustomDateString, getSupportedLocales } from 'src/utlities';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
-import { Cache } from '@nestjs/cache-manager';
 import { Process, Processor } from '@nestjs/bull';
-import { Cron } from '@nestjs/schedule/dist';
+
 
 
 
@@ -15,29 +14,13 @@ import { Cron } from '@nestjs/schedule/dist';
 
 
 @Processor('marketupdate')
-export class MarketUpdateService implements OnModuleInit {
+export class MarketUpdateService {
   constructor(
     private logger: LoggerService,
     private navigationService: NavigationService,
-    private sportService: SportService,
-    private readonly cacheManager: Cache
+    private sportService: SportService
   ) { }
-  onModuleInit() {
-    this.cleanupRedis();
-  }
 
-
-
-
-
-  @Cron('0 * * * *')
-  async cleanupRedis() {
-    try {
-      await this.cacheManager.reset();
-    } catch (err) {
-      this.logger.error('Error during Redis cache cleanup', err);
-    }
-  }
 
 
 
@@ -66,40 +49,6 @@ export class MarketUpdateService implements OnModuleInit {
 
 
 
-  private async updateSportFixture(locale = configuration.betfair.defualtLocal) {
-    try {
-      await this.navigationService.updateSoccerFixtures(locale)
-    } catch (error) {
-      this.logger.error(
-        `error update sport fixture: ${error}`,
-        MarketUpdateService.name,
-      );
-    }
-  }
-  @Process('update-navigation')
-  async naviagationUpdate() {
-    try {
-      const getLocales = getSupportedLocales();
-      const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-      for (const locale of getLocales) {
-        const naviagations = await this.navigationService.getNavigationMenu(locale);
-
-        if (naviagations) {
-          await this.updateSportFixture(locale);
-          console.log(formatToCustomDateString(new Date()), 'BF-REST', MarketUpdateService.name, `Menu navigation updated for locale: ${locale}`);
-        }
-        await delay(3000);
-      }
-      return { success: true };
-
-    } catch (error) {
-      this.logger.error(
-        `error naviagationUpdate: ${error}`,
-        MarketUpdateService.name,
-      );
-      return { success: false, error };
-    }
-  }
 
 
 

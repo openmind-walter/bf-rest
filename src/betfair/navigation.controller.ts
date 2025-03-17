@@ -11,8 +11,8 @@ import { MarketCatalogService } from './services/market.catalog.service';
 
 @ApiTags('Navigation')
 @Controller('navigation')
-// @UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
-// // @CacheTTL(10 * 1000)
+@UseInterceptors(CacheIfNotEmptyInterceptor, CacheInterceptor)
+@CacheTTL(10 * 1000)
 export class NavigationController {
   constructor(private navigationService: NavigationService, private marketEventService: MarketEventService, private marketCatalogService: MarketCatalogService) { }
   @Get('sports')
