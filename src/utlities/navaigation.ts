@@ -72,20 +72,15 @@ export function getEventTypeType(events: EventType[]) {
 
 export function findEventTypesById(root: Root, ids: (string | number)[]): NavEventType[] {
   const eventTypes: NavEventType[] = [];
-
-  // Early return if no children or no ids
-  if (!root?.children || !ids.length) return eventTypes;
-
-  // Convert ids to Set for O(1) lookup
-  const idSet = new Set(ids.map(id => id.toString()));
-
-  // Directly iterate over root's children without recursion
-  for (const child of root.children) {
-    if (child.type === NavMenuType.EVENT_TYPE && idSet.has(child?.id?.toString())) {
-      eventTypes.push(child as NavEventType);
-    }
+  function traverse(node: any) {
+    if (node?.children)
+      node.children.forEach(child => {
+        if (child.type == NavMenuType.EVENT_TYPE && ids.map(id => id.toString()).includes(child?.id?.toString())) {
+          eventTypes.push(child as NavEventType);
+        }
+      });
   }
-
+  traverse(root);
   return eventTypes;
 }
 
@@ -123,41 +118,34 @@ export function findEventTypesGroupById(eventTypes: NavEventType[], id: (string 
 
 
 export function getActiveMarketIds(events) {
-  const eventTypes = events?.length ? events : [events];
-  const marketIds = new Set<string>(); // Use Set for O(1) lookup and uniqueness
+  const eventTypes = events?.length ? events : [events]
+  const navMenus: NavMenu[] = [];
+  const marketIds: string[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && navMenus.length == 0)
+      eventType.children.forEach((child: any) => {
 
-  // Early return if no events
-  if (!eventTypes?.length) return [];
+        const findMarket = (son,) => {
+          if (son?.children) {
+            son.children.forEach((baby: any) => {
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children) continue;
+              if (baby.type == NavMenuType.MARKET) {
+                if (marketIds.filter(p => p == baby.id)?.length == 0 && isValidDateWithinDays(baby?.marketStartTime))
+                  marketIds.push(baby.id)
+              }
+              else if (baby?.children)
+                findMarket(baby)
 
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<any> = [child];
+            })
 
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const node = stack.pop();
-
-        if (!node?.children) continue;
-
-        for (const baby of node.children) {
-          if (baby.type === NavMenuType.MARKET) {
-            if (isValidDateWithinDays(baby?.marketStartTime)) {
-              marketIds.add(baby.id);
-            }
-          } else if (baby?.children) {
-            stack.push(baby);
           }
         }
-      }
-    }
-  }
 
-  return Array.from(marketIds);
+        findMarket(child)
+
+      });
+  }
+  return marketIds;
 }
 
 
@@ -166,65 +154,41 @@ export function getActiveMarketIds(events) {
 
 
 export function findEventsOfMarket(eventTypes, marketId) {
-  if (!eventTypes?.length || !marketId) return [];
+  let eventsIds = [];
 
-  const eventsIds = [];
-  const targetMarketId = marketId.toString();
-
-  for (const eventType of eventTypes) {
-    if (!eventType?.children) continue;
-
-    for (const child of eventType.children) {
-      // Initialize events array for this child
-      const initialEvents = [];
-      if (child?.type === NavMenuType.EVENT || child?.type === NavMenuType.RACE) {
-        initialEvents.push(child);
-      }
-
-      // Use a stack to avoid recursion
-      const stack: Array<{ node: any, events: any[] }> = [
-        { node: child, events: initialEvents }
-      ];
-
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-      let marketFound = false;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE && !marketFound) {
-        const { node, events } = stack.pop()!;
-
-        if (!node?.children) continue;
-
-        for (const baby of node.children) {
-          // Create a copy of the current events array
-          const currentEvents = [...events];
-
-          // Add this node to events if it's an EVENT or RACE
-          if (baby?.type === NavMenuType.EVENT || baby?.type === NavMenuType.RACE) {
-            currentEvents.push(baby);
+  for (let eventType of eventTypes) {
+    if (eventType?.children) {
+      for (let child of eventType.children) {
+        const findMarket = (son, parentEvents = []) => {
+          if (son?.children) {
+            for (let baby of son.children) {
+              let currentEvents = [...parentEvents];
+              if (baby?.type === NavMenuType.EVENT || baby?.type === NavMenuType.RACE) {
+                currentEvents.push(baby);
+              }
+              if (baby.id === marketId) {
+                eventsIds.push(...currentEvents);
+                return true;
+              }
+              if (baby?.children && findMarket(baby, currentEvents)) {
+                return true;
+              }
+            }
           }
+          return false;
+        };
 
-          // Check if this is the target market
-          if (baby.id === targetMarketId) {
-            eventsIds.push(...currentEvents);
-            marketFound = true;
-            break;
-          }
-
-          // Add children to stack
-          if (baby?.children) {
-            stack.push({ node: baby, events: currentEvents });
-          }
+        let initialEvents = [];
+        if (child?.type === NavMenuType.EVENT || child?.type === NavMenuType.RACE) {
+          initialEvents.push(child);
         }
-      }
 
-      // If market was found, return the events
-      if (marketFound) {
-        return eventsIds;
+        if (findMarket(child, initialEvents)) {
+          return eventsIds;
+        }
       }
     }
   }
-
   return eventsIds;
 }
 
@@ -232,177 +196,106 @@ export function findEventsOfMarket(eventTypes, marketId) {
 
 
 export function findGroupEventMarket(eventTypes: NavEventType[], value: (string | number), isMarket = false, getFixtures = false, byId = true): NavMenu[] {
-  // Early return if no event types or no value
-  if (!eventTypes?.length || value === undefined) return [];
+  let isRace = false
+  if (byId) isRace = !Number.isInteger(Number(value))
 
-  const isRace = byId ? !Number.isInteger(Number(value)) : false;
-  const navMenus: NavMenu[] = [];
-  const targetValue = value.toString();
+  let navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && navMenus.length == 0)
+      eventType.children.forEach((child: any) => {
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children || navMenus.length > 0) continue;
 
-    for (const child of eventType.children) {
-      // Create initial parent array
-      // Create initial parent array with type safety for countryCode
-      const parentMain = [
-        new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
-        new NavMenu(
-          child.id,
-          child.name,
-          child.type as NavMenuType,
-          [],
-          {},
-          null,
-          // Only use countryCode if it's an EVENT or RACE
-          (child.type === NavMenuType.EVENT || child.type === NavMenuType.RACE) ? child.countryCode : null
-        )
-      ];
+        const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, []),
+        new NavMenu(child.id, child.name, child.type as NavMenuType, [], {}, null, child.countryCode
 
-      // Use a stack to avoid recursion
-      const stack: Array<{ node: any, parent: NavMenu[] }> = [
-        { node: child, parent: [...parentMain] }
-      ];
+        )]
 
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-      let targetNodeFound = false;
+        {
+          const findMarket = (son, parentparms) => {
+            let parent = parentparms;
+            if (!parentparms.find(m => m.id == son.id))
+              parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+            if (son?.children && (byId ? son.id == value : son?.name == value)) {
 
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE && !targetNodeFound) {
-        const { node, parent } = stack.pop()!;
+              son.children.forEach((baby: any) => {
 
-        // Check if this is the target node
-        const isTargetNode = byId ? node.id == targetValue : node?.name == targetValue;
+                if (baby.type == NavMenuType.MARKET) {
+                  if (!isMarket) return
+                  if (isValidDateWithinDays(baby?.marketStartTime)) {
+                    if (isRace) {
 
-        if (isTargetNode && node?.children) {
-          // Process children of the target node
-          for (const baby of node.children) {
-            if (baby.type === NavMenuType.MARKET) {
-              if (!isMarket) continue;
+                      const events = searchEventNav(eventTypes, Math.floor(Number(value)).toString());
+                      const race = searchEventNav(eventTypes, value.toString()) || []
+                      const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : []
+                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, raceParent, {}, baby.numberOfWinners))
+                      //  navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
+                    }
+                    else
+                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
 
-              if (isValidDateWithinDays(baby?.marketStartTime)) {
-                if (isRace) {
-                  const events = searchEventNav(eventTypes, Math.floor(Number(value)).toString());
-                  const race = searchEventNav(eventTypes, value.toString()) || [];
-                  const raceParent = events?.length > 0
-                    ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }]
-                    : [];
-
-                  navMenus.push(new NavMenu(
-                    baby.id,
-                    baby.name,
-                    baby.type,
-                    raceParent,
-                    {},
-                    baby.numberOfWinners
-                  ));
-                } else {
-                  navMenus.push(new NavMenu(
-                    baby.id,
-                    baby.name,
-                    baby.type,
-                    parent,
-                    {},
-                    baby.numberOfWinners
-                  ));
+                  }
                 }
-              }
-            } else if (baby.type === NavMenuType.EVENT) {
-              if (checkIdEventMarket(baby) && validateTime2(baby)) {
-                navMenus.push(new NavMenu(
-                  baby.id,
-                  baby.name,
-                  baby.type,
-                  findUniqueNavMenusById(parent),
-                  {},
-                  baby.numberOfWinners
-                ));
-              }
+                else if (baby.type == NavMenuType.EVENT) {
+
+                  if (checkIdEventMarket(baby) && validateTime2(baby))
+                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
+
+                }
+                else {
+                  if (!getFixtures)
+                    if (validateTime2(baby))
+                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
+                }
+
+              })
+              return navMenus;
             } else {
-              if (!getFixtures && validateTime2(baby)) {
-                navMenus.push(new NavMenu(
-                  baby.id,
-                  baby.name,
-                  baby.type,
-                  findUniqueNavMenusById(parent),
-                  {},
-                  baby.numberOfWinners
-                ));
+
+              if (son?.children) {
+                let countryCode = null
+                if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) countryCode = son?.countryCode
+                if (!parent.find(m => m.id == son.id))
+                  parent.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode))
+                son.children.forEach((baby: any) => {
+
+                  findMarket(baby, parent)
+                })
+
               }
             }
           }
 
-          targetNodeFound = true;
-          break;
+          findMarket(child, parentMain)
         }
-
-        // Process children if not target node
-        if (node?.children && !targetNodeFound) {
-          // Create updated parent array for children
-          for (const baby of node.children) {
-            let updatedParent = [...parent];
-
-            // Add current node to parent if not already included
-            if (!parent.find(m => m.id === node.id)) {
-              // Only EVENT and RACE types have countryCode
-              const countryCode = (node?.type === NavMenuType.EVENT || node?.type === NavMenuType.RACE)
-                ? node?.countryCode
-                : null;
-
-              updatedParent.push(new NavMenu(
-                node.id,
-                node.name,
-                node.type,
-                [],
-                {},
-                null,
-                countryCode
-              ));
-            }
-
-            stack.push({ node: baby, parent: updatedParent });
-          }
-        }
-      }
-    }
+      });
   }
+  if (isMarket) {
+    const matchOddsIndex = navMenus?.findIndex(menu => menu?.name === "Match Odds");
 
-  // Sort menus if they are markets
-  if (isMarket && navMenus.length > 0) {
-    // Match Odds first
-    const matchOddsIndex = navMenus.findIndex(menu => menu?.name === "Match Odds");
     if (matchOddsIndex !== -1) {
-      const [matchOddsMenu] = navMenus.splice(matchOddsIndex, 1);
+      const [matchOddsMenu] = navMenus?.splice(matchOddsIndex, 1);
       navMenus.unshift(matchOddsMenu);
     }
-
-    // Winner second
-    const winnerIndex = navMenus.findIndex(menu => menu?.name === "Winner");
+    const winnerIndex = navMenus?.findIndex(menu => menu?.name === "Winner");
     if (winnerIndex !== -1) {
-      const [winnerMenu] = navMenus.splice(winnerIndex, 1);
-      navMenus.unshift(winnerMenu);
+      const [WinnerMenu] = navMenus?.splice(winnerIndex, 1);
+      navMenus.unshift(WinnerMenu);
     }
-
-    // Over/Under menus after Winner or Match Odds
-    const overUnderMenus = navMenus.filter(menu => menu?.name.includes("Over/Under"));
-    const filteredMenus = navMenus.filter(menu => !menu.name.includes("Over/Under"));
-    navMenus.splice(0, navMenus.length, ...filteredMenus);
+    const overUnderMenus = navMenus?.filter(menu => menu?.name.includes("Over/Under"));
+    navMenus = navMenus?.filter(menu => !menu.name.includes("Over/Under"));
     navMenus.splice(1, 0, ...overUnderMenus);
-
-    // Correct Score after Over/Under
-    const correctScoreIndex = navMenus.findIndex(menu => menu?.name === "Correct Score");
+    const correctScoreIndex = navMenus?.findIndex(menu => menu?.name === "Correct Score");
     if (correctScoreIndex !== -1) {
       const [correctScoreMenu] = navMenus.splice(correctScoreIndex, 1);
       navMenus.splice(1 + overUnderMenus.length, 0, correctScoreMenu);
     }
-
-    // Double Chance after Correct Score
-    const doubleChanceIndex = navMenus.findIndex(menu => menu?.name === "Double Chance");
+    const doubleChanceIndex = navMenus?.findIndex(menu => menu?.name === "Double Chance");
     if (doubleChanceIndex !== -1) {
-      const [doubleChanceMenu] = navMenus.splice(doubleChanceIndex, 1);
-      const correctScorePosition = navMenus.findIndex(menu => menu?.name === "Correct Score");
+      const [doubleChanceMenu] = navMenus?.splice(doubleChanceIndex, 1);
+      const correctScorePosition = navMenus?.findIndex(menu => menu?.name === "Correct Score");
       navMenus.splice(correctScorePosition + 1, 0, doubleChanceMenu);
     }
+    // navMenus = navMenus?.filter(p => p?.name != "Asian Handicap")
   }
 
   return navMenus;
@@ -416,49 +309,31 @@ export interface EventNavResult {
 }
 
 export function findNavEvent(eventTypes: NavEventType[], id: string | number): EventNavResult {
-  if (!eventTypes?.length || !id) return null;
-
-  const targetId = id.toString();
   let event: { id: string; name: string } | null = null;
   let parent: { id: string; name: string } | null = null;
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children) continue;
-
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<any> = [child];
-
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-      let found = false;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE && !found) {
-        const node = stack.pop();
-
-        // Check if this is the target node
-        if (node.id == targetId &&
-          (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE)) {
-          event = { id: node.id, name: node.name };
-          parent = { id: eventType.id, name: eventType.name };
-          found = true;
-          break;
-        }
-
-        // Add children to stack
-        if (node?.children) {
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push(node.children[i]);
+  for (let eventType of eventTypes) {
+    if (eventType?.children) {
+      eventType.children.forEach((child: any) => {
+        const findEvent = (son: any) => {
+          if (son.id == id && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
+            {
+              event = { id: son.id, name: son.name };
+              parent = { id: eventType.id, name: eventType.name };
+            }
+          } else {
+            if (son?.children) {
+              son.children.forEach((baby: any) => {
+                findEvent(baby);
+              });
+            }
           }
-        }
-      }
+        };
 
-      if (found) break;
+        findEvent(child);
+      });
     }
-
-    if (event) break;
   }
-
   return event ? { event, parent } : null;
 }
 
@@ -486,128 +361,78 @@ export function searchEventParent(
   marketEvents: MarketEvent[],
   sportTypeIds?
 ): EventNavGroupResult[] {
-  // Early return if no event types or market events
-  if (!eventTypes?.length || !marketEvents?.length) return [];
+  let events: EventNavGroupResult[] = [];
+  const marketEvetIds = marketEvents.map(m => m.id);
+  const eventTypeFiltered = sportTypeIds?.length > 0 ? eventTypes.filter(p => sportTypeIds?.includes(p.id)) : eventTypes;
 
-  const events: EventNavGroupResult[] = [];
-  const marketEventIds = new Set(marketEvents.map(m => m.id));
-
-  // Create a map for quick lookup of market events by ID
-  const marketEventMap = new Map<string, MarketEvent>();
-  marketEvents.forEach(event => marketEventMap.set(event.id, event));
-
-  // Filter event types if sportTypeIds is provided
-  const eventTypeFiltered = sportTypeIds?.length > 0
-    ? eventTypes.filter(p => sportTypeIds.includes(p.id))
-    : eventTypes;
-
-  for (const eventType of eventTypeFiltered) {
-    if (!eventType?.children) continue;
-
-    for (const child of eventType.children) {
-      // Initialize stack with child node and initial parents/parentIds
-      const initialParent: EventNavGroupResult = {
-        id: eventType.id,
-        name: eventType.name,
-        venue: null,
-        navEntryType: eventType.type,
-        parents: [],
-        parentIds: [],
-        startTime: null,
-      };
-
-      const initialParents: Record<string, EventNavGroupResult>[] = [
-        { [eventType.id]: initialParent }
-      ];
-
-      const stack: Array<{
-        node: any,
-        parents: Record<string, EventNavGroupResult>[],
-        parentIds: string[]
-      }> = [{
-        node: child,
-        parents: initialParents,
-        parentIds: [eventType.id]
-      }];
-
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const { node, parents, parentIds } = stack.pop()!;
-
-        // Check if this node is a target event
-        if (marketEventIds.has(node.id) &&
-          (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE)) {
-
-          // Create result object
+  for (let eventType of eventTypeFiltered) {
+    if (eventType?.children) {
+      const findEvent = (son: any, parents, parentIds: string[]) => {
+        if (marketEvetIds.includes(son.id) && (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE)) {
+          // When an event is found, create a new parents object and parentIds array
+          let specificParents = parents;
+          let specificParentIds = [...parentIds];
           const eventNavGroupResult = new EventNavGroupResult();
 
-          // Find competition event (similar to original logic)
           let competitionEvent;
-          const parentValues = Object.values(parents[0] || {});
+          const parentValues = Object.values(parents);
 
-          if (parentValues?.length === 2) {
-            competitionEvent = parentValues[parentValues.length - 1];
+          if (parentValues?.length == 2) {
+            competitionEvent = parentValues[parentValues.length - 1]; // Take the last element
           } else if (parentValues.length > 2) {
-            competitionEvent = parentValues[parentValues.length - 2];
+            competitionEvent = parentValues[parentValues.length - 2]; // Take the second-to-last element
           }
-
           const competitionName = competitionEvent?.name?.trim();
-          const marketEvent = marketEventMap.get(node.id);
-
-          // Set properties
-          eventNavGroupResult.id = node.id;
-          eventNavGroupResult.name = node.name;
-          eventNavGroupResult.navEntryType = node.type === NavMenuType.EVENT
-            ? NavMenuType.EVENT
-            : NavMenuType.RACE;
-          eventNavGroupResult.venue = marketEvent?.venue ?? null;
+          eventNavGroupResult.id = son.id;
+          eventNavGroupResult.name = son.name;
+          eventNavGroupResult.navEntryType = son?.type == NavMenuType.EVENT ? NavMenuType.EVENT : NavMenuType.RACE;
+          eventNavGroupResult.venue = marketEvents.find(event => event.id == son.id)?.venue ?? null;
           eventNavGroupResult.competitionName = competitionName;
-          eventNavGroupResult.startTime = marketEvent?.openDate;
-          eventNavGroupResult.parentIds = [...parentIds];
-          eventNavGroupResult.parents = parents;
-
+          eventNavGroupResult.startTime = marketEvents.find(event => event.id == son.id)?.openDate;
+          eventNavGroupResult.parentIds = specificParentIds;
+          eventNavGroupResult.parents = specificParents;
           events.push(eventNavGroupResult);
-        }
+        } else {
+          if (son?.children) {
+            son.children.forEach((baby: any) => {
+              let childParents = { ...parents };
+              let childParentIds = [...parentIds];
 
-        // Process children
-        if (node?.children) {
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            const baby = node.children[i];
-
-            // Create new parents and parentIds for this child
-            const childParents = [...parents];
-            const childParentIds = [...parentIds];
-
-            // Add current node to parents if not already included
-            if (!childParentIds.includes(node.id)) {
-              childParentIds.push(node.id);
-
-              const newParentEntry: Record<string, EventNavGroupResult> = {
-                [node.id]: {
-                  id: node.id,
-                  name: node?.name,
-                  venue: node?.venue,
-                  startTime: node?.startTime,
-                  navEntryType: node?.type,
+              if (!childParentIds.includes(son.id)) childParentIds.push(son.id);
+              if (!childParents[son.id]) {
+                childParents[son.id] = {
+                  id: son.id,
+                  name: son?.name,
+                  venue: son?.venue,
+                  startTime: son?.startTime,
+                  navEntryType: son?.type,
                   parents: [],
                   parentIds: [],
-                }
-              };
+                };
+              }
 
-              childParents.push(newParentEntry);
-            }
-
-            // Add to stack
-            stack.push({
-              node: baby,
-              parents: childParents,
-              parentIds: childParentIds
+              findEvent(baby, childParents, childParentIds);
             });
           }
         }
-      }
+      };
+
+      const initialParents: Record<string, EventNavGroupResult> = {
+        [eventType.id]: {
+          id: eventType.id,
+          name: eventType.name,
+          venue: null,
+          navEntryType: eventType.type,
+          parents: null,
+          parentIds: [],
+          startTime: null,
+        },
+      };
+      const initialParentIds = [eventType.id];
+
+      eventType.children.forEach((child: any) => {
+        findEvent(child, initialParents, initialParentIds);
+      });
     }
   }
 
@@ -627,86 +452,41 @@ export function searchEventNav(
 ): NavMenu[] {
   const navMenus: NavMenu[] = [];
 
-  // Early return if no id or no event types
-  if (!id || !eventTypes?.length) return navMenus;
+  for (let eventType of eventTypes) {
+    if (eventType?.children) {
+      const findEvent = (son: any, parents: NavMenu[], parentIds: string[]) => {
+        if (son.id === id && (son?.type === NavMenuType.EVENT || son?.type === NavMenuType.RACE)) {
+          // When an event is found, create a new parents array and push the found event to navMenus
+          let specificParents = [...parents];
+          let countryCode = son?.countryCode || null;
 
-  const targetId = id.toString();
+          navMenus.push(new NavMenu(son.id, son.name, son.type, specificParents, {}, null, countryCode));
+        } else {
+          if (son?.children) {
+            son.children.forEach((baby: any) => {
+              let childParents = [...parents];
+              let childParentIds = [...parentIds];
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children) continue;
+              let countryCode = son?.countryCode || null;
 
-    const initialParent = new NavMenu(
-      eventType.id,
-      eventType.name,
-      eventType.type as NavMenuType,
-      []
-    );
+              // Only add to childParents and childParentIds if not already included
+              if (!childParentIds.includes(son.id)) {
+                childParents.push(new NavMenu(son.id, son.name, son.type, [], {}, null, countryCode));
+                childParentIds.push(son.id);
+              }
 
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<{
-        node: any,
-        parents: NavMenu[],
-        parentIds: Set<string>
-      }> = [{
-        node: child,
-        parents: [initialParent],
-        parentIds: new Set([eventType.id])
-      }];
-
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const { node, parents, parentIds } = stack.pop()!;
-
-        // Check if this is the target node
-        if (node.id === targetId &&
-          (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE)) {
-
-          const countryCode = node?.countryCode || null;
-          navMenus.push(new NavMenu(
-            node.id,
-            node.name,
-            node.type,
-            [...parents], // Create a copy to avoid reference issues
-            {},
-            null,
-            countryCode
-          ));
-          continue; // No need to process children of a found node
-        }
-
-        // Process children
-        if (node?.children) {
-          // Only add current node to parents if not already included
-          let updatedParents = [...parents];
-          let updatedParentIds = new Set(parentIds);
-
-          if (!parentIds.has(node.id)) {
-            const countryCode = node?.countryCode || null;
-            updatedParents.push(new NavMenu(
-              node.id,
-              node.name,
-              node.type,
-              [],
-              {},
-              null,
-              countryCode
-            ));
-            updatedParentIds.add(node.id);
-          }
-
-          // Add children to stack in reverse order to maintain original processing order
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push({
-              node: node.children[i],
-              parents: updatedParents,
-              parentIds: updatedParentIds
+              findEvent(baby, childParents, childParentIds);
             });
           }
         }
-      }
+      };
+
+      const initialParents = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])];
+      const initialParentIds = [eventType.id];
+
+      eventType.children.forEach((child: any) => {
+        findEvent(child, initialParents, initialParentIds);
+      });
     }
   }
 
@@ -747,51 +527,31 @@ export function sortNavMenuByName(navMenuList: NavMenu[], locale: string): NavMe
 
 export function getSockerFixturesList(eventTypes: NavEventType[], id: (string | number), locale: string): NavMenu[] {
   const fixtureLocale = translateFixtures(locale);
-  const fixturesList: Set<string> = new Set();
-
-  // Early return if no event types or no id
-  if (!eventTypes?.length || !id) return [];
-
-  for (const eventType of eventTypes) {
-    if (!eventType?.children || eventType.id != id) continue;
-
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<any> = [child];
-
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
-
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const node = stack.pop();
-
-        // Check if this is a fixture node
-        if (node.name?.includes("Fixtures") && validateTime(node)) {
-          fixturesList.add(node.name);
-        }
-
-        // Add children to stack
-        if (node?.children) {
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push(node.children[i]);
+  let fixturesList: string[] = [];
+  for (let eventType of eventTypes) {
+    if (eventType?.children && fixturesList.length == 0 && eventType.id == id)
+      eventType.children.forEach((child: any) => {
+        const findMarket = (son) => {
+          if (son.name.includes("Fixtures") && validateTime(son)) {
+            fixturesList.push(son.name)
+          }
+          else {
+            if (son?.children) {
+              son.children.forEach((baby: any) => {
+                findMarket(baby)
+              })
+            }
           }
         }
-      }
-    }
+        findMarket(child)
+      });
   }
-
-  // Sort and convert to NavMenu objects
-  return sortByDateString(Array.from(fixturesList)).map((m, i) =>
-    new NavMenu(
-      generateFixtureId(i),
-      m,
-      NavMenuType.GROUP,
-      [SoccerFixturesEventType(locale)],
-      { fixtureLocal: [SoccerFixturesEventType(locale)] },
-      null,
-      null
+  return sortByDateString(Array.from(new Set(fixturesList))).map((m, i) =>
+    new NavMenu(generateFixtureId(i), m, NavMenuType.GROUP, [SoccerFixturesEventType(locale)]
+      , { fixtureLocal: [SoccerFixturesEventType(locale)] }, null, null
     )
   );
+
 }
 
 
@@ -809,163 +569,92 @@ const getRaceAlias = (navMenu: NavMenu) => {
 
 
 export function findTodayRaceFixture(eventTypes: NavEventType[], id: (string | number)) {
-  const navMenus: NavMenu[] = [];
 
-  // Early return if no event types or no id
-  if (!eventTypes?.length || !id) return navMenus;
+  let navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children || eventType.id != id || navMenus.length > 0) continue;
+    if (eventType?.children && navMenus.length == 0 && eventType.id == id)
+      eventType.children.forEach((child: any) => {
+        const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
 
-    const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])];
+        const findMarket = (son, parentparms = []) => {
+          let parent = parentparms;
+          if (son.type !== NavMenuType.RACE)
+            parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+          // if(son.type!==NavMenuType.RACE)
+          //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+          if (son?.type == NavMenuType.RACE && isToday(son.startTime)) {
+            const events = searchEventNav(eventTypes, Math.floor(Number(son.id)).toString())
+            const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }] : []
+            const name = id == "4339" && events?.length > 0 ? events[0].name.split(" ")[0] : son.name
+            navMenus.push(new NavMenu(son.id, name, son.type, raceParent, { "FIXTURES": [getRaceAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
 
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<{ node: any, parent: NavMenu[] }> = [
-        { node: child, parent: [...parentMain] }
-      ];
+          } else {
 
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
+            if (son?.children) {
+              let countryCode = null
+              if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) { countryCode = son?.countryCode }
+              son.children.forEach((baby: any) => {
+                //  if (!parent.filter(m => m.id == son.id&& son.type!==NavMenuType.RACE))
 
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const { node, parent } = stack.pop()!;
+                findMarket(baby, parent)
+              })
 
-        // Check if this is a race node for today
-        if (node.type === NavMenuType.RACE && isToday(node.startTime)) {
-          const events = searchEventNav(eventTypes, Math.floor(Number(node.id)).toString());
-          const raceParent = events?.length > 0
-            ? [...events[0].parents, { ...events[0], parents: [] }]
-            : [];
-
-          const name = id == "4339" && events?.length > 0
-            ? events[0].name.split(" ")[0]
-            : node.name;
-
-          navMenus.push(new NavMenu(
-            node.id,
-            name,
-            node.type,
-            raceParent,
-            { "FIXTURES": [getRaceAlias(parentMain[0])] },
-            null,
-            node?.countryCode,
-            NavMetaGroupType.FIXTURES,
-            node.startTime
-          ));
-          continue;
-        }
-
-        // Process children
-        if (node?.children) {
-          // Create parent array for children
-          let updatedParent = [...parent];
-
-          // Add current node to parent if it's not a RACE
-          if (node.type !== NavMenuType.RACE) {
-            updatedParent.push(new NavMenu(
-              node.id,
-              node.name,
-              node.type,
-              [],
-              {},
-              null,
-              node?.countryCode
-            ));
-          }
-
-          // Add children to stack in reverse order to maintain original processing order
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push({
-              node: node.children[i],
-              parent: updatedParent
-            });
+            }
           }
         }
-      }
-    }
+        findMarket(child, parentMain)
+
+      });
   }
 
-  return navMenus;
+  return navMenus
+
+
 }
 
 
 
 
 export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) {
-  const navMenus: NavMenu[] = [];
+  let navMenus: NavMenu[] = [];
+  for (let eventType of eventTypes) {
 
-  // Early return if no event types or no id
-  if (!eventTypes?.length || !id) return navMenus;
+    if (eventType?.children && navMenus.length == 0 && eventType.id == id)
+      eventType.children.forEach((child: any) => {
+        const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
 
-  for (const eventType of eventTypes) {
-    if (!eventType?.children || eventType.id != id || navMenus.length > 0) continue;
+        const findMarket = (son, parentparms = []) => {
+          let parent = parentparms;
+          if (son.type !== NavMenuType.GROUP)
+            parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+          // if(son.type!==NavMenuType.RACE)
+          //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+          if (son?.type == NavMenuType.GROUP && validateTime2(son)) {
+            navMenus.push(new NavMenu(son.id, son.name, son.type, parent, { "FORECAST": [parentMain[0]] }, null, son?.countryCode, NavMetaGroupType.FORECAST, son.startTime))
 
-    const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])];
+          } else {
 
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<{ node: any, parent: NavMenu[] }> = [
-        { node: child, parent: [...parentMain] }
-      ];
+            if (son?.children) {
+              let countryCode = null
+              if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) { countryCode = son?.countryCode }
+              son.children.forEach((baby: any) => {
+                //  if (!parent.filter(m => m.id == son.id&& son.type!==NavMenuType.RACE))
 
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
+                findMarket(baby, parent)
+              })
 
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const { node, parent } = stack.pop()!;
-
-        // Check if this is a GROUP node with valid time
-        if (node.type === NavMenuType.GROUP && validateTime2(node)) {
-          navMenus.push(new NavMenu(
-            node.id,
-            node.name,
-            node.type,
-            parent,
-            { "FORECAST": [parentMain[0]] },
-            null,
-            node?.countryCode,
-            NavMetaGroupType.FORECAST,
-            node.startTime
-          ));
-          continue;
-        }
-
-        // Process children
-        if (node?.children) {
-          // Create parent array for children
-          let updatedParent = [...parent];
-
-          // Add current node to parent if it's not a GROUP
-          if (node.type !== NavMenuType.GROUP) {
-            const countryCode = node?.type === NavMenuType.EVENT || node?.type === NavMenuType.RACE
-              ? node?.countryCode
-              : null;
-
-            updatedParent.push(new NavMenu(
-              node.id,
-              node.name,
-              node.type,
-              [],
-              {},
-              null,
-              countryCode
-            ));
-          }
-
-          // Add children to stack in reverse order to maintain original processing order
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push({
-              node: node.children[i],
-              parent: updatedParent
-            });
+            }
           }
         }
-      }
-    }
+        findMarket(child, parentMain)
+
+      });
   }
 
-  return navMenus;
+  return navMenus
+
+
 }
 
 
@@ -973,58 +662,38 @@ export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) 
 
 
 export function validateTime2(event: any): boolean {
-  if (!event?.children) return false;
-
   let isValid = false;
-
-  // Use a stack to avoid recursion
-  const stack: Array<any> = [...event.children];
-
-  // Limit stack size to prevent memory issues
-  const MAX_STACK_SIZE = 1000;
-
-  while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-    const node = stack.pop();
-
-    if (node.type === 'MARKET') {
-      isValid = isValidDateWithinDays(node.marketStartTime);
-      if (!isValid) return false;
-    } else if (node?.children) {
-      // Add children to stack
-      for (const child of node.children) {
-        stack.push(child);
+  const checkChildrenDeep = (children: any[]): boolean => {
+    for (let child of children) {
+      if (child.type === 'MARKET') {
+        isValid = isValidDateWithinDays(child.marketStartTime);
+        if (!isValid) return false;
+      } else if (child.children) {
+        return checkChildrenDeep(child.children);
       }
     }
-  }
+    return true;
+  };
 
+  if (event.children)
+    isValid = checkChildrenDeep(event.children);
   return isValid;
 }
 
+
 export function validateTime(node: NavEventType): boolean {
-  if (!node?.children) return false;
-
-  // Use a stack to avoid recursion
-  const stack: Array<any> = [...node.children];
-
-  // Limit stack size to prevent memory issues
-  const MAX_STACK_SIZE = 1000;
-
-  while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-    const child = stack.pop();
-
-    if (child.type === 'MARKET') {
-      if (isValidDateWithinDays(child.marketStartTime)) {
+  const checkChildrenDeep = (children: any[]): boolean => {
+    for (const child of children) {
+      if (child.type === 'MARKET') {
+        return isValidDateWithinDays(child.marketStartTime);
+      }
+      if (child.children && checkChildrenDeep(child.children)) {
         return true;
       }
-    } else if (child?.children) {
-      // Add children to stack
-      for (const grandchild of child.children) {
-        stack.push(grandchild);
-      }
     }
-  }
-
-  return false;
+    return false;
+  };
+  return checkChildrenDeep(node.children);
 }
 
 
@@ -1034,60 +703,32 @@ export function getParentIds(
   marketEvent: MarketEvent,
   sportTypeId?: string
 ): string[] {
-  // Use a Set for unique IDs
-  const parentIds = new Set<string>();
+  let parentIds: Set<string> = new Set();
   const marketEventId = marketEvent.id;
 
-  // Early return if no event types or no market event
-  if (!eventTypes?.length || !marketEventId) {
-    return marketEvent?.id ? [marketEvent.id] : [];
-  }
-
-  // Filter event types once
   const filteredEventTypes = sportTypeId
     ? eventTypes.filter(event => event.id === sportTypeId)
     : eventTypes;
 
-  // Use an iterative approach with a stack
-  for (const eventType of filteredEventTypes) {
-    if (!eventType.children) continue;
+  const findParentIds = (node: any, accumulatedParentIds: string[]) => {
+    if (node.id == marketEventId && (node.type == NavMenuType.EVENT || node.type == NavMenuType.RACE || node.type == NavMenuType.GROUP)) {
 
-    for (const child of eventType.children) {
-      // Use a stack to avoid recursion
-      const stack: Array<{ node: any, path: string[] }> = [
-        { node: child, path: [eventType.id] }
-      ];
+      accumulatedParentIds.forEach(id => parentIds.add(id));
+    }
 
-      // Limit stack size to prevent memory issues
-      const MAX_STACK_SIZE = 1000;
+    if (node.children) {
+      const newParentIds = [...accumulatedParentIds, node.id];
+      node.children.forEach((child: any) => findParentIds(child, newParentIds));
+    }
+  };
 
-      while (stack.length > 0 && stack.length < MAX_STACK_SIZE) {
-        const { node, path } = stack.pop()!;
-
-        // Check if this is the target node
-        if (node.id == marketEventId &&
-          (node.type == NavMenuType.EVENT ||
-            node.type == NavMenuType.RACE ||
-            node.type == NavMenuType.GROUP)) {
-          // Add all path IDs to the set
-          path.forEach(id => parentIds.add(id));
-        }
-
-        // Add children to stack
-        if (node.children && node.children.length > 0) {
-          // Reuse the path array for all children
-          const newPath = [...path, node.id];
-          for (let i = node.children.length - 1; i >= 0; i--) {
-            stack.push({ node: node.children[i], path: newPath });
-          }
-        }
-      }
+  for (let eventType of filteredEventTypes) {
+    if (eventType.children) {
+      eventType.children.forEach(child => findParentIds(child, [eventType.id]));
     }
   }
 
-  // Add the market event ID and return
-  parentIds.add(marketEvent?.id);
-  return Array.from(parentIds);
+  return [...Array.from(parentIds), marketEvent?.id];
 }
 
 
