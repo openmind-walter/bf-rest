@@ -24,7 +24,7 @@ export default {
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',
-    naviagtionTtl: 300,
+    naviagtionTtl: 1800,
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
