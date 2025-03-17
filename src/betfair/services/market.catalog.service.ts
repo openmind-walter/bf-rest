@@ -724,20 +724,56 @@ export class MarketCatalogService {
 
 
   async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale) {
-
+    if (!marketList?.length) return [];
+    
     try {
-      const navs = await this.navigationService.getFilterdRootMenu(locale)
-      return marketList?.map((market) => {
-        return { ...market, navIds: navs ? [...getParentIds(navs, market.event, market?.eventType?.id), market?.marketId] : [] }
-      })
-
+      // Get navigation data once for all markets
+      const navs = await this.navigationService.getFilterdRootMenu(locale);
+      if (!navs) return marketList;
+      
+      // Create a cache for parent IDs to avoid recalculating for the same event/eventType
+      const parentIdsCache = new Map<string, string[]>();
+      
+      // Process markets in batches to reduce memory pressure
+      const BATCH_SIZE = 50;
+      const result = [];
+      
+      for (let i = 0; i < marketList.length; i += BATCH_SIZE) {
+        const batch = marketList.slice(i, i + BATCH_SIZE);
+        
+        const processedBatch = batch.map(market => {
+          if (!market?.event?.id || !market?.marketId) return market;
+          
+          // Create a cache key using event ID and event type ID
+          const cacheKey = `${market.event.id}_${market?.eventType?.id || ''}`;
+          
+          // Check if we already calculated parent IDs for this combination
+          let parentIds: string[];
+          if (parentIdsCache.has(cacheKey)) {
+            parentIds = parentIdsCache.get(cacheKey);
+          } else {
+            // Calculate parent IDs and store in cache
+            parentIds = getParentIds(navs, market.event, market?.eventType?.id);
+            parentIdsCache.set(cacheKey, parentIds);
+          }
+          
+          // Add navIds to market without creating a completely new object
+          return { 
+            ...market, 
+            navIds: [...parentIds, market.marketId]
+          };
+        });
+        
+        result.push(...processedBatch);
+      }
+      
+      return result;
     } catch (error) {
       this.logger.error(
-        `get MarketCatalogue eith navIds : ${error}`,
+        `get MarketCatalogue with navIds : ${error}`,
         MarketCatalogService.name
-      )
+      );
       return marketList;
     }
-
   }
 }
