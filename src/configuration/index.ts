@@ -14,6 +14,8 @@ export default {
     defualtLocal: 'en',
     marketCatalogueTtl: 30,
     nextraceTtl: 120,
+    sportsTtl: 1200,
+    navTtl: 900,
     todayMarketsTtl: 220,
     tomorrowMarketsTtl: 600,
     marketTtl: 300,
@@ -24,7 +26,7 @@ export default {
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',
-    naviagtionTtl: 1800,
+    naviagtionTtl:1800,
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
