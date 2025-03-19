@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, OnModuleInit } from '@nestjs/common';
+import { Injectable, InternalServerErrorException} from '@nestjs/common';
 import axios from 'axios';
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
@@ -13,7 +13,7 @@ import { BfAccountService } from './bf.account.service';
 
 
 @Injectable()
-export class AuthBetfairService implements OnModuleInit {
+export class AuthBetfairService {
   private lastUnsuccessfulLogin: { [username: string]: number } = {};
   private lastUnsuccessfulLoginError: { [username: string]: string } = {}
   constructor(
@@ -27,11 +27,7 @@ export class AuthBetfairService implements OnModuleInit {
 
 
 
-  async onModuleInit() {
-    await this.redisService.del(configuration.redis.client.clientBackEnd,
-      CachedKeys.getBetfairSessionCacheKey());
 
-  }
 
 
   /**

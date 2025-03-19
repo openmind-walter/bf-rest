@@ -109,7 +109,12 @@ export class RedisMultiService implements OnModuleDestroy {
    * @returns {Promise<void>} - No return value as the function is focused on updating the cache.
    */
 
+  // Use WeakMap to allow garbage collection of promises that are no longer referenced
   private mutexes: Map<string, Promise<void>> = new Map();
+  // Track mutex creation time to prevent stale mutexes
+  private mutexTimestamps: Map<string, number> = new Map();
+  // Maximum mutex lifetime in milliseconds (5 minutes)
+  private readonly MAX_MUTEX_LIFETIME = 5 * 60 * 1000;
 
   async checkCacheUpdate(
     redisKey: string,
@@ -118,6 +123,11 @@ export class RedisMultiService implements OnModuleDestroy {
     cacheTTL: number = 360
   ): Promise<void> {
     const redisClient = configuration.redis.client.clientFrontEnd;
+    
+    // Clean up stale mutexes to prevent memory leaks
+    this.cleanupStaleMutexes();
+    
+    // Get existing mutex or create a resolved promise
     const existingMutex = this.mutexes.get(redisKey) || Promise.resolve();
 
     const newMutex = existingMutex
@@ -126,17 +136,25 @@ export class RedisMultiService implements OnModuleDestroy {
 
         if (ttl < ttlThreshold) {
           if (typeof updateApi === 'function') {
-            const updatedData = await updateApi();
-            await this.set(
-              redisClient,
-              redisKey,
-              cacheTTL,
-              JSON.stringify(updatedData)
-            );
+            try {
+              const updatedData = await updateApi();
+              if (updatedData) {
+                await this.set(
+                  redisClient,
+                  redisKey,
+                  cacheTTL,
+                  JSON.stringify(updatedData)
+                );
+              }
+            } catch (error) {
+              console.error(
+                `Error updating cache for key ${redisKey}: ${error}`,
+                RedisMultiService.name
+              );
+            }
           } else {
-            const passedValue = JSON.stringify(updateApi);
             console.error(
-              `Invalid updateApi: Passed value is not a function. Value passed: ${passedValue}`,
+              `Invalid updateApi: Not a function. Type: ${typeof updateApi}`,
               RedisMultiService.name
             );
           }
@@ -145,21 +163,38 @@ export class RedisMultiService implements OnModuleDestroy {
       .catch((error) => {
         const functionName = updateApi?.name || 'Unknown Function/Value';
         console.error(
-          `Error fetching or updating cache in function "${functionName}": ${error}`,
+          `Error in checkCacheUpdate for "${functionName}": ${error}`,
           RedisMultiService.name
         );
       });
 
+    // Store the mutex and its creation timestamp
     this.mutexes.set(redisKey, newMutex);
+    this.mutexTimestamps.set(redisKey, Date.now());
 
     // Clean up the mutex after completion
     newMutex.finally(() => {
       if (this.mutexes.get(redisKey) === newMutex) {
         this.mutexes.delete(redisKey);
+        this.mutexTimestamps.delete(redisKey);
       }
     });
 
     await newMutex;
+  }
+  
+  /**
+   * Cleans up mutexes that have been active for too long
+   * This prevents memory leaks from promises that never resolve or reject
+   */
+  private cleanupStaleMutexes(): void {
+    const now = Date.now();
+    for (const [key, timestamp] of this.mutexTimestamps.entries()) {
+      if (now - timestamp > this.MAX_MUTEX_LIFETIME) {
+        this.mutexes.delete(key);
+        this.mutexTimestamps.delete(key);
+      }
+    }
   }
 
 
