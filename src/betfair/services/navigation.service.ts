@@ -14,68 +14,57 @@ import { Mutex } from 'async-mutex';
 
 @Injectable()
 export class NavigationService {
-  constructor(private logger: LoggerService,
-    private sportService: SportService,
-    private authBetfairService: AuthBetfairService,
-    private redisMultiService: RedisMultiService,
-  ) { }
-
-
-  /**
- * Retrieves the navigation menu from the Betfair API.
- * @returns A Promise that resolves with the navigation menu data.
- */
+  private ongoingRequests: Map<string, Promise<any>> = new Map();
   private mutex = new Mutex();
 
+  constructor(
+    private logger: LoggerService,
+    private sportService: SportService,
+    private authBetfairService: AuthBetfairService,
+    private redisMultiService: RedisMultiService
+  ) { }
+
   async getFilterdRootMenu(locale = configuration.betfair.defualtLocal) {
-    try {
-      const sportsIds = await this.sportService.getCachedSportsID();
-      if (!sportsIds?.length) return []; 
-
-      // Try fetching from cache first
-      const cacheKey = CachedKeys.getBetfairNavigationCacheKey(locale);
-      const cachedData = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        cacheKey
-      );
-
-      if (cachedData) {
-        const rootMenu = JSON.parse(cachedData);
-
-  
-        this.redisMultiService.checkCacheUpdate(
-          cacheKey,
-          async () => await this.getNavigationMenu(locale),
-          1200,
-          configuration.betfair.naviagtionTtl
+    if (this.ongoingRequests.has(locale)) {
+      return this.ongoingRequests.get(locale);
+    }
+    const requestPromise = this.mutex.runExclusive(async () => {
+      try {
+        const sportsIds = await this.sportService.getCachedSportsID();
+        if (!sportsIds?.length) return [];
+        const cacheKey = CachedKeys.getBetfairNavigationCacheKey(locale);
+        const cachedData = await this.redisMultiService.get(
+          configuration.redis.client.clientFrontEnd,
+          cacheKey
         );
 
-        return findEventTypesById(rootMenu, sportsIds);
-      }
+        if (cachedData) {
+          const rootMenu = JSON.parse(cachedData);
+          this.redisMultiService.checkCacheUpdate(
+            cacheKey,
+            async () => await this.getNavigationMenu(locale),
+            1200,
+            configuration.betfair.naviagtionTtl
+          );
+          return findEventTypesById(rootMenu, sportsIds);
+        }
 
-
-      return this.mutex.runExclusive(async () => {
         const freshData = await this.getNavigationMenu(locale);
         if (!freshData) return [];
-
-
-        await this.redisMultiService.set(
-          configuration.redis.client.clientFrontEnd,
-          cacheKey,
-          configuration.betfair.naviagtionTtl,
-          JSON.stringify(freshData)
-        );
-
         return findEventTypesById(freshData, sportsIds);
-      });
+      } catch (error) {
+        this.logger.error(
+          `Error in getFilterdRootMenu(${locale}): ${error.message}`,
+          NavigationService.name
+        );
+        return [];
+      } finally {
+        this.ongoingRequests.delete(locale);
+      }
+    });
 
-    } catch (error) {
-      this.logger.error(
-        `Error in getFilterdRootMenu: ${error.message}`,
-        NavigationService.name
-      );
-      return [];
-    }
+    this.ongoingRequests.set(locale, requestPromise);
+    return requestPromise;
   }
 
 
@@ -102,7 +91,13 @@ export class NavigationService {
         app_key,
       ))?.data;
       if (node.id === 0 && node.name === 'ROOT' && node.type === 'GROUP' && node.children.every(child => typeof child === 'object')) {
-
+        const cacheKey = CachedKeys.getBetfairNavigationCacheKey(locale);
+        this.redisMultiService.set(
+          configuration.redis.client.clientFrontEnd,
+          cacheKey,
+          configuration.betfair.naviagtionTtl,
+          JSON.stringify(node)
+        );
         return node;
       }
       else {
