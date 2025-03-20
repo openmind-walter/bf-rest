@@ -270,7 +270,7 @@ export class OrderService {
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
           fOdds: userBet?.F_ODDS,
-          dfOdds: userBet?.F_ODDS,
+          dfOdds: userBet.BETTING_TYPE == 'ODDS' ? ( userBet.SIZE_MATCHED > 0 ?  order.averagePriceMatched: order.priceSize.price) :  userBet?.F_ODDS,
           ...order
         };
       }
