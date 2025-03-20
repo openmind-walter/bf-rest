@@ -53,7 +53,7 @@ export class PendingUserOrderBetDto {
             serviceId: bet?.SERVICE_ID ?? '0',
             providerId: bet?.PROVIDER_ID ?? '0',
             fOdds: bet?.F_ODDS,
-            dfOdds: bet?.F_ODDS
+            dfOdds: bet.BETTING_TYPE == 'ODDS' ? (bet.SIZE_MATCHED > 0 ? bet.PRICE_MATCHED : bet.PRICE) : bet?.F_ODDS
         });
     }
 }
