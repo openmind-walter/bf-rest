@@ -53,7 +53,7 @@ export class PendingUserOrderBetDto {
             serviceId: bet?.SERVICE_ID ?? '0',
             providerId: bet?.PROVIDER_ID ?? '0',
             fOdds: bet?.F_ODDS,
-            dfOdds: bet?.DF_ODDS
+            dfOdds: bet?.F_ODDS
         });
     }
 }
