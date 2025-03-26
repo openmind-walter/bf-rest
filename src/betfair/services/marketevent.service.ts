@@ -6,6 +6,7 @@ import { LoggerService } from 'src/common';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
 import configuration from 'src/configuration';
+import { MarketCatalogue } from 'src/models';
 
 
 @Injectable()
@@ -20,13 +21,13 @@ export class MarketEventService {
 * @returns A promise that resolves to an EventMarketDto object containing event and market details, or null if not found.
 */
 
-  async getEventMarket(id, locale = configuration.betfair.defualtLocal,getMarketsOnly=false) {
-    const eventTypes = await this.navigationService.getFilterdRootMenu( locale)
+  async getEventMarket(id, locale = configuration.betfair.defualtLocal, getMarketsOnly = false) {
+    const eventTypes = await this.navigationService.getFilterdRootMenu(locale)
     if (eventTypes) {
       const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return []
       const { event, parent } = eventNav;
-      let markets = await this.marketCatalogService.getMarketsByEvent(id, locale);
+      let markets: MarketCatalogue[] = await this.marketCatalogService.getMarketsByEvent(id, locale);
       if (markets) {
         let sortMaketOrder = (await this.navigationService.getEvent(id, locale))?.map(navMarket => navMarket?.name);
         // Sort markets by sortMaketOrder
@@ -37,10 +38,11 @@ export class MarketEventService {
             return (indexA === -1 ? markets.length : indexA) - (indexB === -1 ? markets.length : indexB);
           });
         }
-        if(getMarketsOnly) return   markets;
+        if (getMarketsOnly) return markets;
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;
-        marketEvent.name = event.name
+        marketEvent.name = event.name;
+        marketEvent.competitionName = markets[0]?.competition?.name;
         marketEvent.countryCode = markets[0]?.event?.countryCode
         marketEvent.openDate = markets[0]?.event?.openDate
         marketEvent.timezone = markets[0]?.event?.timezone

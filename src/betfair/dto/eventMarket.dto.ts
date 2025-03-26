@@ -19,7 +19,8 @@ export class EventMarketDto {
 
 export class MarketEvent {
     id: string;
-    name: string
+    name: string;
+    competitionName: string;
     countryCode: string
     timezone: string
     venue?: string
