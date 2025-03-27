@@ -335,16 +335,15 @@ export class OrderService {
         params: {
           marketIds,
           priceProjection: {
-            priceData: ["EX_BEST_OFFERS", "EX_TRADED"], // Include best offers and traded prices
+            priceData: ["EX_BEST_OFFERS", "EX_TRADED"], 
             exBestOffersOverrides: {
-              bestPricesDepth: 10, // Increase depth to get more price levels
+              bestPricesDepth: 1, 
             },
             virtualise: true,
             rolloverStakes: false
           },
-          orderProjection: "ALL",
+           orderProjection: "ALL",
           matchProjection: "ROLLED_UP_BY_PRICE", 
-          includeOverallPosition: true,
           includeRunners: true,
           includeEventTypes: true
         },
