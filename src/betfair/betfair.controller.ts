@@ -235,7 +235,7 @@ export class BetfairController {
     try {
       const markets =
         await this.marketEventService.getEventMarket(eventId, locaFilter?.locale, true)
-        const response = Array.isArray(markets) && markets?.length > 0 ? markets.slice(0, maxResults) : [];
+      const response = Array.isArray(markets) && markets?.length > 0 ? markets.slice(0, maxResults) : [];
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
@@ -427,13 +427,17 @@ export class BetfairController {
 
   @Get('list-market-book')
   @ApiQuery({ name: 'marketIds', required: true, type: String, description: 'Comma-separated list of market IDs' })
-  async getListOfMarketBook(@Query('marketIds') marketIds: string) {
+  @ApiQuery({ name: 'bestPricesDepth', required: false, type: Number, description: 'Optional depth for best prices' })
+  async getListOfMarketBook(
+    @Query('marketIds') marketIds: string,
+    @Query('bestPricesDepth') bestPricesDepth?: number
+  ) {
     try {
       const ids = marketIds?.split(',') as unknown as string[];
-      const response = await this.orderService.getListOfMarketBook(ids);
-      return new ApiResponseDto(ApiMessage.SUCCESS, response)
+      const response = await this.orderService.getListOfMarketBook(ids, bestPricesDepth);
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
-      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
   }
 
