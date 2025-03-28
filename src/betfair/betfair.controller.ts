@@ -244,6 +244,20 @@ export class BetfairController {
 
 
 
+
+  @Get('win-markets/:eventTypeId')
+  async getWinMarketByEvntType(@Param('eventTypeId') eventTypeId: string) {
+    try {
+      const events =
+        await this.marketCatalogService.getWinMarketsByEventType(eventTypeId);
+      return new ApiResponseDto(ApiMessage.SUCCESS, events)
+    } catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
+    }
+  }
+
+
+
   @Get('sportsMatchOddsAndWinHighlights')
   @UsePipes(new ValidationPipe({ transform: true }))
   async getSportsMatchOddsAndWinHighlights(
