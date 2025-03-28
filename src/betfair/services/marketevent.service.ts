@@ -7,6 +7,7 @@ import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
 import configuration from 'src/configuration';
 import { MarketCatalogue } from 'src/models';
+import { sortMarkets } from 'src/utlities';
 
 
 @Injectable()
@@ -27,17 +28,8 @@ export class MarketEventService {
       const eventNav = findNavEvent(eventTypes, id)
       if (!eventNav) return []
       const { event, parent } = eventNav;
-      let markets: MarketCatalogue[] = await this.marketCatalogService.getMarketsByEvent(id, locale);
+      const markets: MarketCatalogue[] = await this.marketCatalogService.getMarketsByEvent(id, locale);
       if (markets) {
-        let sortMaketOrder = (await this.navigationService.getEvent(id, locale))?.map(navMarket => navMarket?.name);
-        // Sort markets by sortMaketOrder
-        if (sortMaketOrder?.length) {
-          markets.sort((a, b) => {
-            const indexA = sortMaketOrder.indexOf(a.marketName);
-            const indexB = sortMaketOrder.indexOf(b.marketName);
-            return (indexA === -1 ? markets.length : indexA) - (indexB === -1 ? markets.length : indexB);
-          });
-        }
         if (getMarketsOnly) return markets;
         let marketEvent = new MarketEvent()
         marketEvent.id = event.id;

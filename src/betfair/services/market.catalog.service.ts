@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart } from 'src/utlities'
+import { CachedKeys, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart, sortMarkets } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -364,7 +364,8 @@ export class MarketCatalogService {
             MarketSort.FIRST_TO_START
           )
 
-        const markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        markets = sortMarkets(markets)
         return await this.getMarketCatalogueWithNavIds(markets, local);
       }
       const cachedData = await this.redisMultiService.get(
