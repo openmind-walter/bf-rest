@@ -21,9 +21,9 @@ export class OrderService {
 
   constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService, private marketCatalogService: MarketCatalogService) { }
   async getSettledOrder(
-    betIds: string[], 
-    customerOrderRefs: string[], 
-    bf_username: string, 
+    betIds: string[],
+    customerOrderRefs: string[],
+    bf_username: string,
     betStatus: BetStatus
   ) {
     try {
@@ -35,10 +35,10 @@ export class OrderService {
         );
         return null;
       }
-  
+
       const { token, app_key } = response;
       const MAX_IDS_PER_REQUEST = 500;
-  
+
       // Ensure that betIds and customerOrderRefs are paired
       if (betIds.length !== customerOrderRefs.length) {
         this.logger.error(
@@ -47,56 +47,56 @@ export class OrderService {
         );
         return [];
       }
-  
+
       // Create pairs of { betId, customerOrderRef }
       const pairedData = betIds.map((betId, index) => ({
         betId,
         customerOrderRef: customerOrderRefs[index],
       }));
-  
-    
+
+
       const chunkArray = (arr: typeof pairedData, chunkSize: number) => {
-        return arr.reduce((acc, _, index) => 
+        return arr.reduce((acc, _, index) =>
           index % chunkSize === 0 ? [...acc, arr.slice(index, index + chunkSize)] : acc, []
         );
       };
-  
+
       const chunks = chunkArray(pairedData, MAX_IDS_PER_REQUEST);
       let allSettledOrders: any[] = [];
-  
+
       for (const chunk of chunks) {
         const params = {
           betStatus,
           betIds: chunk.map(item => item.betId),
-          customerOrderRefs: chunk.map(item => item.customerOrderRef), 
+          customerOrderRefs: chunk.map(item => item.customerOrderRef),
           settledDateRange: {}
         };
-  
+
         const def = {
           jsonrpc: '2.0',
           method: 'SportsAPING/v1.0/' + Operation.LIST_CLEARED_ORDERS,
           params,
           id: generatePacketID(),
         };
-  
+
         const data = await this.authBetfairService.makeRequest(
-          exchangeUrl, 
-          JSON.stringify(def), 
-          token, 
+          exchangeUrl,
+          JSON.stringify(def),
+          token,
           app_key
         );
-  
+
         const clearedOrders = data?.data?.result?.clearedOrders || [];
         allSettledOrders = allSettledOrders.concat(clearedOrders);
       }
-  
+
       return allSettledOrders;
     } catch (error) {
       this.logger.error(`Get Settled order error: ${error.message}`, OrderService.name);
       return [];
     }
   }
-  
+
 
   async getAccountFundsQuote() {
     try {
@@ -221,7 +221,7 @@ export class OrderService {
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self.findIndex(o => o.betId == order.betId)
       );
-      
+
       return uniqueOrders;
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
@@ -270,7 +270,7 @@ export class OrderService {
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
           fOdds: userBet?.F_ODDS,
-          dfOdds: userBet.BETTING_TYPE == 'ODDS' ? ( userBet.SIZE_MATCHED > 0 ?  order.averagePriceMatched: order.priceSize.price) :  userBet?.F_ODDS,
+          dfOdds: userBet.BETTING_TYPE == 'ODDS' ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order
         };
       }
@@ -316,7 +316,7 @@ export class OrderService {
     }
   }
 
-  async getListOfMarketBook(marketIds: string[]) {
+  async getListOfMarketBook(marketIds: string[], bestPricesDepth?: number) {
     try {
       const authResponse = await this.authBetfairService.getBetfairAuthRedisToken()
       if (!authResponse) {
@@ -335,18 +335,20 @@ export class OrderService {
         params: {
           marketIds,
           priceProjection: {
-            priceData: ["EX_ALL_OFFERS"],  // Request prices if needed
-            exBestOffersOverrides: {},
+            priceData: ["EX_BEST_OFFERS", "EX_TRADED"],
+            exBestOffersOverrides: bestPricesDepth ? {
+              bestPricesDepth: 1,
+            } : {},
             virtualise: true,
             rolloverStakes: false
           },
-          includeOverallPosition: true,
+          orderProjection: "ALL",
+          matchProjection: "ROLLED_UP_BY_PRICE",
           includeRunners: true,
           includeEventTypes: true
-
         },
         id: generatePacketID(),
-      }
+      };
       const { token, app_key } = authResponse;
       const response = await this.authBetfairService.makeRequest(
         exchangeUrl,

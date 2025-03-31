@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart } from 'src/utlities'
+import { CachedKeys, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart, sortMarkets } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -131,43 +131,7 @@ export class MarketCatalogService {
     }
   }
 
-  async getEventsByEventType(eventTypeId: string) {
-    try {
-      const storedMcCatalogs = await this.redisMultiService.get(
-        configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMarketCatalogueCacheKey(
-          configuration.betfair.defualtLocal
-        )
-      )
-      let marketCatalogs = []
-      if (storedMcCatalogs) {
-        marketCatalogs = JSON.parse(storedMcCatalogs)
-        marketCatalogs = marketCatalogs.filter(
-          (m) => eventTypeId == m.eventType.id
-        )
-
-        if (marketCatalogs?.length > 0) {
-          const eventList = marketCatalogs.map((m) => m.event)
-
-          const events = []
-          const seenIds = new Set()
-
-          eventList.forEach((obj) => {
-            if (!seenIds.has(obj.id)) {
-              seenIds.add(obj.id)
-              events.push(obj)
-            }
-          })
-          return events
-        }
-      } else return []
-    } catch (error) {
-      this.logger.error(
-        `get Market By Event Type : ${error}`,
-        MarketCatalogService.name
-      )
-    }
-  }
+  
 
   async getMatchOddsMarketByEventType(eventTypeId, maxResults?: number, locale = configuration.betfair.defualtLocal) {
     try {
@@ -364,7 +328,8 @@ export class MarketCatalogService {
             MarketSort.FIRST_TO_START
           )
 
-        const markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        markets = sortMarkets(markets)
         return await this.getMarketCatalogueWithNavIds(markets, local);
       }
       const cachedData = await this.redisMultiService.get(
@@ -785,6 +750,76 @@ export class MarketCatalogService {
         MarketCatalogService.name
       );
       return marketList;
+    }
+  }
+
+  /**
+   * Retrieves a list of events for a specific event type from Betfair.
+   * @param eventTypeId The ID of the event type.
+   * @param locale Optional. The locale for the request.
+   * @returns A list of events for the specified event type.
+   */
+  async listEventsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal) {
+    try {
+      const params = {
+        filter: {
+          eventTypeIds: [eventTypeId],
+        },
+        locale,
+      };
+
+      const response = await this.bettingApi(Operation.LIST_EVENTS, params);
+      return response?.data?.result
+        ? response.data.result.map((event) => event.event)
+        : [];
+    } catch (error) {
+      this.logger.error(
+        `Error in listEventsByEventType: ${error}`,
+        MarketCatalogService.name
+      );
+      throw new InternalServerErrorException(error.message);
+    }
+  }
+
+  /**
+   * Retrieves the top WIN market for each event from the events of a specific event type.
+   * @param eventTypeId The ID of the event type.
+   * @param locale Optional. The locale for the request.
+   * @returns A list of top WIN markets for each event.
+   */
+  async getWinMarketsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal) {
+    try {
+      const events = await this.listEventsByEventType(eventTypeId, locale);
+      if (!events?.length) return [];
+
+      const marketIds = [];
+      for (const event of events) {
+        const getMarketCatalogDto = GetMarketCatalogDto.getMarketCatalogDtoInstance(
+          { eventIds: [event.id], marketTypeCodes: ['WIN'] },
+          [
+      
+            MarketProjection.EVENT,
+            MarketProjection.COMPETITION,
+            MarketProjection.EVENT_TYPE,
+            MarketProjection.MARKET_START_TIME,
+            MarketProjection.RUNNER_DESCRIPTION,
+          ],
+          MarketSort.FIRST_TO_START,
+          1
+        );
+        const markets = await this.listMarketCatalog(getMarketCatalogDto, locale);
+        if (markets?.length) {
+          marketIds.push(markets[0]);
+        }
+      }
+
+      return marketIds;
+    } catch (error) {
+      this.logger.error(
+        `Error in getTopWinMarketsByEventType: ${error}`,
+        MarketCatalogService.name
+      );
+      throw new InternalServerErrorException(error.message);
     }
   }
 

@@ -6,6 +6,7 @@ import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as 
 import { format } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import configuration from 'src/configuration';
+import { MarketCatalogue } from 'src/models';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -235,3 +236,19 @@ export function generateGUID() {
     return v.toString(16);
   });
 }
+
+
+export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
+  return markets.sort((a, b) => {
+    const priority = ["WIN", "MATCH_ODDS"];
+
+    const typeA = a.description?.marketType ?? "";
+    const typeB = b.description?.marketType ?? "";
+    const indexA = priority.indexOf(typeA);
+    const indexB = priority.indexOf(typeB);
+    if (indexA !== -1 && indexB === -1) return -1;
+    if (indexB !== -1 && indexA === -1) return 1;
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;// Keep the rest in their original order
+    return 0;
+  });
+};
