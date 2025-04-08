@@ -133,8 +133,10 @@ export class MarketCatalogService {
 
 
 
-  async getMatchOddsMarketByEventType(eventTypeId, maxResults?: number, locale = configuration.betfair.defualtLocal) {
+  async getMatchOddsMarketByEventType(eventTypeId, marketMaxResults?: number, locale = configuration.betfair.defualtLocal) {
     try {
+      const {betfair}=configuration;
+      const   maxResults  = marketMaxResults ? marketMaxResults :betfair.defaultMaxResults;
       const getOddmarkets = async () => {
         const eventTypeIds = [eventTypeId]
         const getMarketCatalogDto =
@@ -142,9 +144,7 @@ export class MarketCatalogService {
             { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
-            maxResults ? maxResults : undefined,
-
-          )
+            100)
 
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,
@@ -154,11 +154,11 @@ export class MarketCatalogService {
       }
       const cachedData = await this.redisMultiService.get(
         configuration.redis.client.clientFrontEnd,
-        CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults ? maxResults + 1 : 31)
+        CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId,  maxResults)
       )
       if (cachedData) {
         this.redisMultiService.checkCacheUpdate(
-          CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults ? maxResults + 1 : 31),
+          CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults),
           getOddmarkets,
           40,
           configuration.betfair.MatchOddMarkeTtl
@@ -169,7 +169,7 @@ export class MarketCatalogService {
       if (markets)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
-          CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults ? maxResults + 1 : 31),
+          CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults),
           configuration.betfair.MatchOddMarkeTtl,
           JSON.stringify(markets)
         )
