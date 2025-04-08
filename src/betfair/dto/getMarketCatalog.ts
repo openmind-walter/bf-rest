@@ -55,16 +55,17 @@ export class GetMarketCatalogDto {
   maxResults: number = 100;
 
   static getMarketCatalogDtoInstance(
-    filter:MarketFilter,
+    filter: MarketFilter,
     marketProjection,
     sort,
-    maxResults:number=100,
+    maxResults?: number,
   ): GetMarketCatalogDto {
     const getMarketCatalogDto = new GetMarketCatalogDto(); // Instantiate the class
-    getMarketCatalogDto.filter = filter ? {...filter }: null;
+    getMarketCatalogDto.filter = filter ? { ...filter } : null;
     getMarketCatalogDto.marketProjection = marketProjection;
-      if(sort) getMarketCatalogDto.sort = sort ;
-    getMarketCatalogDto.maxResults = maxResults;
+    if (sort) getMarketCatalogDto.sort = sort;
+    if (maxResults)
+      getMarketCatalogDto.maxResults = maxResults;
     return getMarketCatalogDto;
   }
 }

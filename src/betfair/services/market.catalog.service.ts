@@ -131,7 +131,7 @@ export class MarketCatalogService {
     }
   }
 
-  
+
 
   async getMatchOddsMarketByEventType(eventTypeId, maxResults?: number, locale = configuration.betfair.defualtLocal) {
     try {
@@ -142,7 +142,7 @@ export class MarketCatalogService {
             { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
-            maxResults ? maxResults + 1 : 31,
+            maxResults ? maxResults : undefined,
 
           )
 
@@ -797,7 +797,7 @@ export class MarketCatalogService {
         const getMarketCatalogDto = GetMarketCatalogDto.getMarketCatalogDtoInstance(
           { eventIds: [event.id], marketTypeCodes: ['WIN'] },
           [
-      
+
             MarketProjection.EVENT,
             MarketProjection.COMPETITION,
             MarketProjection.EVENT_TYPE,
