@@ -89,12 +89,10 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 
 export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[], isMatched?: boolean): Partial<CurrentOrder[]> {
-
-    if (pendingBets.length == 0 || orderMarkets.length) {
-        console.log(pendingBets, orderMarkets)
+    if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
+        console.log(" mapPendingBetToBetFormat",pendingBets, orderMarkets)
         return [];
     }
-
     return orderMarkets
         .map(om => {
             const pendingBet = pendingBets.find(o => o.MARKET_ID == om.marketId);

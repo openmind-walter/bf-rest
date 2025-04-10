@@ -189,35 +189,41 @@ export class OrderService {
         pendingBets = pendingBets.filter(bet =>
           eventTypeIds.includes(String(bet?.SPORT_ID)) || eventTypeIds.includes(Number(bet?.SPORT_ID))
         );
-      console.log(" current  order  pendingBets", pendingBets.length)
+      if (pendingBets.length == 0) return []
 
-      const unMatchedOrders = pendingBets.filter(o => o.SIZE_REMAINING > 0);
-      const unMathedOrderMarkets = await this.getOrderMarkets(unMatchedOrders.map(o => o.MARKET_ID));
-      const unMatchedCurrentOrders = mapPendingBetToBetFormat(unMatchedOrders, unMathedOrderMarkets) || []
-      console.log("  unMatchedCurrentOrders  current  order  from  BF", unMatchedCurrentOrders.length)
+      // const unMatchedOrders = pendingBets.filter(o =>Number( o.SIZE_MATCHED) == 0);
+      // const unMathedOrderMarkets = await this.getOrderMarkets(unMatchedOrders.map(o => o.MARKET_ID));
+      // const unMatchedCurrentOrders = mapPendingBetToBetFormat(unMatchedOrders, unMathedOrderMarkets) || []
+      // console.log("  unMatchedCurrentOrders  current  order  from  BF", unMatchedCurrentOrders.length)
 
-      const matchedCurrentOrders = pendingBets.filter(o => o.SIZE_REMAINING == 0)
-      const currentOrdersMatched = await this.getCurrentOrderFromBetfair(matchedCurrentOrders, token, app_key);
-      console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
-      if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
-        console.log("matched order not found", JSON.stringify(pendingBets))
-      }
+      // const matchedCurrentOrders = pendingBets;
+      //  pendingBets.filter(o =>Number(o.SIZE_REMAINING) == 0)
+      const currentOrdersMatched = await this.getCurrentOrderFromBetfair(pendingBets, token, app_key);
+      // console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
+      // if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
+      //   console.log("matched order not found", JSON.stringify(pendingBets))
+      // }
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersMatched, pendingBets, locale);
-      console.log("current  order  from  BF with market", currentOrdersWithMarkets.length)
+      // console.log("current  order  from  BF with market", currentOrdersWithMarkets.length)
       const notFoundBets = currentOrdersMatched.length > 0
-        ? matchedCurrentOrders.filter(bet => !currentOrdersMatched.find(order => order.betId == bet.BF_BET_ID))
-        : pendingBets;
+        ? pendingBets.filter(bet => !currentOrdersMatched.find(order => order.betId == bet.BF_BET_ID))
+        : [];
 
-      const notFoundBetsOrderMarkets = await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID));
+      const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
       const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets, true) || [];
-      console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length)
+
       // await this.mapCurentOrderFromDB(notFoundBets);
-      const allOrders = [...unMatchedCurrentOrders,
-      ...currentOrdersWithMarkets, ...notFoundBetsOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
-      console.log("all order current  order for  user", allOrders.length)
+      // ...unMatchedCurrentOrders,
+      const allOrders = [
+        ...currentOrdersWithMarkets, ...notFoundBetsOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
+
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self.findIndex(o => o.betId == order.betId)
       );
+      if (notFoundBetsOrders.length == 0) {
+        console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length)
+        console.log("all order current  order for  user", allOrders.length)
+      }
       return uniqueOrders;
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
