@@ -1,3 +1,4 @@
+import { json } from "stream/consumers";
 import { CurrentOrder } from "./currentOrder";
 import { PendingBet } from "./pending_bet";
 
@@ -88,11 +89,20 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 
 export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[], isMatched?: boolean): Partial<CurrentOrder[]> {
+
+    if (pendingBets.length == 0 || orderMarkets.length) {
+        console.log(pendingBets, orderMarkets)
+        return [];
+    }
+
     return orderMarkets
         .map(om => {
             const pendingBet = pendingBets.find(o => o.MARKET_ID == om.marketId);
             const runner = om.runners.find(r => r.selectionId == pendingBet?.SELECTION_ID);
-            if (!pendingBet || !runner) return null;
+            if (!pendingBet || !runner) {
+                console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets))
+                return null;
+            }
             return {
                 marketName: om.marketName,
                 eventName: om.eventName,
