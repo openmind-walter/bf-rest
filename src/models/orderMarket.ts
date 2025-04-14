@@ -1,0 +1,153 @@
+import { json } from "stream/consumers";
+import { CurrentOrder } from "./currentOrder";
+import { PendingBet } from "./pending_bet";
+
+
+export interface OrderMarket {
+    COMPETITIONNAME: string;
+    DESCRIPTION: {
+        bettingType: string;
+        marketType: string;
+    };
+    EVENTNAME: string;
+    EVENTTYPE: {
+        id: number;
+        name: string;
+    };
+    MARKETID: string;
+    MARKETNAME: string;
+    MARKETSTARTTIME: string;
+    PARENTEVENTNAME: string;
+    RUNNERS: Runner[];
+    VENUE: string;
+}
+
+interface Runner {
+    handicap: number;
+    metadata: Record<string, unknown>;
+    runnerName: string;
+    selectionId: number;
+    sortPriority: number;
+}
+
+export interface OrderMarketDto {
+
+    marketId: string;
+    marketName: string;
+    marketStartTime: string;
+    parentEventName: string;
+    runners: Runner[];
+    venue: string;
+    competitionName: string;
+    description: {
+        bettingType: string;
+        marketType: string;
+    };
+    eventName: string;
+    eventType: {
+        id: number;
+        name: string;
+    };
+
+}
+
+interface Runner {
+    handicap: number;
+    metadata: Record<string, unknown>;
+    runnerName: string;
+    selectionId: number;
+    sortPriority: number;
+}
+
+export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
+    return data.map(event => ({
+        competitionName: event.COMPETITIONNAME,
+        description: {
+            bettingType: event.DESCRIPTION.bettingType,
+            marketType: event.DESCRIPTION.marketType,
+        },
+        eventName: event.EVENTNAME,
+        eventType: {
+            id: event.EVENTTYPE.id,
+            name: event.EVENTTYPE.name,
+        },
+        marketId: event.MARKETID,
+        marketName: event.MARKETNAME,
+        marketStartTime: event.MARKETSTARTTIME,
+        parentEventName: event.PARENTEVENTNAME,
+        runners: event.RUNNERS.map((runner: { [key: string]: any }) => ({
+            handicap: runner.handicap,
+            metadata: runner.metadata,
+            runnerName: runner.runnerName,
+            selectionId: runner.selectionId,
+            sortPriority: runner.sortPriority,
+        })),
+        venue: event.VENUE,
+    }));
+};
+
+
+
+export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[], isMatched?: boolean): Partial<CurrentOrder[]> {
+    if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
+        console.log(" mapPendingBetToBetFormat",pendingBets, orderMarkets)
+        return [];
+    }
+    return orderMarkets
+        .map(om => {
+            const pendingBet = pendingBets.find(o => o.MARKET_ID == om.marketId);
+            const runner = om.runners.find(r => r.selectionId == pendingBet?.SELECTION_ID);
+            if (!pendingBet || !runner) {
+                console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets))
+                return null;
+            }
+            return {
+                marketName: om.marketName,
+                eventName: om.eventName,
+                competitionName: om.competitionName,
+                runnerName: runner.runnerName,
+                eventId: pendingBet.EVENT_ID,
+                betSize: pendingBet.SIZE.toString(),
+                eventTypeId: pendingBet.SPORT_ID.toString(),
+                bettingType: pendingBet.BETTING_TYPE,
+                descriptionPrefix: "",
+                potentialProfit: pendingBet.POTENTIAL_PROFIT,
+                potentialLoss: pendingBet.POTENTIAL_LOSS,
+                provider: pendingBet.PROVIDER,
+                serviceId: pendingBet.SERVICE_ID,
+                providerId: pendingBet.PROVIDER_ID,
+                fOdds: pendingBet?.F_ODDS,
+                dfOdds: pendingBet.BETTING_TYPE == 'ODDS' ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
+                betId: pendingBet.BF_BET_ID,
+                marketId: pendingBet.MARKET_ID,
+                selectionId: pendingBet.SELECTION_ID,
+                handicap: 0,
+                priceSize: {
+                    price: pendingBet.PRICE,
+                    size: pendingBet.SIZE
+                },
+                bspLiability: 0,
+                side: pendingBet.SIDE,
+                persistenceType: "LAPSE",
+                orderType: "LIMIT",
+                placedDate: new Date().toISOString(), // You can replace this if you have a timestamp
+                averagePriceMatched: pendingBet.PRICE_MATCHED || 0,
+                sizeMatched: pendingBet.SIZE_MATCHED,
+                sizeRemaining: isMatched ? 0 : pendingBet.SIZE_REMAINING || 0,
+                sizeLapsed: 0,
+                sizeCancelled: 0,
+                sizeVoided: 0,
+                regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",
+                customerOrderRef: pendingBet.ID,
+                matchedDate: '',
+                status: isMatched ? "EXECUTION_COMPLETE" : "EXECUTABLE",
+                placedON: pendingBet?.PLACED_ON
+            };
+        })
+        .filter(order => order !== null);
+}
+
+
+
+
+
