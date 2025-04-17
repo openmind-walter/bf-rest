@@ -16,7 +16,7 @@ import { PendingUserOrderBetDto } from '../dto/PendingUserDBOrderBetDto';
 import { SelectionDetails } from 'src/models/selectionDetails';
 import { MarketDetails } from 'src/models/marketDetails';
 import { mapPendingBetToBetFormat, mapToOrderMarketDto, OrderMarket, OrderMarketDto } from 'src/models/orderMarket';
-import { json } from 'stream/consumers';
+
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -199,7 +199,7 @@ export class OrderService {
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
       if (unMatchedCurrentOrders.length > 0)
-        console.log("  matched current Orders  current  order  from  BF", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
+        console.log(" unmatched current Orders  ", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
       // console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
       // if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
       //   console.log("matched order not found", JSON.stringify(pendingBets))
@@ -213,6 +213,8 @@ export class OrderService {
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
       const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets) || [];
 
+      if (notFoundBetsOrders.length > 0)
+        console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length, notFoundBetsOrderMarkets.map(m => m.marketId).join(','))
       // await this.mapCurentOrderFromDB(notFoundBets);
       // ...unMatchedCurrentOrders,
       const allOrders = [
@@ -221,10 +223,9 @@ export class OrderService {
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self.findIndex(o => o.betId == order.betId)
       );
-      if (notFoundBetsOrders.length == 0) {
-        console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length)
-        console.log("all order current order ", allOrders.length)
-      }
+
+      console.log(" orders ", allOrders.length, pendingBets?.length, pendingBets?.map(p=>p.MARKET_ID).join(','))
+
       return uniqueOrders;
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
@@ -468,11 +469,14 @@ export class OrderService {
     const url = `${process.env.API_SERVER_URL}/v1/api/get_market`;
     try {
       const marketResponse = await axios.post(url, { MARKET_IDS });
-      if (marketResponse?.data.status != 'ok') return [];
+      if (marketResponse?.data.status != 'ok') {
+        console.log('==>', marketResponse?.data);
+        return [];
+      }
       const orderMarkets = marketResponse?.data?.result as OrderMarket[]
       return mapToOrderMarketDto(orderMarkets);
     } catch (error) {
-      this.logger.error(`Error get   order's   market from api service url: ${url}, ${error.message}`, OrderService.name);
+      this.logger.error(`Error get  order's   market from api service url: ${url}, ${error.message}`, OrderService.name);
     }
   }
 
