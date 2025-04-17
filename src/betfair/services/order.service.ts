@@ -193,7 +193,14 @@ export class OrderService {
 
       const matchedOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      const matchedCurrentOrders = mapPendingBetToBetFormat(matchedOrders, mathedOrderMarkets) || []
+      if (matchedOrders?.length > 0) {
+        const notFindmatchedOrdersMarket = matchedOrders.filter(order =>
+          !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
+        );
+        console.log("For matched market, not found bet IDs and market IDs:", JSON.stringify(notFindmatchedOrdersMarket.map(o => ({ betId: o.BF_BET_ID, marketId: o.MARKET_ID }))), mathedOrderMarkets.length);
+      }
+
+      const matchedCurrentOrders = mapPendingBetToBetFormat(matchedOrders, mathedOrderMarkets) || [];
 
 
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) == 0)
@@ -202,7 +209,7 @@ export class OrderService {
         console.log(" unmatched current Orders  ", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
       // console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
       // if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
-      //   console.log("matched order not found", JSON.stringify(pendingBets))
+      //   console.log("matched order` not found", JSON.stringify(pendingBets))
       // }
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
       // console.log("current  order  from  BF with market", currentOrdersWithMarkets.length)
@@ -224,7 +231,7 @@ export class OrderService {
         index == self.findIndex(o => o.betId == order.betId)
       );
 
-      console.log(" orders ", allOrders.length, pendingBets?.length, pendingBets?.map(p=>p.MARKET_ID).join(','))
+      console.log(" orders ", allOrders.length, pendingBets?.length, pendingBets?.map(p => p.MARKET_ID).join(','))
 
       return uniqueOrders;
     } catch (error) {
