@@ -90,21 +90,21 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[]): Partial<CurrentOrder[]> {
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
-        console.log(" mapPendingBetToBetFormat", pendingBets, orderMarkets)
+        console.log(" mapPendingBetToBetFormat", pendingBets, orderMarkets);
         return [];
     }
-    return orderMarkets
-        .map(om => {
-            const pendingBet = pendingBets.find(o => o.MARKET_ID == om.marketId);
-            const runner = om.runners.find(r => r.selectionId == pendingBet?.SELECTION_ID);
-            if (!pendingBet || !runner) {
-                console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets))
+    return pendingBets
+        .map(pendingBet => {
+            const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
+            const runner = orderMarket?.runners.find(r => r.selectionId == pendingBet.SELECTION_ID);
+            if (!orderMarket || !runner) {
+                console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets));
                 return null;
             }
             return {
-                marketName: om.marketName,
-                eventName: om.eventName,
-                competitionName: om.competitionName,
+                marketName: orderMarket.marketName,
+                eventName: orderMarket.eventName,
+                competitionName: orderMarket.competitionName,
                 runnerName: runner.runnerName,
                 eventId: pendingBet.EVENT_ID,
                 betSize: pendingBet.SIZE.toString(),

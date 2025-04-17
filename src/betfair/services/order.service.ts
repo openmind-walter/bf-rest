@@ -203,7 +203,7 @@ export class OrderService {
       const matchedCurrentOrders = mapPendingBetToBetFormat(matchedOrders, mathedOrderMarkets) || [];
 
 
-      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) == 0)
+      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
       if (unMatchedCurrentOrders.length > 0)
         console.log(" unmatched current Orders  ", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
@@ -212,7 +212,9 @@ export class OrderService {
       //   console.log("matched order` not found", JSON.stringify(pendingBets))
       // }
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
-      // console.log("current  order  from  BF with market", currentOrdersWithMarkets.length)
+       console.log("current  order  from  BF with market", currentOrdersUnMatched.length, currentOrdersWithMarkets.length);
+       if(currentOrdersWithMarkets.length==0 && currentOrdersUnMatched .length>0)
+        console.log("not found marketfor unmatched bet", JSON.stringify(currentOrdersWithMarkets));
       const notFoundBets = currentOrdersUnMatched.length > 0
         ? unMatchedCurrentOrders.filter(bet => !currentOrdersUnMatched.find(order => order.betId == bet.BF_BET_ID))
         : [];
