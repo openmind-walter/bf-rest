@@ -88,9 +88,9 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 
 
-export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[], isMatched?: boolean): Partial<CurrentOrder[]> {
+export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[]): Partial<CurrentOrder[]> {
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
-        console.log(" mapPendingBetToBetFormat",pendingBets, orderMarkets)
+        console.log(" mapPendingBetToBetFormat", pendingBets, orderMarkets)
         return [];
     }
     return orderMarkets
@@ -131,16 +131,16 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 persistenceType: "LAPSE",
                 orderType: "LIMIT",
                 placedDate: new Date().toISOString(), // You can replace this if you have a timestamp
-                averagePriceMatched: pendingBet.PRICE_MATCHED || 0,
-                sizeMatched: pendingBet.SIZE_MATCHED,
-                sizeRemaining: isMatched ? 0 : pendingBet.SIZE_REMAINING || 0,
+                averagePriceMatched: pendingBet?.PRICE_MATCHED || 0,
+                sizeMatched: pendingBet?.SIZE_MATCHED,
+                sizeRemaining: pendingBet?.SIZE_REMAINING || 0,
                 sizeLapsed: 0,
                 sizeCancelled: 0,
                 sizeVoided: 0,
                 regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",
                 customerOrderRef: pendingBet.ID,
                 matchedDate: '',
-                status: isMatched ? "EXECUTION_COMPLETE" : "EXECUTABLE",
+                status: pendingBet?.PRICE_MATCHED > 0 ? "EXECUTION_COMPLETE" : "EXECUTABLE",
                 placedON: pendingBet?.PLACED_ON
             };
         })

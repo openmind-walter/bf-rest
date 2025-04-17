@@ -191,38 +191,39 @@ export class OrderService {
         );
       if (pendingBets.length == 0) return []
 
-      // const unMatchedOrders = pendingBets.filter(o =>Number( o.SIZE_MATCHED) == 0);
-      // const unMathedOrderMarkets = await this.getOrderMarkets(unMatchedOrders.map(o => o.MARKET_ID));
-      // const unMatchedCurrentOrders = mapPendingBetToBetFormat(unMatchedOrders, unMathedOrderMarkets) || []
-      // console.log("  unMatchedCurrentOrders  current  order  from  BF", unMatchedCurrentOrders.length)
+      const matchedOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) > 0);
+      const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
+      const matchedCurrentOrders = mapPendingBetToBetFormat(matchedOrders, mathedOrderMarkets) || []
 
-      // const matchedCurrentOrders = pendingBets;
-      //  pendingBets.filter(o =>Number(o.SIZE_REMAINING) == 0)
-      const currentOrdersMatched = await this.getCurrentOrderFromBetfair(pendingBets, token, app_key);
+
+      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) == 0)
+      const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
+      if (unMatchedCurrentOrders.length > 0)
+        console.log("  matched current Orders  current  order  from  BF", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
       // console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
       // if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
       //   console.log("matched order not found", JSON.stringify(pendingBets))
       // }
-      const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersMatched, pendingBets, locale);
+      const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
       // console.log("current  order  from  BF with market", currentOrdersWithMarkets.length)
-      const notFoundBets = currentOrdersMatched.length > 0
-        ? pendingBets.filter(bet => !currentOrdersMatched.find(order => order.betId == bet.BF_BET_ID))
+      const notFoundBets = currentOrdersUnMatched.length > 0
+        ? unMatchedCurrentOrders.filter(bet => !currentOrdersUnMatched.find(order => order.betId == bet.BF_BET_ID))
         : [];
 
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
-      const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets, true) || [];
+      const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets) || [];
 
       // await this.mapCurentOrderFromDB(notFoundBets);
       // ...unMatchedCurrentOrders,
       const allOrders = [
-        ...currentOrdersWithMarkets, ...notFoundBetsOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
+        ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self.findIndex(o => o.betId == order.betId)
       );
       if (notFoundBetsOrders.length == 0) {
         console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length)
-        console.log("all order current  order for  user", allOrders.length)
+        console.log("all order current order ", allOrders.length)
       }
       return uniqueOrders;
     } catch (error) {
@@ -257,7 +258,7 @@ export class OrderService {
     const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`
     try {
       const userMarketResponse = await axios.get(url);
-      let userMarketData = (userMarketResponse?.data?.result || []) as PendingBet[];
+      let userMarketData = PendingBet.mapPendingBets((userMarketResponse?.data?.result || []) as PendingBet[]);
       return userMarketData;
     } catch (error) {
       this.logger.error(`Error  get pending Bets from api service url: ${url}, ${error.message}`, OrderService.name);
