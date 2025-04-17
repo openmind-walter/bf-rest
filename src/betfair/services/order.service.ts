@@ -191,7 +191,7 @@ export class OrderService {
         );
       if (pendingBets.length == 0) return []
 
-      const matchedOrders = pendingBets.filter(o => Number(o.SIZE_MATCHED) > 0);
+      const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
       if (matchedOrders?.length > 0) {
         const notFindmatchedOrdersMarket = matchedOrders.filter(order =>
@@ -206,11 +206,8 @@ export class OrderService {
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
       if (unMatchedCurrentOrders.length > 0)
-        console.log(" unmatched current Orders  ", unMatchedCurrentOrders.length, currentOrdersUnMatched.length)
-      // console.log("current  order  from  BF", currentOrdersMatched.length, matchedCurrentOrders.length)
-      // if (matchedCurrentOrders.length == 0 && pendingBets?.length > 0) {
-      //   console.log("matched order` not found", JSON.stringify(pendingBets))
-      // }
+        console.log(" unmatched current Orders  ", unMatchedCurrentOrders.length, currentOrdersUnMatched.length ,unMatchedCurrentOrders.map(a=>a.MARKET_ID).join(','))
+
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
        console.log("current  order  from  BF with market", currentOrdersUnMatched.length, currentOrdersWithMarkets.length);
        if(currentOrdersWithMarkets.length==0 && currentOrdersUnMatched .length>0)
@@ -224,8 +221,7 @@ export class OrderService {
 
       if (notFoundBetsOrders.length > 0)
         console.log(" not found current  order  from  BF", notFoundBetsOrderMarkets.length, notFoundBetsOrderMarkets.map(m => m.marketId).join(','))
-      // await this.mapCurentOrderFromDB(notFoundBets);
-      // ...unMatchedCurrentOrders,
+
       const allOrders = [
         ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
@@ -244,7 +240,8 @@ export class OrderService {
 
 
   private async getCurrentOrderFromBetfair(pendingBets: PendingBet[], token: string, app_key: string) {
-    if (pendingBets?.length == 0) return []
+    if (pendingBets?.length == 0) return [];
+    console.log('bf check',pendingBets.map(a=>a.MARKET_ID))
     const betIds = pendingBets.map(bet => bet?.BF_BET_ID);
 
     const requestPayload = {
