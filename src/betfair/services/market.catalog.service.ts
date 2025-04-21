@@ -826,4 +826,31 @@ export class MarketCatalogService {
     }
   }
 
+  /**
+   * Retrieves events from Betfair by event type ID.
+   * @param eventTypeId The ID of the event type.
+   * @param locale Optional. The locale for the request.
+   * @returns A list of events for the specified event type.
+   */
+  async getEventsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal):Promise<MarketEvent[]> {
+    try {
+      const params = {
+        filter: {
+          eventTypeIds: [eventTypeId],
+        },
+        locale,
+      };
+
+      const response = await this.bettingApi(Operation.LIST_EVENTS, params);
+      return response?.data?.result
+        ? response.data.result.map((event) => event.event)
+        : [];
+    } catch (error) {
+      this.logger.error(
+        `Error in getEventsByEventType: ${error}`,
+        MarketCatalogService.name
+      );
+      throw new InternalServerErrorException(error.message);
+    }
+  }
 }
