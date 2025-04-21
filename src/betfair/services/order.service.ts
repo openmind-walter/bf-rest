@@ -193,7 +193,7 @@ export class OrderService {
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      if (matchedOrders?.length > 0) {
+      if (matchedOrders?.length > 0 && mathedOrderMarkets?.length==0) {
         const notFindmatchedOrdersMarket = matchedOrders.filter(order =>
           !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
         );

@@ -26,8 +26,10 @@ export default {
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',
-    naviagtionTtl:1800,
-    defaultMaxResults:100
+    naviagtionTtl: 1800,
+    defaultMaxResults: 100,
+    disabledMarketTypes: ['DOUBLE_CHANCE'],
+    disabledMarkets: ['Double Chance']
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
