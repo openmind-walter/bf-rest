@@ -5,6 +5,7 @@ import { generateFixtureId, isToday, isValidDateWithinDays, sortByDateString } f
 import { EventNavGroupResult } from "src/models/eventNavGroup";
 import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
 import { translateCustomOrder, translateEventType, translateFixtures, translateText } from "./customLocale";
+import configuration from "src/configuration";
 
 function findUniqueNavMenusById(navMenus: NavMenu[]): NavMenu[] {
   const seenIds = new Set<string>();
@@ -220,7 +221,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
               son.children.forEach((baby: any) => {
 
                 if (baby.type == NavMenuType.MARKET) {
-                  if (!isMarket) return
+                  const { betfair } = configuration;
+                  if (!isMarket || betfair.disabledMarkets.includes(baby.name)) return
                   if (isValidDateWithinDays(baby?.marketStartTime)) {
                     if (isRace) {
 

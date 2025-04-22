@@ -242,6 +242,17 @@ export class BetfairController {
     }
   }
 
+  @Get('event-type-events/:eventTypeId')
+  async getEventByEventType(@Param('eventTypeId') eventTypeId: string) {
+    try {
+      const response = await this.marketCatalogService. getEventsByEventType(eventTypeId)
+      return new ApiResponseDto(ApiMessage.SUCCESS, response);
+    }
+    catch (err) {
+      return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+    }
+
+  }
 
 
 

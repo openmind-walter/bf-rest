@@ -1,4 +1,3 @@
-import { BetStatus, MarketStatus } from "./bfApiTypes";
 import { Side } from "./marketBook";
 
 export class PendingBet {
@@ -13,15 +12,46 @@ export class PendingBet {
     POTENTIAL_PROFIT?: number;
     SIZE_MATCHED: number;
     POTENTIAL_LOSS?: number;
-    SELECTION_ID?: number
+    SELECTION_ID?: number;
     SIDE: Side;
     STATUS: string;
-    SIZE_REMAINING?: number
+    SIZE_REMAINING?: number;
     PROVIDER: string;
     PRICE: number;
     BETTING_TYPE: string;
-    SERVICE_ID: string
+    SERVICE_ID: string;
     PROVIDER_ID: string;
     F_ODDS: number;
-    PLACED_ON:string
+    PLACED_ON: string;
+
+    static mapPendingBets(bets: any[]): PendingBet[] {
+        if (!bets || bets?.length == 0) return []
+        return bets.map((bet): PendingBet => {
+            const pendingBet = new PendingBet();
+            pendingBet.ID = bet.ID;
+            pendingBet.BF_BET_ID = bet.BF_BET_ID;
+            pendingBet.BF_ACCOUNT = bet.BF_ACCOUNT;
+            pendingBet.EVENT_ID = bet.EVENT_ID;
+            pendingBet.SPORT_ID = bet?.SPORT_ID ? Number(bet.SPORT_ID) : 0;
+            pendingBet.MARKET_ID = bet.MARKET_ID;
+            pendingBet.SIZE = bet?.SIZE ? Number(bet.SIZE) : 0;
+            pendingBet.PRICE_MATCHED = bet?.PRICE_MATCHED ? Number(bet.PRICE_MATCHED) : 0;
+            pendingBet.POTENTIAL_PROFIT = bet?.POTENTIAL_PROFIT ? Number(bet.POTENTIAL_PROFIT) : 0;
+            pendingBet.SIZE_MATCHED = bet?.SIZE_MATCHED ? Number(bet.SIZE_MATCHED) : 0;
+            pendingBet.POTENTIAL_LOSS = bet?.POTENTIAL_LOSS ? Number(bet.POTENTIAL_LOSS) : 0;
+            pendingBet.SELECTION_ID = bet?.SELECTION_ID 
+            pendingBet.SIDE = bet.SIDE as Side;
+            pendingBet.STATUS = bet.STATUS;
+            pendingBet.SIZE_REMAINING = bet?.SIZE_REMAINING ? Number(bet.SIZE_REMAINING) : 0;
+            pendingBet.PROVIDER = bet.PROVIDER;
+            pendingBet.PRICE = bet?.PRICE ? Number(bet.PRICE) : 0;
+            pendingBet.BETTING_TYPE = bet.BETTING_TYPE;
+            pendingBet.SERVICE_ID = bet.SERVICE_ID;
+            pendingBet.PROVIDER_ID = bet.PROVIDER_ID;
+            pendingBet.F_ODDS = bet?.F_ODD ? Number(bet.F_ODDS) : 0
+            pendingBet.PLACED_ON = bet.PLACED_ON;
+
+            return pendingBet;
+        });
+    }
 }

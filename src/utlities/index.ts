@@ -252,3 +252,15 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
     return 0;
   });
 };
+
+
+export function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
+  const disabledMarketTypesSet = new Set(configuration.betfair.disabledMarketTypes);
+  const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
+
+  return markets.filter(m =>
+    !disabledMarketTypesSet.has(m.description?.marketType) &&
+    !disabledMarketsSet.has(m.marketName)
+  );
+}
+
