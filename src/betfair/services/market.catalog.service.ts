@@ -834,9 +834,15 @@ export class MarketCatalogService {
    */
   async getEventsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal):Promise<MarketEvent[]> {
     try {
+
+      const now = new Date()
+      now.setDate(now.getDate() + 1)
+      const defaultMarketTimeTo = now.toISOString()
+    
       const params = {
         filter: {
           eventTypeIds: [eventTypeId],
+          to: defaultMarketTimeTo,
         },
         locale,
       };
@@ -850,7 +856,6 @@ export class MarketCatalogService {
         `Error in getEventsByEventType: ${error}`,
         MarketCatalogService.name
       );
-      throw new InternalServerErrorException(error.message);
     }
   }
 }

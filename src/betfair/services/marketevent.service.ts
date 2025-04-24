@@ -7,7 +7,7 @@ import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
 import { findNavEvent } from 'src/utlities/navaigation';
 import configuration from 'src/configuration';
 import { MarketCatalogue } from 'src/models';
-import { sortMarkets } from 'src/utlities';
+
 
 
 @Injectable()
