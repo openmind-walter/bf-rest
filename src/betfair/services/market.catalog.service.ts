@@ -110,9 +110,10 @@ export class MarketCatalogService {
           MarketBettingType.ODDS,
           MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
           MarketBettingType.LINE,
+          MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE,
         ],
       }
-
+      
       // Retrieve market catalog from Betfair service
       const res = await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: filterValue,
