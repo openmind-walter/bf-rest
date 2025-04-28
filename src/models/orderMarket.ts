@@ -139,7 +139,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 sizeVoided: 0,
                 regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",
                 customerOrderRef: pendingBet.ID,
-                matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.PLACED_ON : '',
+                matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.MATCHED_ON ?? pendingBet?.PLACED_ON : '',
                 status: pendingBet?.PRICE_MATCHED > 0 ? "EXECUTION_COMPLETE" : "EXECUTABLE",
                 placedON: pendingBet?.PLACED_ON
             };

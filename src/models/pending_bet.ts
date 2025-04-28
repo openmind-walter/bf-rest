@@ -23,6 +23,7 @@ export class PendingBet {
     PROVIDER_ID: string;
     F_ODDS: number;
     PLACED_ON: string;
+    MATCHED_ON?:string;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return []
