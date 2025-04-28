@@ -101,6 +101,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets));
                 return null;
             }
+            console.log(pendingBet?.PRICE_MATCHED, pendingBet?.MATCHED_ON, pendingBet?.PLACED_ON)
             return {
                 marketName: orderMarket.marketName,
                 eventName: orderMarket.eventName,
@@ -141,7 +142,6 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 customerOrderRef: pendingBet.ID,
                 matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.MATCHED_ON ?? pendingBet?.PLACED_ON : '',
                 status: pendingBet?.PRICE_MATCHED > 0 ? "EXECUTION_COMPLETE" : "EXECUTABLE",
-                placedON: pendingBet?.PLACED_ON
             };
         })
         .filter(order => order !== null);
