@@ -278,7 +278,7 @@ function formatAsianHandicapMarkets(markets) {
 
     const updatedRunners = market.runners.map(runner => ({
       ...runner,
-      formattedHandicap: formatHandicapLabel(runner.handicap),
+      handicapLabel: formatHandicapLabel(runner?.handicap),
     }));
 
     return {
@@ -288,7 +288,8 @@ function formatAsianHandicapMarkets(markets) {
   });
 }
 
-function formatHandicapLabel(h: number): string {
+function formatHandicapLabel(h?: number): string {
+  if (!h) return
   const absH = Math.abs(h);
   const sign = h < 0 ? '-' : '+';
 
