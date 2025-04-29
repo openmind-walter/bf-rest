@@ -288,23 +288,20 @@ function formatAsianHandicapMarkets(markets) {
   });
 }
 
-function formatHandicapLabel(h?: number): string {
-  if (!h) return
+function formatHandicapLabel(h?: number): string | undefined {
+  if (h === undefined) return;
+
   const absH = Math.abs(h);
   const sign = h < 0 ? '-' : '+';
+  const decimal = absH % 1;
 
-  if (absH % 1 === 0) {
-    // Whole number, no split
-    return `${sign}${absH.toFixed(1)}`;
-  } else if ((absH * 100) % 25 === 0) {
-    // Split handicap
+  if (decimal === 0.25 || decimal === 0.75) {
     const lower = absH - 0.25;
     const upper = absH + 0.25;
     return `${sign}${lower.toFixed(1)} & ${sign}${upper.toFixed(1)}`;
-  } else {
-    // Show as-is if no standard match
-    return `${sign}${absH}`;
   }
+
+  return `${sign}${absH.toFixed(1)}`;
 }
 
 
