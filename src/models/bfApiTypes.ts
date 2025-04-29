@@ -47,6 +47,7 @@ export type RunnerCatalogue = {
   runnerName: string;
   handicap: number;
   sortPriority: number;
+  handicapLabel?: string;
   metadata: {
     [key: string]: string;
   };

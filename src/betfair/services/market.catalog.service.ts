@@ -8,7 +8,7 @@ import {
   MarketSort,
   Operation,
 } from 'src/models'
-import { CachedKeys, filterOutDisabledMarketType, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart, sortMarkets } from 'src/utlities'
+import { CachedKeys, filterAndFormatMarkets, generatePacketID, getUTCDate, minusFivePercent, removeDecimalPart, sortMarkets } from 'src/utlities'
 import { GetMarketCatalogDto } from '../dto/getMarketCatalog'
 import { AuthBetfairService } from './auth.betfair.service'
 import { SportService } from './sport.service'
@@ -101,7 +101,7 @@ export class MarketCatalogService {
   private async listMarketCatalog(
     dto: GetMarketCatalogDto,
     locale = configuration.betfair.defualtLocal
-  ) {
+  ): Promise<MarketCatalogue[]> {
     try {
       const { filter, marketProjection, sort, maxResults } = dto
       const filterValue = {
@@ -113,7 +113,7 @@ export class MarketCatalogService {
           MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE,
         ],
       }
-      
+
       // Retrieve market catalog from Betfair service
       const res = await this.bettingApi(Operation.LIST_MARKET_CATALOGUE, {
         filter: filterValue,
@@ -280,7 +280,7 @@ export class MarketCatalogService {
           )
         let markets = await this.listMarketCatalog(getMarketCatalogDto, local)
         markets = sortMarkets(markets);
-        markets = filterOutDisabledMarketType(markets);
+        markets = filterAndFormatMarkets(markets);
         return markets;
       }
       const markets: MarketCatalogue[] = [];
@@ -333,7 +333,7 @@ export class MarketCatalogService {
 
         let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
         markets = sortMarkets(markets);
-        markets = filterOutDisabledMarketType(markets);
+        markets = filterAndFormatMarkets(markets);
         return await this.getMarketCatalogueWithNavIds(markets, local);
       }
       const cachedData = await this.redisMultiService.get(
@@ -645,7 +645,7 @@ export class MarketCatalogService {
     }
   }
 
-  async searchEvent(keyword: string, eventTypes?: number[], locale = configuration.betfair.defualtLocal):Promise<MarketEvent[]> {
+  async searchEvent(keyword: string, eventTypes?: number[], locale = configuration.betfair.defualtLocal): Promise<MarketEvent[]> {
     try {
       const sportsIds =
         eventTypes?.length == 0
@@ -833,13 +833,13 @@ export class MarketCatalogService {
    * @param locale Optional. The locale for the request.
    * @returns A list of events for the specified event type.
    */
-  async getEventsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal):Promise<MarketEvent[]> {
+  async getEventsByEventType(eventTypeId: string, locale = configuration.betfair.defualtLocal): Promise<MarketEvent[]> {
     try {
 
       const now = new Date()
       now.setDate(now.getDate() + 1)
       const defaultMarketTimeTo = now.toISOString()
-    
+
       const params = {
         filter: {
           eventTypeIds: [eventTypeId],
