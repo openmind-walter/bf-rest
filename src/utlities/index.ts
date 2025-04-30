@@ -255,8 +255,8 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
-  if(!process.env.API_SERVER_URL?.includes('dev')) 
-  markets = filterOutDisabledMarketType(markets);
+  if (!process.env.API_SERVER_URL?.includes('dev'))
+    markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
   return markets;
 }
@@ -279,7 +279,7 @@ function formatAsianHandicapMarkets(markets) {
 
     const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
-      name: `${runner.runnerName} (${formatHandicapLabel(runner.handicap)})`,
+      runnerName: `${runner.runnerName} (${formatHandicapLabel(runner.handicap)})`,
     }));
 
     return {
