@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException} from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import axios from 'axios';
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
@@ -290,6 +290,7 @@ export class AuthBetfairService {
         }
         const betfairCred = await this.bfAcountService.getBetfairAccountCred(user_id);
         if (!betfairCred || !betfairCred.IS_ACTIVE) {
+          this.logger.error(`getSessionKeyBfAccount:from DB Betfair account not found or inactive for user ${user_id} ,${betfairCred}`, AuthBetfairService.name);
           result = null;
           return;
         }
@@ -310,6 +311,7 @@ export class AuthBetfairService {
           );
           result = { ...auth, dist_currency: betfairCred.CURRENCY_CODE };
         } else {
+          this.logger.error(`getSessionKeyBfAccount: unable to login to betfair for user ${user_id}`, AuthBetfairService.name);
           result = null;
         }
       })();

@@ -23,6 +23,7 @@ export class PendingBet {
     PROVIDER_ID: string;
     F_ODDS: number;
     PLACED_ON: string;
+    MATCHED_ON?: string;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return []
@@ -39,7 +40,7 @@ export class PendingBet {
             pendingBet.POTENTIAL_PROFIT = bet?.POTENTIAL_PROFIT ? Number(bet.POTENTIAL_PROFIT) : 0;
             pendingBet.SIZE_MATCHED = bet?.SIZE_MATCHED ? Number(bet.SIZE_MATCHED) : 0;
             pendingBet.POTENTIAL_LOSS = bet?.POTENTIAL_LOSS ? Number(bet.POTENTIAL_LOSS) : 0;
-            pendingBet.SELECTION_ID = bet?.SELECTION_ID 
+            pendingBet.SELECTION_ID = bet?.SELECTION_ID
             pendingBet.SIDE = bet.SIDE as Side;
             pendingBet.STATUS = bet.STATUS;
             pendingBet.SIZE_REMAINING = bet?.SIZE_REMAINING ? Number(bet.SIZE_REMAINING) : 0;
@@ -50,6 +51,7 @@ export class PendingBet {
             pendingBet.PROVIDER_ID = bet.PROVIDER_ID;
             pendingBet.F_ODDS = bet?.F_ODD ? Number(bet.F_ODDS) : 0
             pendingBet.PLACED_ON = bet.PLACED_ON;
+            pendingBet.MATCHED_ON = bet?.MATCHED_ON;
 
             return pendingBet;
         });

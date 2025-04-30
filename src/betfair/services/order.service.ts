@@ -327,7 +327,6 @@ export class OrderService {
             eventName: market?.EVENT_NAME,
             competitionName: market?.COMPETITION_NAME,
             runnerName: selection?.SELECTION_NAME,
-            placedON: bet?.PLACED_ON,
           };
         } catch (error) {
           this.logger.error(`Error processing PENDING settle current order bet ID: ${bet?.BF_BET_ID}  ${error.message}`, OrderService.name);

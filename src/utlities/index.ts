@@ -254,7 +254,13 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 };
 
 
-export function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
+export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
+  markets = filterOutDisabledMarketType(markets);
+  markets = formatAsianHandicapMarkets(markets)
+  return markets;
+}
+
+function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
   const disabledMarketTypesSet = new Set(configuration.betfair.disabledMarketTypes);
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
 
@@ -263,4 +269,42 @@ export function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketC
     !disabledMarketsSet.has(m.marketName)
   );
 }
+
+function formatAsianHandicapMarkets(markets) {
+  return markets.map(market => {
+    if (market.description?.marketType !== "ASIAN_HANDICAP") {
+      return market;
+    }
+
+    const updatedRunners = market.runners.map(runner => ({
+      ...runner,
+      handicapLabel: formatHandicapLabel(runner?.handicap),
+    }));
+
+    return {
+      ...market,
+      runners: updatedRunners,
+    };
+  });
+}
+
+function formatHandicapLabel(h?: number): string | undefined {
+  if (h === undefined) return;
+
+  const absH = Math.abs(h);
+  const sign = h < 0 ? '-' : '+';
+  const decimal = absH % 1;
+
+  if (decimal === 0.25 || decimal === 0.75) {
+    const lower = absH - 0.25;
+    const upper = absH + 0.25;
+    return `${sign}${lower.toFixed(1)} & ${sign}${upper.toFixed(1)}`;
+  }
+
+  return `${sign}${absH.toFixed(1)}`;
+}
+
+
+
+
 

@@ -90,7 +90,6 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[]): Partial<CurrentOrder[]> {
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
-        console.log(" mapPendingBetToBetFormat", pendingBets?.map(m => m.MARKET_ID)?.join(','), orderMarkets);
         return [];
     }
     return pendingBets
@@ -101,6 +100,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets));
                 return null;
             }
+    
             return {
                 marketName: orderMarket.marketName,
                 eventName: orderMarket.eventName,
@@ -139,9 +139,8 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 sizeVoided: 0,
                 regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",
                 customerOrderRef: pendingBet.ID,
-                matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.PLACED_ON : '',
+                matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.MATCHED_ON ?? pendingBet?.PLACED_ON : '',
                 status: pendingBet?.PRICE_MATCHED > 0 ? "EXECUTION_COMPLETE" : "EXECUTABLE",
-                placedON: pendingBet?.PLACED_ON
             };
         })
         .filter(order => order !== null);
