@@ -5,7 +5,7 @@ import configuration from 'src/configuration';
 import { BetStatus, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { PendingBet } from 'src/models/pending_bet';
-import { generatePacketID } from 'src/utlities';
+import { generatePacketID, getHandicapValuesByBettingType } from 'src/utlities';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
@@ -294,6 +294,7 @@ export class OrderService {
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
           fOdds: userBet?.F_ODDS,
+          handicapValues: getHandicapValuesByBettingType(market?.description?.bettingType,userBet?.HANDICAP),
           dfOdds:( userBet.BETTING_TYPE?.includes('ASIAN') || userBet.BETTING_TYPE == 'ODDS') ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order
         };

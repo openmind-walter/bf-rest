@@ -280,6 +280,7 @@ function formatAsianHandicapMarkets(markets) {
     const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
       runnerName: `${runner.runnerName} ${formatHandicapLabel(runner.handicap)}`,
+      handicapValues: getHandicapValues(runner.handicap),
     }));
 
     return {
@@ -305,6 +306,29 @@ function formatHandicapLabel(h?: number): string | undefined {
   return `${sign}${absH.toFixed(1)}`;
 }
 
+
+
+function getHandicapValues(h?: number): number[] {
+  if (h === undefined) return [];
+
+  const absH = Math.abs(h);
+  const sign = h < 0 ? -1 : 1;
+  const decimal = absH % 1;
+
+  if (decimal === 0.25 || decimal === 0.75) {
+    const lower = (absH - 0.25) * sign;
+    const upper = (absH + 0.25) * sign;
+    return [parseFloat(lower.toFixed(2)), parseFloat(upper.toFixed(2))];
+  }
+
+  return [parseFloat((absH * sign).toFixed(2))];
+}
+
+export function getHandicapValuesByBettingType(bettingType: string, handicap?: number) {
+  if (bettingType?.includes('ASIAN')) return [];
+  return getHandicapValues(handicap);
+
+}
 
 
 

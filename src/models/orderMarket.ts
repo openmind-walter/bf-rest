@@ -1,6 +1,7 @@
 import { json } from "stream/consumers";
 import { CurrentOrder } from "./currentOrder";
 import { PendingBet } from "./pending_bet";
+import { getHandicapValuesByBettingType } from "src/utlities";
 
 
 export interface OrderMarket {
@@ -122,6 +123,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 marketId: pendingBet.MARKET_ID,
                 selectionId: pendingBet.SELECTION_ID,
                 handicap: pendingBet.HANDICAP,
+                handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
                 priceSize: {
                     price: pendingBet.PRICE,
                     size: pendingBet.SIZE
