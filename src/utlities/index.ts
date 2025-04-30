@@ -279,7 +279,7 @@ function formatAsianHandicapMarkets(markets) {
 
     const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
-      runnerName: `${runner.runnerName} (${formatHandicapLabel(runner.handicap)})`,
+      runnerName: `${runner.runnerName} ${formatHandicapLabel(runner.handicap)}`,
     }));
 
     return {
