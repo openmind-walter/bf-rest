@@ -1,7 +1,7 @@
 import { json } from "stream/consumers";
 import { CurrentOrder } from "./currentOrder";
 import { PendingBet } from "./pending_bet";
-import { getHandicapValuesByBettingType } from "src/utlities";
+import { getHandicapValuesByBettingType, getRunnerNameByBettingType } from "src/utlities";
 
 
 export interface OrderMarket {
@@ -106,7 +106,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 marketName: orderMarket.marketName,
                 eventName: orderMarket.eventName,
                 competitionName: orderMarket.competitionName,
-                runnerName: runner.runnerName,
+                runnerName: getRunnerNameByBettingType(pendingBet.BETTING_TYPE, runner.runnerName, pendingBet?.HANDICAP),
                 eventId: pendingBet.EVENT_ID,
                 betSize: pendingBet.SIZE.toString(),
                 eventTypeId: pendingBet.SPORT_ID.toString(),

@@ -5,7 +5,7 @@ import configuration from 'src/configuration';
 import { BetStatus, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { PendingBet } from 'src/models/pending_bet';
-import { generatePacketID, getHandicapValuesByBettingType } from 'src/utlities';
+import { generatePacketID, getHandicapValuesByBettingType, getRunnerNameByBettingType } from 'src/utlities';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
@@ -193,7 +193,7 @@ export class OrderService {
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      if (matchedOrders?.length > 0 && mathedOrderMarkets?.length==0) {
+      if (matchedOrders?.length > 0 && mathedOrderMarkets?.length == 0) {
         const notFindmatchedOrdersMarket = matchedOrders.filter(order =>
           !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
         );
@@ -278,11 +278,12 @@ export class OrderService {
       if (markets?.length > 0) {
         const market = markets[0];
         const userBet = userBetsData?.find(o => o.BF_BET_ID == order.betId)
+        const selectionName = market?.runners?.find(runner => runner.selectionId == order.selectionId)?.runnerName;
         return {
           marketName: market?.marketName,
           eventName: market?.event.name,
           competitionName: market?.competition?.name,
-          runnerName: market?.runners?.find(runner => runner.selectionId == order.selectionId)?.runnerName,
+          runnerName: getRunnerNameByBettingType(market?.description?.bettingType, selectionName, userBet?.HANDICAP),
           eventId: market?.event?.id,
           betSize: userBet?.SIZE,
           eventTypeId: market?.eventType?.id,
@@ -294,8 +295,8 @@ export class OrderService {
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
           fOdds: userBet?.F_ODDS,
-          handicapValues: getHandicapValuesByBettingType(market?.description?.bettingType,userBet?.HANDICAP),
-          dfOdds:( userBet.BETTING_TYPE?.includes('ASIAN') || userBet.BETTING_TYPE == 'ODDS') ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
+          handicapValues: getHandicapValuesByBettingType(market?.description?.bettingType, userBet?.HANDICAP),
+          dfOdds: (userBet.BETTING_TYPE?.includes('ASIAN') || userBet.BETTING_TYPE == 'ODDS') ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order
         };
       }
