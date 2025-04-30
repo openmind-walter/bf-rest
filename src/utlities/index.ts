@@ -325,7 +325,7 @@ function getHandicapValues(h?: number): number[] {
 }
 
 export function getHandicapValuesByBettingType(bettingType: string, handicap?: number) {
-  if (bettingType?.includes('ASIAN')) return [];
+  if (!bettingType?.includes('ASIAN')) return [];
   return getHandicapValues(handicap);
 
 }
