@@ -28,7 +28,7 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 1800,
     defaultMaxResults: 100,
-    disabledMarketTypes: ['DOUBLE_CHANCE'],
+    disabledMarketTypes: ['DOUBLE_CHANCE','ASIAN_HANDICAP'],
     disabledMarkets: ['Double Chance']
   },
   redis: {

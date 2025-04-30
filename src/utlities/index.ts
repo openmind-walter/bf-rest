@@ -6,7 +6,7 @@ import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as 
 import { format } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import configuration from 'src/configuration';
-import { MarketCatalogue } from 'src/models';
+import { MarketCatalogue, RunnerCatalogue } from 'src/models';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -255,6 +255,7 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
+  if(!process.env.API_SERVER_URL?.includes('dev')) 
   markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
   return markets;
@@ -276,14 +277,14 @@ function formatAsianHandicapMarkets(markets) {
       return market;
     }
 
-    const updatedRunners = market.runners.map(runner => ({
+    const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
-      handicapLabel: formatHandicapLabel(runner?.handicap),
+      name: `${runner.runnerName} (${formatHandicapLabel(runner.handicap)})`,
     }));
 
     return {
       ...market,
-      runners: updatedRunners,
+      runners,
     };
   });
 }
