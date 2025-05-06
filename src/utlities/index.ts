@@ -6,7 +6,7 @@ import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as 
 import { format } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import configuration from 'src/configuration';
-import { MarketCatalogue, RunnerCatalogue } from 'src/models';
+import { MarketBettingType, MarketCatalogue, RunnerCatalogue } from 'src/models';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -271,9 +271,11 @@ function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogu
   );
 }
 
-function formatAsianHandicapMarkets(markets) {
+function formatAsianHandicapMarkets(markets: MarketCatalogue[]) {
   return markets.map(market => {
-    if (market.description?.marketType !== "ASIAN_HANDICAP") {
+    if (market.description?.bettingType != MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE &&
+      market.description?.bettingType != MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+    ) {
       return market;
     }
 

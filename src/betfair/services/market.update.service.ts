@@ -1,7 +1,6 @@
 
 import { LoggerService } from 'src/common/logger.service';
-import configuration from 'src/configuration';
-import {  formatToCustomDateString, getSupportedLocales } from 'src/utlities';
+import {  formatToCustomDateString} from 'src/utlities';
 import { NavigationService } from './navigation.service';
 import { SportService } from './sport.service';
 import { Process, Processor } from '@nestjs/bull';
@@ -20,9 +19,6 @@ export class MarketUpdateService {
     private navigationService: NavigationService,
     private sportService: SportService
   ) { }
-
-
-
 
 
   @Process('update-active-sport')
@@ -44,16 +40,6 @@ export class MarketUpdateService {
       );
     }
   }
-
-
-
-
-
-
-
-
-
-
 
 
 }

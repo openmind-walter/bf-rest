@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import axios from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { BetStatus, MarketCatalogue, Operation } from 'src/models';
+import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { PendingBet } from 'src/models/pending_bet';
 import { generatePacketID, getHandicapValuesByBettingType, getRunnerNameByBettingType } from 'src/utlities';
@@ -294,11 +294,15 @@ export class OrderService {
           provider: userBet?.PROVIDER,
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
-          fOdds: userBet?.F_ODDS,   
+          fOdds: userBet?.F_ODDS,
           handicapValues: getHandicapValuesByBettingType(market?.description?.bettingType, userBet?.HANDICAP),
-          dfOdds: (userBet.BETTING_TYPE?.includes('ASIAN') || userBet.BETTING_TYPE == 'ODDS') ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
+          dfOdds: (
+            (userBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE ||
+              userBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+            )
+            || userBet.BETTING_TYPE == MarketBettingType.ODDS) ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order,
-          handicap:userBet?.HANDICAP,
+          handicap: userBet?.HANDICAP,
         };
       }
       else {

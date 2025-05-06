@@ -2,6 +2,7 @@ import { json } from "stream/consumers";
 import { CurrentOrder } from "./currentOrder";
 import { PendingBet } from "./pending_bet";
 import { getHandicapValuesByBettingType, getRunnerNameByBettingType } from "src/utlities";
+import { MarketBettingType } from "./bfApiTypes";
 
 
 export interface OrderMarket {
@@ -118,7 +119,12 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 serviceId: pendingBet.SERVICE_ID,
                 providerId: pendingBet.PROVIDER_ID,
                 fOdds: pendingBet?.F_ODDS,
-                dfOdds: (pendingBet.BETTING_TYPE?.includes('ASIAN') || pendingBet?.BETTING_TYPE == 'ODDS') ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
+                dfOdds:
+                    ((pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE ||
+                        pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+                    )
+                        || pendingBet.BETTING_TYPE == MarketBettingType.ODDS)
+                        ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
                 betId: pendingBet.BF_BET_ID,
                 marketId: pendingBet.MARKET_ID,
                 selectionId: pendingBet.SELECTION_ID,
