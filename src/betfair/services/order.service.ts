@@ -294,10 +294,11 @@ export class OrderService {
           provider: userBet?.PROVIDER,
           serviceId: userBet?.SERVICE_ID ?? '0',
           providerId: userBet?.PROVIDER_ID ?? '0',
-          fOdds: userBet?.F_ODDS,
+          fOdds: userBet?.F_ODDS,   
           handicapValues: getHandicapValuesByBettingType(market?.description?.bettingType, userBet?.HANDICAP),
           dfOdds: (userBet.BETTING_TYPE?.includes('ASIAN') || userBet.BETTING_TYPE == 'ODDS') ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
-          ...order
+          ...order,
+          handicap:userBet?.HANDICAP,
         };
       }
       else {
