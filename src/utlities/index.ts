@@ -239,6 +239,7 @@ export function generateGUID() {
 
 
 export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
+  if (!markets?.length) return [];
   return markets.sort((a, b) => {
     const priority = ["WIN", "MATCH_ODDS"];
 
@@ -264,9 +265,11 @@ export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalo
 function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
   const disabledMarketTypesSet = new Set(configuration.betfair.disabledMarketTypes);
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
+  const disabledMarketBettingTypeSet =new Set(configuration.betfair.disabledMarketBettingType);
 
   return markets.filter(m =>
     !disabledMarketTypesSet.has(m.description?.marketType) &&
+    !disabledMarketBettingTypeSet.has(m.description?.bettingType) &&
     !disabledMarketsSet.has(m.marketName)
   );
 }

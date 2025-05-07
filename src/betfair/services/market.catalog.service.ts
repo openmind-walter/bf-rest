@@ -167,7 +167,7 @@ export class MarketCatalogService {
         return JSON.parse(cachedData)
       }
       const markets = await getOddmarkets()
-      if (markets)
+      if (markets?.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           CachedKeys.getMatchOddMarketsCacheKey(locale, eventTypeId, maxResults),
@@ -278,7 +278,8 @@ export class MarketCatalogService {
             MarketSort.FIRST_TO_START,
             marketIds.length
           )
-        let markets = await this.listMarketCatalog(getMarketCatalogDto, local)
+        let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        if (!markets?.length) return [];
         markets = sortMarkets(markets);
         markets = filterAndFormatMarkets(markets);
         return markets;
@@ -292,7 +293,7 @@ export class MarketCatalogService {
         if (market) markets.push(JSON.parse(market))
         else notFoundMarketIds.push(marketId)
       }
-      if (notFoundMarketIds.length > 0) {
+      if (notFoundMarketIds?.length > 0) {
         const marketNs = (await getMarkets(notFoundMarketIds)) as MarketCatalogue[];
         if (marketNs?.length > 0) {
           await Promise.all(marketNs.map(market => this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
@@ -332,6 +333,7 @@ export class MarketCatalogService {
           )
 
         let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
+        if (!markets?.length) return []
         markets = sortMarkets(markets);
         markets = filterAndFormatMarkets(markets);
         return await this.getMarketCatalogueWithNavIds(markets, local);
@@ -350,7 +352,7 @@ export class MarketCatalogService {
         return JSON.parse(cachedData)
       }
       const markets = await getEventMarkets()
-      if (markets)
+      if (markets?.length > 0)
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           CachedKeys.getEventMarketsCacheKey(local, eventId),
