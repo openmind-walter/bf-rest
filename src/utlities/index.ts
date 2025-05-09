@@ -265,7 +265,7 @@ export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalo
 function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
   const disabledMarketTypesSet = new Set(configuration.betfair.disabledMarketTypes);
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
-  const disabledMarketBettingTypeSet =new Set(configuration.betfair.disabledMarketBettingType);
+  const disabledMarketBettingTypeSet = new Set(configuration.betfair.disabledMarketBettingType);
 
   return markets.filter(m =>
     !disabledMarketTypesSet.has(m.description?.marketType) &&
@@ -281,10 +281,10 @@ function formatAsianHandicapMarkets(markets: MarketCatalogue[]) {
     ) {
       return market;
     }
-
+    const applySign = market?.marketName == "Goal Lines" ? false : true;
     const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
-      handicapLabel: formatHandicapLabel(runner.handicap),
+      handicapLabel: formatHandicapLabel(runner.handicap, applySign),
       handicapValues: getHandicapValues(runner.handicap),
     }));
 
@@ -295,11 +295,11 @@ function formatAsianHandicapMarkets(markets: MarketCatalogue[]) {
   });
 }
 
-function formatHandicapLabel(h?: number): string | undefined {
+function formatHandicapLabel(h: number, applySign: boolean): string | undefined {
   if (h == undefined) return;
   if (h == 0) return '0.0';
   const absH = Math.abs(h);
-  const sign = h < 0 ? '-' : '+';
+  const sign = applySign ? h < 0 ? '-' : '+' : '';
   const decimal = absH % 1;
 
   if (decimal === 0.25 || decimal === 0.75) {
@@ -334,9 +334,10 @@ export function getHandicapValuesByBettingType(bettingType: string, handicap?: n
   return getHandicapValues(handicap);
 
 }
-export function getRunnerNameByBettingType(bettingType: string, name: string, handicap?: number) {
+export function getRunnerNameByMarketName(marketName: string, bettingType: string, name: string, handicap?: number) {
+  const applySign = marketName == "Goal Lines" ? false : true;
   if (!bettingType?.includes('ASIAN')) return name;
-  return `${name} ${formatHandicapLabel(handicap)}`;
+  return `${name} ${formatHandicapLabel(handicap, applySign)}`;
 }
 
 

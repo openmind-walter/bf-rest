@@ -5,7 +5,7 @@ import configuration from 'src/configuration';
 import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { PendingBet } from 'src/models/pending_bet';
-import { generatePacketID, getHandicapValuesByBettingType, getRunnerNameByBettingType } from 'src/utlities';
+import { generatePacketID, getHandicapValuesByBettingType, getRunnerNameByMarketName } from 'src/utlities';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
@@ -283,7 +283,7 @@ export class OrderService {
           marketName: market?.marketName,
           eventName: market?.event.name,
           competitionName: market?.competition?.name,
-          runnerName: getRunnerNameByBettingType(market?.description?.bettingType, selectionName, userBet?.HANDICAP),
+          runnerName: getRunnerNameByMarketName(market?.marketName, market?.description?.bettingType, selectionName, userBet?.HANDICAP),
           eventId: market?.event?.id,
           betSize: userBet?.SIZE,
           eventTypeId: market?.eventType?.id,
