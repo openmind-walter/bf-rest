@@ -1,3 +1,6 @@
+import { MarketBettingType } from "src/models/bfApiTypes";
+
+
 export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
@@ -28,7 +31,8 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 1800,
     defaultMaxResults: 100,
-    disabledMarketTypes: ['DOUBLE_CHANCE'],
+    disabledMarketTypes: ['DOUBLE_CHANCE','ASIAN_HANDICAP'],
+    disabledMarketBettingType: [MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE],
     disabledMarkets: ['Double Chance']
   },
   redis: {

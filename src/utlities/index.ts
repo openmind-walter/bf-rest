@@ -6,7 +6,7 @@ import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as 
 import { format } from 'date-fns';
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import configuration from 'src/configuration';
-import { MarketCatalogue } from 'src/models';
+import { MarketBettingType, MarketCatalogue, RunnerCatalogue } from 'src/models';
 export function generatePacketID(): number {
   const min = 100000000;
   const max = 999999999;
@@ -239,6 +239,7 @@ export function generateGUID() {
 
 
 export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
+  if (!markets?.length) return [];
   return markets.sort((a, b) => {
     const priority = ["WIN", "MATCH_ODDS"];
 
@@ -255,7 +256,8 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
-  markets = filterOutDisabledMarketType(markets);
+  if (!process.env.API_SERVER_URL?.includes('dev'))
+    markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
   return markets;
 }
@@ -263,36 +265,41 @@ export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalo
 function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogue[] {
   const disabledMarketTypesSet = new Set(configuration.betfair.disabledMarketTypes);
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
+  const disabledMarketBettingTypeSet = new Set(configuration.betfair.disabledMarketBettingType);
 
   return markets.filter(m =>
     !disabledMarketTypesSet.has(m.description?.marketType) &&
+    !disabledMarketBettingTypeSet.has(m.description?.bettingType) &&
     !disabledMarketsSet.has(m.marketName)
   );
 }
 
-function formatAsianHandicapMarkets(markets) {
+function formatAsianHandicapMarkets(markets: MarketCatalogue[]) {
   return markets.map(market => {
-    if (market.description?.marketType !== "ASIAN_HANDICAP") {
+    if (market.description?.bettingType != MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE &&
+      market.description?.bettingType != MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+    ) {
       return market;
     }
-
-    const updatedRunners = market.runners.map(runner => ({
+    const applySign = market?.marketName == "Goal Lines" ? false : true;
+    const runners = market.runners.map((runner: RunnerCatalogue) => ({
       ...runner,
-      handicapLabel: formatHandicapLabel(runner?.handicap),
+      handicapLabel: formatHandicapLabel(runner.handicap, applySign),
+      handicapValues: getHandicapValues(runner.handicap),
     }));
 
     return {
       ...market,
-      runners: updatedRunners,
+      runners,
     };
   });
 }
 
-function formatHandicapLabel(h?: number): string | undefined {
-  if (h === undefined) return;
-
+function formatHandicapLabel(h: number, applySign: boolean): string | undefined {
+  if (h == undefined) return;
+  if (h == 0) return '0.0';
   const absH = Math.abs(h);
-  const sign = h < 0 ? '-' : '+';
+  const sign = applySign ? h < 0 ? '-' : '+' : '';
   const decimal = absH % 1;
 
   if (decimal === 0.25 || decimal === 0.75) {
@@ -304,6 +311,34 @@ function formatHandicapLabel(h?: number): string | undefined {
   return `${sign}${absH.toFixed(1)}`;
 }
 
+
+
+function getHandicapValues(h?: number): number[] {
+  if (h == undefined) return [];
+
+  const absH = Math.abs(h);
+  const sign = h < 0 ? -1 : 1;
+  const decimal = absH % 1;
+
+  if (decimal === 0.25 || decimal === 0.75) {
+    const lower = (absH - 0.25) * sign;
+    const upper = (absH + 0.25) * sign;
+    return [parseFloat(lower.toFixed(2)), parseFloat(upper.toFixed(2))];
+  }
+
+  return [parseFloat((absH * sign).toFixed(2))];
+}
+
+export function getHandicapValuesByBettingType(bettingType: string, handicap?: number) {
+  if (!bettingType?.includes('ASIAN')) return [];
+  return getHandicapValues(handicap);
+
+}
+export function getRunnerNameByMarketName(marketName: string, bettingType: string, name: string, handicap?: number) {
+  const applySign = marketName == "Goal Lines" ? false : true;
+  if (!bettingType?.includes('ASIAN')) return name;
+  return `${name} ${formatHandicapLabel(handicap, applySign)}`;
+}
 
 
 

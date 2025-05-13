@@ -107,7 +107,7 @@ export type MarketDescription = {
   marketTime: Date;
   suspendTime: Date;
   settleTime?: Date;
-  bettingType: string;
+  bettingType: MarketBettingType;
   turnInPlayEnabled: boolean;
   marketType: string;
   regulator: string;

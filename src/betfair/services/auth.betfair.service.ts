@@ -289,8 +289,8 @@ export class AuthBetfairService {
           return;
         }
         const betfairCred = await this.bfAcountService.getBetfairAccountCred(user_id);
-        if (!betfairCred || !betfairCred.IS_ACTIVE) {
-          this.logger.error(`getSessionKeyBfAccount:from DB Betfair account not found or inactive for user ${user_id} ,${betfairCred}`, AuthBetfairService.name);
+        if (!betfairCred) {
+          this.logger.error(`get session key Bf account : from DB Betfair account not found or inactive for user ${user_id} , ${JSON.stringify(betfairCred)}`, AuthBetfairService.name);
           result = null;
           return;
         }

@@ -25,6 +25,7 @@ export class PendingUserOrderBetDto {
     providerId?: string;
     fOdds?: number;
     dfOdds?: number;
+    handicap?: number;
     constructor(init?: Partial<PendingUserOrderBetDto>) {
         Object.assign(this, init);
     }
@@ -53,7 +54,8 @@ export class PendingUserOrderBetDto {
             serviceId: bet?.SERVICE_ID ?? '0',
             providerId: bet?.PROVIDER_ID ?? '0',
             fOdds: bet?.F_ODDS,
-            dfOdds: bet.BETTING_TYPE == 'ODDS' ? (bet.SIZE_MATCHED > 0 ? bet.PRICE_MATCHED : bet.PRICE) : bet?.F_ODDS
+            handicap: bet?.HANDICAP,
+            dfOdds: (bet.BETTING_TYPE?.includes('ASIAN') || bet.BETTING_TYPE == 'ODDS') ? (bet.SIZE_MATCHED > 0 ? bet.PRICE_MATCHED : bet.PRICE) : bet?.F_ODDS
         });
     }
 }
