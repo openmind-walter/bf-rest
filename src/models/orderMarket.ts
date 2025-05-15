@@ -142,7 +142,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 averagePriceMatched: pendingBet?.PRICE_MATCHED || 0,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING || 0,
-                sizeLapsed: 0,
+                sizeLapsed: pendingBet?.SIZE_LAPSED || 0,
                 sizeCancelled: 0,
                 sizeVoided: 0,
                 regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",

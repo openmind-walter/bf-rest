@@ -25,6 +25,7 @@ export class PendingBet {
     PLACED_ON: string;
     MATCHED_ON?: string;
     HANDICAP?: number;
+    SIZE_LAPSED?: number;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return []
@@ -54,7 +55,7 @@ export class PendingBet {
             pendingBet.PLACED_ON = bet.PLACED_ON;
             pendingBet.MATCHED_ON = bet?.MATCHED_ON;
             pendingBet.HANDICAP = bet?.HANDICAP ? Number(bet.HANDICAP) : 0;
-
+            pendingBet.SIZE_LAPSED = bet?.SIZE_LAPSED ? Number(bet.SIZE_LAPSED) : 0;
             return pendingBet;
         });
     }
