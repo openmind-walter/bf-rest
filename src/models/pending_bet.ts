@@ -29,6 +29,7 @@ export class PendingBet {
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return []
+        console.log('bets', JSON.stringify(bets))
         return bets.map((bet): PendingBet => {
             const pendingBet = new PendingBet();
             pendingBet.ID = bet.ID;

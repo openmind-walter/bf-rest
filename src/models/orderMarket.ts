@@ -94,7 +94,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
         return [];
     }
-    console.log(pendingBets, 'pennding unmathed bet ', orderMarkets)
+   
     return pendingBets
         .map(pendingBet => {
             const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
