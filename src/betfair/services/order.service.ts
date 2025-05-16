@@ -208,7 +208,7 @@ export class OrderService {
 
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
 
-      const notFoundBets = currentOrdersUnMatched.length > 0
+      const notFoundBets =  unMatchedCurrentOrders .length > 0
         ? unMatchedCurrentOrders.filter(bet => !currentOrdersUnMatched.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
 
