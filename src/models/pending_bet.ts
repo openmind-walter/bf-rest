@@ -28,8 +28,9 @@ export class PendingBet {
     SIZE_LAPSED?: number;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
-        if (!bets || bets?.length == 0) return []
-        console.log('bets', JSON.stringify(bets))
+        if (!bets || bets?.length == 0) return [];
+        console.log('==================================');
+        console.log('  Pending  bets from  DB ', JSON.stringify(bets))
         return bets.map((bet): PendingBet => {
             const pendingBet = new PendingBet();
             pendingBet.ID = bet.ID;
