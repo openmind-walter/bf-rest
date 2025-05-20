@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { CachedKeys, getNavigationUrl, replaceMonthWithFullName, translateText } from 'src/utlities';
-import { convertEventTypeToNavMenu, findEventsOfMarket, findEventTypesById, findGroupEventMarket, findTodayRaceFixture, fliterSports, getActiveMarketIds, getEventTypeType, getRaceGroup, getSockerFixturesList, GreyhoundRacingTodaysCardEventType, HorseRacingTodaysCardEventType, searchEventNav, searchEventParent, SoccerFixturesEventType, sortNavMenuByName } from 'src/utlities/navaigation';
+import { convertEventTypeToNavMenu, findEventsOfMarket, findEventTypesById, findGroupEventMarket, findTodayRaceFixture, fliterSports, getActiveMarketIds, getEventTypeType, getRaceGroup, getSockerFixturesList, GreyhoundRacingTodaysCardEventType, HorseRacingTodaysCardEventType, searchEventNav, searchEventParent, SoccerFixturesEventType, sortNavMenuByName, sortNavMenusByEvent } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
 import { EventMarketDto, MarketEvent } from '../dto/eventMarket.dto';
@@ -207,8 +207,8 @@ export class NavigationService {
           if (id?.length === 18) {
             const soccerGroupNav = await this.getSoccerFixtureBtId(eventTypes, id, locale);
             if (soccerGroupNav) {
-              const events = findGroupEventMarket(eventTypes, soccerGroupNav.name, false, false, false);
-
+              const unorderdedList = findGroupEventMarket(eventTypes, soccerGroupNav.name, false, false, false);
+              const events = sortNavMenusByEvent(unorderdedList)
               return events.map(event => {
                 const parents = event?.parents?.map(node => {
                   const name = node.name.includes("Fixtures")
