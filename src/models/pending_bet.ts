@@ -28,7 +28,8 @@ export class PendingBet {
     SIZE_LAPSED?: number;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
-        if (!bets || bets?.length == 0) return []
+        if (!bets || bets?.length == 0) return [];
+ 
         return bets.map((bet): PendingBet => {
             const pendingBet = new PendingBet();
             pendingBet.ID = bet.ID;

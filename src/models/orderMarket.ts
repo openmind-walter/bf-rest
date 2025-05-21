@@ -94,6 +94,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
         return [];
     }
+   
     return pendingBets
         .map(pendingBet => {
             const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
@@ -139,10 +140,10 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 persistenceType: "LAPSE",
                 orderType: "LIMIT",
                 placedDate: pendingBet?.PLACED_ON, // You can replace this if you have a timestamp
-                averagePriceMatched: pendingBet?.PRICE_MATCHED || 0,
+                averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
-                sizeRemaining: pendingBet?.SIZE_REMAINING || 0,
-                sizeLapsed: pendingBet?.SIZE_LAPSED || 0,
+                sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
+                sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
                 sizeCancelled: 0,
                 sizeVoided: 0,
                 regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",

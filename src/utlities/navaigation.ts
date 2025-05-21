@@ -778,3 +778,13 @@ export const GreyhoundRacingTodaysCardEventType = (locale: string): NavMenu => {
     aliases: {}
   }
 }
+
+
+export function sortNavMenusByEvent(navMenus: NavMenu[]): NavMenu[] {
+  return navMenus.sort((a, b) => {
+    if (a.type == NavMenuType.EVENT && b.type == NavMenuType.EVENT) {
+      return a.name.localeCompare(b.name);
+    }
+    return 0; 
+  });
+}

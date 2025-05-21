@@ -208,13 +208,12 @@ export class OrderService {
 
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
 
-      const notFoundBets = currentOrdersUnMatched.length > 0
+      const notFoundBets = unMatchedCurrentOrders.length > 0
         ? unMatchedCurrentOrders.filter(bet => !currentOrdersUnMatched.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
 
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
       const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets) || [];
-
 
       const allOrders = [
         ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
@@ -267,13 +266,7 @@ export class OrderService {
 
     const notFoundMarketOrders: CurrentOrder[] = [];
     const orderWithMarket = (await Promise.all(currentOrders.map(async (order: CurrentOrder) => {
-      //check  size match update
-      const userBet = userBetsData?.find(p => p.ID == order?.customerOrderRef);
-      if (userBet && (order?.sizeMatched != userBet?.SIZE_MATCHED ||
-        userBet?.PRICE != order?.averagePriceMatched || order?.sizeRemaining != userBet?.SIZE_REMAINING)) {
-        this.updatePriceMatched(order.customerOrderRef, order.averagePriceMatched, order.sizeMatched,
-          order.sizeVoided, order.sizeCancelled, order.sizeLapsed, order.sizeRemaining);
-      }
+
       const markets = await this.marketCatalogService.getMarkets([order.marketId], locale) as [MarketCatalogue];
       if (markets?.length > 0) {
         const market = markets[0];
