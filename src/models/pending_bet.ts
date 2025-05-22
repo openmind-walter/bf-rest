@@ -26,10 +26,11 @@ export class PendingBet {
     MATCHED_ON?: string;
     HANDICAP?: number;
     SIZE_LAPSED?: number;
+    PERSISTENCE_TYPE?: string;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return [];
- 
+
         return bets.map((bet): PendingBet => {
             const pendingBet = new PendingBet();
             pendingBet.ID = bet.ID;
@@ -57,6 +58,7 @@ export class PendingBet {
             pendingBet.MATCHED_ON = bet?.MATCHED_ON;
             pendingBet.HANDICAP = bet?.HANDICAP ? Number(bet.HANDICAP) : 0;
             pendingBet.SIZE_LAPSED = bet?.SIZE_LAPSED ? Number(bet.SIZE_LAPSED) : 0;
+            pendingBet.PERSISTENCE_TYPE = bet.PERSISTENCE_TYPE;
             return pendingBet;
         });
     }

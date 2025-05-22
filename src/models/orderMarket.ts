@@ -94,7 +94,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
         return [];
     }
-   
+
     return pendingBets
         .map(pendingBet => {
             const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
@@ -137,7 +137,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 },
                 bspLiability: 0,
                 side: pendingBet.SIDE,
-                persistenceType: "LAPSE",
+                persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
                 placedDate: pendingBet?.PLACED_ON, // You can replace this if you have a timestamp
                 averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
