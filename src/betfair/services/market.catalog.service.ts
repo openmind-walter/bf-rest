@@ -268,48 +268,70 @@ export class MarketCatalogService {
    * @param locale Optional. The locale of the market.
    * @returns The market catalogue for the specified market ID.
    */
-  async getMarkets(marketIds: string[], local = configuration.betfair.defualtLocal) {
-    try {
-      const getMarkets = async (marketIds: string[]) => {
-        const getMarketCatalogDto =
-          GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketIds: marketIds },
-            this.COMMON_PROJECTION,
-            MarketSort.FIRST_TO_START,
-            marketIds.length
-          )
-        let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
-        if (!markets?.length) return [];
-        markets = sortMarkets(markets);
-        markets = filterAndFormatMarkets(markets);
-        return markets;
-      }
-      const markets: MarketCatalogue[] = [];
-      const notFoundMarketIds: string[] = [];
+ async getMarkets(marketIds: string[], local = configuration.betfair.defualtLocal) {
+  try {
+    const markets: MarketCatalogue[] = [];
+    const notFoundMarketIds: string[] = [];
 
-      for (let marketId of marketIds) {
-        const market = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
-          CachedKeys.getMarket(local, marketId));
-        if (market) markets.push(JSON.parse(market))
-        else notFoundMarketIds.push(marketId)
-      }
-      if (notFoundMarketIds?.length > 0) {
-        const marketNs = (await getMarkets(notFoundMarketIds)) as MarketCatalogue[];
-        if (marketNs?.length > 0) {
-          await Promise.all(marketNs.map(market => this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-            CachedKeys.getMarket(local, market.marketId), configuration.betfair.marketTtl, JSON.stringify(market))));
-          markets.push(...marketNs);
+    const marketKeys = marketIds.map(id =>
+      CachedKeys.getMarket(local, id)
+    );
+
+
+    const cachedMarkets = await this.redisMultiService.mGet(
+      configuration.redis.client.clientFrontEnd,
+      marketKeys
+    );
+
+    cachedMarkets.forEach((marketStr, index) => {
+      if (marketStr) {
+        try {
+          markets.push(JSON.parse(marketStr));
+        } catch (e) {
+          notFoundMarketIds.push(marketIds[index]);
         }
+      } else {
+        notFoundMarketIds.push(marketIds[index]);
       }
+    });
 
-      return await this.getMarketCatalogueWithNavIds(markets, local)
-    } catch (error) {
-      this.logger.error(
-        `Error get  Markets : ${error}`,
-        MarketCatalogService.name
-      )
+    if (notFoundMarketIds.length > 0) {
+      const getMarketCatalogDto = GetMarketCatalogDto.getMarketCatalogDtoInstance(
+        { marketIds: notFoundMarketIds },
+        this.COMMON_PROJECTION,
+        MarketSort.FIRST_TO_START,
+        notFoundMarketIds.length
+      );
+
+      let freshMarkets = await this.listMarketCatalog(getMarketCatalogDto, local);
+      if (freshMarkets?.length) {
+        freshMarkets = sortMarkets(freshMarkets);
+        freshMarkets = filterAndFormatMarkets(freshMarkets);
+
+
+        await Promise.all(
+          freshMarkets.map(market =>
+            this.redisMultiService.set(
+              configuration.redis.client.clientFrontEnd,
+              CachedKeys.getMarket(local, market.marketId),
+              configuration.betfair.marketTtl,
+              JSON.stringify(market)
+            )
+          )
+        );
+        markets.push(...freshMarkets);
+      }
     }
+
+    return await this.getMarketCatalogueWithNavIds(markets, local);
+  } catch (error) {
+    this.logger.error(
+      `Error getMarkets: ${error}`,
+      MarketCatalogService.name
+    );
+    return []; // safe fallback
   }
+}
 
 
   /**

@@ -182,6 +182,19 @@ export class RedisMultiService implements OnModuleDestroy {
 
     await newMutex;
   }
+
+    pipeline(clientName: string) {
+    const client = this.getClient(clientName);
+    if (!client) throw new Error(`Cache client ${clientName} not found`);
+    return client.pipeline();
+  }
+
+
+  async mGet(client: string, keys: string[]): Promise<string[] | null> {
+    const redis = this.getClient(client);
+    if (redis)
+      return await redis.mget(...keys);
+  }
   
   /**
    * Cleans up mutexes that have been active for too long
