@@ -31,8 +31,14 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 1800,
     defaultMaxResults: 100,
-    disabledMarketTypes: ['DOUBLE_CHANCE','ASIAN_HANDICAP'],
-    disabledMarketBettingType: [MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE],
+    disabledMarketTypes: ['DOUBLE_CHANCE'
+     // ,'ASIAN_HANDICAP'
+    ],
+    disabledMarketBettingType: 
+    [
+    //  MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
+     // MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+    ],
     disabledMarkets: ['Double Chance']
   },
   redis: {
