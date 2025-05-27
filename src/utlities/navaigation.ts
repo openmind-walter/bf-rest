@@ -1,7 +1,7 @@
 
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, NavMetaGroupType, Root } from "src/models/navigation";
-import { generateFixtureId, isToday, isValidDateWithinDays, sortByDateString } from ".";
+import { generateFixtureId, isAfterNow, isTodayAndAfterNow, isValidDateWithinDays, sortByDateString } from ".";
 import { EventNavGroupResult } from "src/models/eventNavGroup";
 import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
 import { translateCustomOrder, translateEventType, translateFixtures, translateText } from "./customLocale";
@@ -155,7 +155,7 @@ export function getActiveMarketIds(events) {
 
 
 export function findEventsOfMarket(eventTypes, marketId) {
-  let eventsIds = [];
+  let events = [];
 
   for (let eventType of eventTypes) {
     if (eventType?.children) {
@@ -168,7 +168,7 @@ export function findEventsOfMarket(eventTypes, marketId) {
                 currentEvents.push(baby);
               }
               if (baby.id === marketId) {
-                eventsIds.push(...currentEvents);
+                events.push(...currentEvents);
                 return true;
               }
               if (baby?.children && findMarket(baby, currentEvents)) {
@@ -185,12 +185,12 @@ export function findEventsOfMarket(eventTypes, marketId) {
         }
 
         if (findMarket(child, initialEvents)) {
-          return eventsIds;
+          return events;
         }
       }
     }
   }
-  return eventsIds;
+  return events;
 }
 
 
@@ -585,7 +585,7 @@ export function findTodayRaceFixture(eventTypes: NavEventType[], id: (string | n
             parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
           // if(son.type!==NavMenuType.RACE)
           //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
-          if (son?.type == NavMenuType.RACE && isToday(son.startTime)) {
+          if (son?.type == NavMenuType.RACE && isTodayAndAfterNow(son.startTime)) {
             const events = searchEventNav(eventTypes, Math.floor(Number(son.id)).toString())
             const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }] : []
             const name = id == "4339" && events?.length > 0 ? events[0].name.split(" ")[0] : son.name
@@ -785,6 +785,6 @@ export function sortNavMenusByEvent(navMenus: NavMenu[]): NavMenu[] {
     if (a.type == NavMenuType.EVENT && b.type == NavMenuType.EVENT) {
       return a.name.localeCompare(b.name);
     }
-    return 0; 
+    return 0;
   });
 }

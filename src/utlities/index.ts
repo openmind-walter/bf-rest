@@ -1,6 +1,6 @@
 export * from './memcachedKeys';
 export * from './customLocale';
-import { parseISO, addHours, isBefore, isEqual, addDays, addSeconds, isToday as checkIsToday, Locale } from 'date-fns';
+import { parseISO,  isBefore,  addDays, addSeconds, isToday as checkIsToday, } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -196,9 +196,21 @@ export function generateFixtureId(i: number): string {
 }
 
 
-export function isToday(ukDate: string): boolean {
-  const parsedDate = parseISO(ukDate);
-  return checkIsToday(parsedDate);
+
+export function isTodayAndAfterNow(date: string): boolean {
+  const now = new Date();
+  const given = new Date();
+
+  // Check if given time is after now
+  const isAfterNow = given > now;
+
+  // Check if both are on the same UTC day
+  const isSameUtcDate =
+    given.getUTCFullYear() === now.getUTCFullYear() &&
+    given.getUTCMonth() === now.getUTCMonth() &&
+    given.getUTCDate() === now.getUTCDate();
+
+  return isAfterNow && isSameUtcDate;
 }
 
 
@@ -338,6 +350,15 @@ export function getRunnerNameByMarketName(marketName: string, bettingType: strin
   const applySign = marketName == "Goal Lines" ? false : true;
   if (!bettingType?.includes('ASIAN')) return name;
   return `${name} ${formatHandicapLabel(handicap, applySign)}`;
+}
+
+
+
+export function isAfterNow(givenUtcIso) {
+  const now = new Date();
+  const given = new Date(givenUtcIso);
+
+  return given > now;
 }
 
 

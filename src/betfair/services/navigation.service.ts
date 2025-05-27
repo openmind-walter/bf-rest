@@ -161,8 +161,8 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getSportData,
-          600,
-          configuration.betfair.navTtl
+          120,
+          id?.length<3?configuration.betfair.eventGroupNavTtl:configuration.betfair.todayRaceNavTtl
         );
         return JSON.parse(cachedData);
       }
@@ -239,8 +239,8 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getGroupData,
-          600,
-          configuration.betfair.navTtl
+          120,
+          configuration.betfair.eventGroupNavTtl
         );
         return JSON.parse(cachedData);
       }
@@ -364,8 +364,8 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getEventData,
-          600,
-          configuration.betfair.navTtl
+          120,
+          configuration.betfair.eventGroupNavTtl
         );
         return JSON.parse(cachedData);
       }
@@ -377,7 +377,7 @@ export class NavigationService {
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           cacheKey,
-          configuration.betfair.navTtl,
+          configuration.betfair.eventGroupNavTtl,
           JSON.stringify(navMenus)
         );
       }
