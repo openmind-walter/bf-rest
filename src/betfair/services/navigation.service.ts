@@ -161,7 +161,7 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getSportData,
-          120,
+          30,
           id?.length<3?configuration.betfair.eventGroupNavTtl:configuration.betfair.todayRaceNavTtl
         );
         return JSON.parse(cachedData);
