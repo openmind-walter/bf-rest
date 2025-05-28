@@ -766,33 +766,48 @@ export function getParentIds(
   marketEvent: MarketEvent,
   sportTypeId?: string
 ): string[] {
-  let parentIds: Set<string> = new Set();
   const marketEventId = marketEvent.id;
+  const parentIds = new Set<string>();
 
   const filteredEventTypes = sportTypeId
     ? eventTypes.filter(event => event.id === sportTypeId)
     : eventTypes;
 
-  const findParentIds = (node: any, accumulatedParentIds: string[]) => {
-    if (node.id == marketEventId && (node.type == NavMenuType.EVENT || node.type == NavMenuType.RACE || node.type == NavMenuType.GROUP)) {
+  for (const eventType of filteredEventTypes) {
+    const stack: { node: any; path: string[] }[] = [];
 
-      accumulatedParentIds.forEach(id => parentIds.add(id));
+    for (const child of eventType.children || []) {
+      stack.push({ node: child, path: [eventType.id] });
     }
 
-    if (node.children) {
-      const newParentIds = [...accumulatedParentIds, node.id];
-      node.children.forEach((child: any) => findParentIds(child, newParentIds));
-    }
-  };
+    while (stack.length > 0) {
+      const { node, path } = stack.pop()!;
 
-  for (let eventType of filteredEventTypes) {
-    if (eventType.children) {
-      eventType.children.forEach(child => findParentIds(child, [eventType.id]));
+      // Match target node
+      if (
+        node.id === marketEventId &&
+        (node.type === NavMenuType.EVENT || node.type === NavMenuType.RACE || node.type === NavMenuType.GROUP)
+      ) {
+        for (const id of path) {
+          parentIds.add(id);
+        }
+        // Optional: break here if only one match is expected
+        break;
+      }
+
+      // Add children to stack
+      if (node.children?.length) {
+        const newPath = [...path, node.id]; // Or mutate if safe
+        for (const child of node.children) {
+          stack.push({ node: child, path: newPath });
+        }
+      }
     }
   }
 
-  return [...Array.from(parentIds), marketEvent?.id];
+  return [...parentIds, marketEventId];
 }
+
 
 
 
