@@ -196,19 +196,31 @@ export function generateFixtureId(i: number): string {
 }
 
 
-
+  //   const parsedDate = parseISO(date);
+  // return checkIsToday(parsedDate);
 export function isTodayAndAfterNow(date: string): boolean {
+  // Parse the input date as UTC
+  const given = new Date(date);
+  // Get current time in UTC
   const now = new Date();
-  const given = new Date();
+  const nowUtc = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    now.getUTCMinutes(),
+    now.getUTCSeconds(),
+    now.getUTCMilliseconds()
+  ));
 
-  // Check if given time is after now
-  const isAfterNow = given > now;
+  // Check if given time is after now (both in UTC)
+  const isAfterNow = given > nowUtc;
 
   // Check if both are on the same UTC day
   const isSameUtcDate =
-    given.getUTCFullYear() === now.getUTCFullYear() &&
-    given.getUTCMonth() === now.getUTCMonth() &&
-    given.getUTCDate() === now.getUTCDate();
+    given.getUTCFullYear() === nowUtc.getUTCFullYear() &&
+    given.getUTCMonth() === nowUtc.getUTCMonth() &&
+    given.getUTCDate() === nowUtc.getUTCDate();
 
   return isAfterNow && isSameUtcDate;
 }
