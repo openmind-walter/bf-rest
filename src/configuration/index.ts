@@ -31,7 +31,7 @@ export default {
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,
     fromCurrency: 'GBP',
-    naviagtionTtl: 1800,
+    naviagtionTtl: 3000,
     defaultMaxResults: 100,
     disabledMarketTypes: ['DOUBLE_CHANCE'
      // ,'ASIAN_HANDICAP'

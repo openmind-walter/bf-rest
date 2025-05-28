@@ -72,17 +72,26 @@ export function getEventTypeType(events: EventType[]) {
 }
 
 export function findEventTypesById(root: Root, ids: (string | number)[]): NavEventType[] {
-  const eventTypes: NavEventType[] = [];
-  function traverse(node: any) {
-    if (node?.children)
-      node.children.forEach(child => {
-        if (child.type == NavMenuType.EVENT_TYPE && ids.map(id => id.toString()).includes(child?.id?.toString())) {
-          eventTypes.push(child as NavEventType);
-        }
-      });
+  console.log("findEventTypesById")
+  const idSet = new Set(ids.map(id => id.toString()));
+  const result: NavEventType[] = [];
+
+  const stack: any[] = [...(root?.children ?? [])]; 
+
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node) continue;
+
+    if (node.type === NavMenuType.EVENT_TYPE && idSet.has(node.id?.toString())) {
+      result.push(node as NavEventType);
+    }
+
+    if (Array.isArray(node.children)) {
+      stack.push(...node.children);
+    }
   }
-  traverse(root);
-  return eventTypes;
+
+  return result;
 }
 
 
