@@ -29,7 +29,7 @@ export class MarketCatalogService {
     private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private navigationService: NavigationService
+    private navigationService: NavigationService,
   ) { }
 
   COMMON_PROJECTION = [

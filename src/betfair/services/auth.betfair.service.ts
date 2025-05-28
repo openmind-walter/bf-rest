@@ -1,5 +1,5 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import axios from 'axios';
+import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
@@ -10,6 +10,7 @@ import { BetfairAuth } from '../../models/bfApiTypes';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
 import { BfAccountService } from './bf.account.service';
+import { AxiosInstance } from 'axios';
 
 
 @Injectable()
@@ -17,6 +18,7 @@ export class AuthBetfairService {
   private lastUnsuccessfulLogin: { [username: string]: number } = {};
   private lastUnsuccessfulLoginError: { [username: string]: string } = {}
   constructor(
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
     private redisService: RedisMultiService,
     private logger: LoggerService,
     private bfAcountService: BfAccountService,
@@ -394,7 +396,7 @@ export class AuthBetfairService {
     try {
       if (!sessionKey || !appKey) return;
       const formData = def;
-      return axios({
+      return this.axios({
         method: 'post',
         url: url,
         headers: {
@@ -419,7 +421,7 @@ export class AuthBetfairService {
     try {
       if (!betfairToken) return
       const session = new Betfair.BetfairSession(betfairToken.app_key);
-      const response = await axios.post('https://identitysso.betfair.com/api/keepAlive', {}, {
+      const response = await this.axios.post('https://identitysso.betfair.com/api/keepAlive', {}, {
         headers: {
           'X-Application': betfairToken.app_key,
           'X-Authentication': betfairToken.token,

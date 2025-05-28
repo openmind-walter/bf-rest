@@ -567,53 +567,114 @@ const getRaceAlias = (navMenu: NavMenu) => {
     aliases: {}
   }
 }
+export function findTodayRaceFixture(eventTypes: NavEventType[], id: string | number): NavMenu[] {
+  const navMenus: NavMenu[] = [];
+  const searchEventNavCache: Record<string, NavMenu[] | null> = {};
 
+  const memoizedSearchEventNav = (raceId: string): NavMenu[] | null => {
+    if (searchEventNavCache[raceId] !== undefined) {
+      return searchEventNavCache[raceId];
+    }
+    const result = searchEventNav(eventTypes, raceId);
+    searchEventNavCache[raceId] = result;
+    return result;
+  };
 
+  for (const eventType of eventTypes) {
+    if (eventType?.id !== id || !eventType.children || navMenus.length > 0) continue;
 
-export function findTodayRaceFixture(eventTypes: NavEventType[], id: (string | number)) {
+    const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])];
 
-  let navMenus: NavMenu[] = [];
-  for (let eventType of eventTypes) {
+    const findMarket = (node: any, parentTrail: NavMenu[] = []) => {
+      let trail = parentTrail;
 
-    if (eventType?.children && navMenus.length == 0 && eventType.id == id)
-      eventType.children.forEach((child: any) => {
-        const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
+      if (node.type !== NavMenuType.RACE) {
+        trail = [...trail, new NavMenu(node.id, node.name, node.type, [], {}, null, node?.countryCode)];
+      }
 
-        const findMarket = (son, parentparms = []) => {
-          let parent = parentparms;
-          if (son.type !== NavMenuType.RACE)
-            parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
-          // if(son.type!==NavMenuType.RACE)
-          //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
-          if (son?.type == NavMenuType.RACE && isTodayAndAfterNow(son.startTime)) {
-            const events = searchEventNav(eventTypes, Math.floor(Number(son.id)).toString())
-            const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }] : []
-            const name = id == "4339" && events?.length > 0 ? events[0].name.split(" ")[0] : son.name
-            navMenus.push(new NavMenu(son.id, name, son.type, raceParent, { "FIXTURES": [getRaceAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
+      if (node.type === NavMenuType.RACE && isTodayAndAfterNow(node.startTime)) {
+        const raceId = Math.floor(Number(node.id)).toString();
+        const events = memoizedSearchEventNav(raceId);
+        const raceParent = events?.length ? [...events[0].parents, { ...events[0], parents: [] }] : [];
+        const name = id === "4339" && events?.length ? events[0].name.split(" ")[0] : node.name;
 
-          } else {
-
-            if (son?.children) {
-              let countryCode = null
-              if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) { countryCode = son?.countryCode }
-              son.children.forEach((baby: any) => {
-                //  if (!parent.filter(m => m.id == son.id&& son.type!==NavMenuType.RACE))
-
-                findMarket(baby, parent)
-              })
-
-            }
-          }
+        navMenus.push(
+          new NavMenu(
+            node.id,
+            name,
+            node.type,
+            raceParent,
+            { FIXTURES: [getRaceAlias(parentMain[0])] },
+            null,
+            node?.countryCode,
+            NavMetaGroupType.FIXTURES,
+            node.startTime
+          )
+        );
+      } else if (node?.children?.length) {
+        for (const child of node.children) {
+          findMarket(child, trail);
         }
-        findMarket(child, parentMain)
+      }
+    };
 
-      });
+    for (const child of eventType.children) {
+      findMarket(child, parentMain);
+    }
+
+    break;
   }
 
-  return navMenus
-
-
+  return navMenus;
 }
+
+
+
+
+// export function findTodayRaceFixture(eventTypes: NavEventType[], id: (string | number)) {
+
+//   let navMenus: NavMenu[] = [];
+//   for (let eventType of eventTypes) {
+
+//     if (eventType?.children && navMenus.length == 0 && eventType.id == id)
+//       eventType.children.forEach((child: any) => {
+//         const parentMain = [new NavMenu(eventType.id, eventType.name, eventType.type as NavMenuType, [])]
+
+//         const findMarket = (son, parentparms = []) => {
+//           let parent = parentparms;
+//           if (son.type !== NavMenuType.RACE)
+//             parent = [...parent, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+//           // if(son.type!==NavMenuType.RACE)
+//           //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
+//           if (son?.type == NavMenuType.RACE && isTodayAndAfterNow(son.startTime)) {
+//             const events = searchEventNav(eventTypes, Math.floor(Number(son.id)).toString())
+//             const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }] : []
+//             const name = id == "4339" && events?.length > 0 ? events[0].name.split(" ")[0] : son.name
+//             navMenus.push(new NavMenu(son.id, name, son.type, raceParent, { "FIXTURES": [getRaceAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
+
+//           } else {
+
+//             if (son?.children) {
+//               let countryCode = null
+//               if (son?.type == NavMenuType.EVENT || son?.type == NavMenuType.RACE) { countryCode = son?.countryCode }
+//               son.children.forEach((baby: any) => {
+//                 //  if (!parent.filter(m => m.id == son.id&& son.type!==NavMenuType.RACE))
+
+//                 findMarket(baby, parent)
+//               })
+
+//             }
+//           }
+//         }
+//         findMarket(child, parentMain)
+
+//       });
+//   }
+
+//   return navMenus
+
+
+// }
 
 
 
