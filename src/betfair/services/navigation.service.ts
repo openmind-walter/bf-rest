@@ -148,6 +148,8 @@ export class NavigationService {
         return [];
       };
 
+      if (id == "2147483666" || id == "2147483999")
+        return await getSportData();
       // Use a sport-specific cache key (fix potential issue)
       const cacheKey = CachedKeys.getNav(id, locale);
 
@@ -162,10 +164,11 @@ export class NavigationService {
           cacheKey,
           getSportData,
           30,
-          id?.length<3?configuration.betfair.eventGroupNavTtl:configuration.betfair.todayRaceNavTtl
+          id?.length < 3 ? configuration.betfair.eventGroupNavTtl : configuration.betfair.todayRaceNavTtl
         );
         return JSON.parse(cachedData);
       }
+
 
       // Fetch fresh data
       const sports = await getSportData();
