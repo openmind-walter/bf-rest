@@ -145,7 +145,7 @@ export class MarketCatalogService {
             { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
-            100)
+             maxResults);
 
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,

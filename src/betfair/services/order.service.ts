@@ -469,7 +469,7 @@ export class OrderService {
     try {
       const marketResponse = await this.axios.post(url, { MARKET_IDS });
       if (marketResponse?.data.status != 'ok') {
-        console.log('==>', marketResponse?.data);
+      this.logger.error(` market  not found for markets: ${MARKET_IDS}, ${marketResponse}`, OrderService.name);   
         return [];
       }
       const orderMarkets = marketResponse?.data?.result as OrderMarket[]

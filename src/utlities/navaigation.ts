@@ -72,7 +72,6 @@ export function getEventTypeType(events: EventType[]) {
 }
 
 export function findEventTypesById(root: Root, ids: (string | number)[]): NavEventType[] {
-  console.log("findEventTypesById")
   const idSet = new Set(ids.map(id => id.toString()));
   const result: NavEventType[] = [];
 

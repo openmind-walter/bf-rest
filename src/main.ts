@@ -16,7 +16,7 @@ async function bootstrap() {
   SwaggerModule.setup('api', app, document);
   app.use(compression());
   app.enableCors();
-    app.useGlobalInterceptors(new LatencyInterceptor());
+    // app.useGlobalInterceptors(new LatencyInterceptor());
 
   await app.listen(process.env.SERVER_PORT);
 }
