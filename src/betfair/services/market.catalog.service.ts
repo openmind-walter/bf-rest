@@ -29,7 +29,7 @@ export class MarketCatalogService {
     private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private navigationService: NavigationService
+    private navigationService: NavigationService,
   ) { }
 
   COMMON_PROJECTION = [
@@ -145,7 +145,7 @@ export class MarketCatalogService {
             { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
-            100)
+             maxResults);
 
         const response = (await this.listMarketCatalog(
           getMarketCatalogDto,
@@ -268,48 +268,68 @@ export class MarketCatalogService {
    * @param locale Optional. The locale of the market.
    * @returns The market catalogue for the specified market ID.
    */
-  async getMarkets(marketIds: string[], local = configuration.betfair.defualtLocal) {
-    try {
-      const getMarkets = async (marketIds: string[]) => {
-        const getMarketCatalogDto =
-          GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketIds: marketIds },
-            this.COMMON_PROJECTION,
-            MarketSort.FIRST_TO_START,
-            marketIds.length
-          )
-        let markets = await this.listMarketCatalog(getMarketCatalogDto, local);
-        if (!markets?.length) return [];
-        markets = sortMarkets(markets);
-        markets = filterAndFormatMarkets(markets);
-        return markets;
-      }
-      const markets: MarketCatalogue[] = [];
-      const notFoundMarketIds: string[] = [];
+async getMarkets(marketIds: string[], locale = configuration.betfair.defualtLocal) {
+  try {
+    if (!marketIds?.length) return [];
 
-      for (let marketId of marketIds) {
-        const market = await this.redisMultiService.get(configuration.redis.client.clientFrontEnd,
-          CachedKeys.getMarket(local, marketId));
-        if (market) markets.push(JSON.parse(market))
-        else notFoundMarketIds.push(marketId)
-      }
-      if (notFoundMarketIds?.length > 0) {
-        const marketNs = (await getMarkets(notFoundMarketIds)) as MarketCatalogue[];
-        if (marketNs?.length > 0) {
-          await Promise.all(marketNs.map(market => this.redisMultiService.set(configuration.redis.client.clientFrontEnd,
-            CachedKeys.getMarket(local, market.marketId), configuration.betfair.marketTtl, JSON.stringify(market))));
-          markets.push(...marketNs);
+    const marketKeys = marketIds.map(id => CachedKeys.getMarket(locale, id));
+    const cachedMarkets = await this.redisMultiService.mGet(
+      configuration.redis.client.clientFrontEnd,
+      marketKeys
+    );
+
+    const markets: MarketCatalogue[] = [];
+    const missingMarketIds: string[] = [];
+
+    for (let i = 0; i < cachedMarkets.length; i++) {
+      const cache = cachedMarkets[i];
+      if (cache) {
+        try {
+          markets.push(JSON.parse(cache));
+        } catch {
+          missingMarketIds.push(marketIds[i]);
         }
+      } else {
+        missingMarketIds.push(marketIds[i]);
       }
-
-      return await this.getMarketCatalogueWithNavIds(markets, local)
-    } catch (error) {
-      this.logger.error(
-        `Error get  Markets : ${error}`,
-        MarketCatalogService.name
-      )
     }
+
+    let freshMarkets: MarketCatalogue[] = [];
+
+    if (missingMarketIds.length > 0) {
+      const getMarketCatalogDto = GetMarketCatalogDto.getMarketCatalogDtoInstance(
+        { marketIds: missingMarketIds },
+        this.COMMON_PROJECTION,
+        MarketSort.FIRST_TO_START,
+        missingMarketIds.length
+      );
+
+      freshMarkets = await this.listMarketCatalog(getMarketCatalogDto, locale);
+      if (freshMarkets?.length) {
+        freshMarkets = filterAndFormatMarkets(freshMarkets); 
+
+        const setOps = freshMarkets.map(market =>
+          this.redisMultiService.set(
+            configuration.redis.client.clientFrontEnd,
+            CachedKeys.getMarket(locale, market.marketId),
+            configuration.betfair.marketTtl,
+            JSON.stringify(market)
+          )
+        );
+        await Promise.allSettled(setOps); 
+        markets.push(...freshMarkets);
+      }
+    }
+
+    if (!markets.length) return [];
+
+    return await this.getMarketCatalogueWithNavIds(markets, locale);
+
+  } catch (error) {
+    this.logger.error(`Error getMarkets: ${error}`, MarketCatalogService.name);
+    return [];
   }
+}
 
 
   /**
@@ -703,61 +723,99 @@ export class MarketCatalogService {
       )
     }
   }
+async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale: string) {
+  if (!marketList?.length) return [];
 
+  try {
+    const navs = await this.navigationService.getFilterdRootMenu(locale);
+    if (!navs) return marketList;
 
-  async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale) {
-    if (!marketList?.length) return [];
+    // Request-level cache (not global) - memory safe
+    const parentIdCache = new Map<string, string[]>();
 
-    try {
+    // Process all markets concurrently
+    const enrichedMarkets = await Promise.all(
+      marketList.map(async (market) => {
+        if (!market?.event?.id || !market?.marketId) return market;
 
-      // Get navigation data once for all markets
-      const navs = await this.navigationService.getFilterdRootMenu(locale);
-      if (!navs) return marketList;
+        const cacheKey = `${market.event.id}_${market.eventType?.id ?? ''}`;
 
-      // Use WeakMap instead of Map to avoid memory leaks
-      const parentIdsCache = new WeakMap<object, string[]>();
+        if (!parentIdCache.has(cacheKey)) {
+          const parentIds = getParentIds(navs, market.event, market?.eventType?.id);
+          parentIdCache.set(cacheKey, parentIds);
+        }
 
-      // Define batch size to reduce memory pressure
-      const BATCH_SIZE = 50;
-      const result: MarketCatalogue[] = [];
+        return {
+          ...market,
+          navIds: [...parentIdCache.get(cacheKey), market.marketId]
+        };
+      })
+    );
 
-      for (let i = 0; i < marketList.length; i += BATCH_SIZE) {
-        const batch = marketList.slice(i, i + BATCH_SIZE);
-
-        const processedBatch = batch.map(market => {
-          if (!market?.event?.id || !market?.marketId) return market;
-
-          // Create a cache key object instead of a string
-          const cacheKey = { id: market.event.id, eventType: market?.eventType?.id };
-
-          // Check if we already calculated parent IDs for this combination
-          let parentIds: string[];
-          if (parentIdsCache.has(cacheKey)) {
-            parentIds = parentIdsCache.get(cacheKey);
-          } else {
-            // Calculate parent IDs and store in cache
-            parentIds = getParentIds(navs, market.event, market?.eventType?.id);
-            parentIdsCache.set(cacheKey, parentIds);
-          }
-
-          return {
-            ...market,
-            navIds: [...parentIds, market.marketId]
-          };
-        });
-
-        result.push(...processedBatch);
-      }
-
-      return result;
-    } catch (error) {
-      this.logger.error(
-        `get MarketCatalogue with navIds : ${error}`,
-        MarketCatalogService.name
-      );
-      return marketList;
-    }
+    return enrichedMarkets;
+  } catch (error) {
+    this.logger.error(
+      `getMarketCatalogueWithNavIds error: ${error}`,
+      MarketCatalogService.name
+    );
+    return marketList;
   }
+}
+
+
+  // async getMarketCatalogueWithNavIds(marketList: MarketCatalogue[], locale) {
+  //   if (!marketList?.length) return [];
+
+  //   try {
+
+  //     // Get navigation data once for all markets
+  //     const navs = await this.navigationService.getFilterdRootMenu(locale);
+  //     if (!navs) return marketList;
+
+  //     // Use WeakMap instead of Map to avoid memory leaks
+  //     const parentIdsCache = new WeakMap<object, string[]>();
+
+  //     // Define batch size to reduce memory pressure
+  //     const BATCH_SIZE = 50;
+  //     const result: MarketCatalogue[] = [];
+
+  //     for (let i = 0; i < marketList.length; i += BATCH_SIZE) {
+  //       const batch = marketList.slice(i, i + BATCH_SIZE);
+
+  //       const processedBatch = batch.map(market => {
+  //         if (!market?.event?.id || !market?.marketId) return market;
+
+  //         // Create a cache key object instead of a string
+  //         const cacheKey = { id: market.event.id, eventType: market?.eventType?.id };
+
+  //         // Check if we already calculated parent IDs for this combination
+  //         let parentIds: string[];
+  //         if (parentIdsCache.has(cacheKey)) {
+  //           parentIds = parentIdsCache.get(cacheKey);
+  //         } else {
+  //           // Calculate parent IDs and store in cache
+  //           parentIds = getParentIds(navs, market.event, market?.eventType?.id);
+  //           parentIdsCache.set(cacheKey, parentIds);
+  //         }
+
+  //         return {
+  //           ...market,
+  //           navIds: [...parentIds, market.marketId]
+  //         };
+  //       });
+
+  //       result.push(...processedBatch);
+  //     }
+
+  //     return result;
+  //   } catch (error) {
+  //     this.logger.error(
+  //       `get MarketCatalogue with navIds : ${error}`,
+  //       MarketCatalogService.name
+  //     );
+  //     return marketList;
+  //   }
+  // }
 
   /**
    * Retrieves a list of events for a specific event type from Betfair.

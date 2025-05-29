@@ -1,5 +1,5 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
-import axios from 'axios';
+import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+
 import * as Betfair from 'betfair';
 import { LoggerService } from 'src/common';
 import configuration from 'src/configuration';
@@ -10,6 +10,7 @@ import { BetfairAuth } from '../../models/bfApiTypes';
 import { BetfairCredDto } from '../dto/betfairCred';
 import { GetBetfairAuthDto } from '../dto/getBetfairAuth';
 import { BfAccountService } from './bf.account.service';
+import { AxiosInstance } from 'axios';
 
 
 @Injectable()
@@ -17,6 +18,7 @@ export class AuthBetfairService {
   private lastUnsuccessfulLogin: { [username: string]: number } = {};
   private lastUnsuccessfulLoginError: { [username: string]: string } = {}
   constructor(
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
     private redisService: RedisMultiService,
     private logger: LoggerService,
     private bfAcountService: BfAccountService,
@@ -377,41 +379,49 @@ export class AuthBetfairService {
 
 
   /**
- * Makes a POST request to the specified URL with the provided data and headers.
- *
- * @param {string} url - The URL to which the request is made.
- * @param {string} def - The JSON string representing the data to be sent in the request body.
- * @param {string} sessionKey - The session key for authentication with the Betfair API.
- * @param {string} appKey - The application key for accessing the Betfair API.
- * @returns {Promise} - The Axios promise representing the HTTP request.
- */
-  makeRequest(
+   * Makes a POST request to the specified URL with the provided data and headers.
+   * Optimized for high concurrency by reusing the Axios instance and avoiding unnecessary synchronous work.
+   *
+   * @param {string} url - The URL to which the request is made.
+   * @param {string} def - The JSON string representing the data to be sent in the request body.
+   * @param {string} sessionKey - The session key for authentication with the Betfair API.
+   * @param {string} appKey - The application key for accessing the Betfair API.
+   * @returns {Promise} - The Axios promise representing the HTTP request.
+   */
+  async makeRequest(
     url: string,
     def: string,
     sessionKey: string,
     appKey: string,
   ) {
+    if (!sessionKey || !appKey) return;
+    const start = Date.now();
     try {
-      if (!sessionKey || !appKey) return;
-      const formData = def;
-      return axios({
-        method: 'post',
-        url: url,
+      // Avoid calculating content-length synchronously, let Axios/node handle it
+      const response = await this.axios.post(url, def, {
         headers: {
           accept: 'application/json',
           'content-type': 'application/json',
-          'content-length': formData.length,
           'x-authentication': sessionKey,
           'x-application': appKey,
         },
-        data: formData,
+        timeout: 10000, // Set a timeout to avoid hanging requests
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
       });
-    } catch (err) {
-      this.logger.error(
-        `Error make request  to betfair api : ${err}`,
+      const duration = Date.now() - start;
+      this.logger.info(
+        `Betfair API request to ${url} took ${duration}ms`,
         AuthBetfairService.name,
       );
-
+      return response;
+    } catch (err) {
+      const duration = Date.now() - start;
+      this.logger.error(
+        `Error making request to Betfair API (after ${duration}ms): ${err}`,
+        AuthBetfairService.name,
+      );
+      throw err;
     }
   }
 
@@ -419,7 +429,7 @@ export class AuthBetfairService {
     try {
       if (!betfairToken) return
       const session = new Betfair.BetfairSession(betfairToken.app_key);
-      const response = await axios.post('https://identitysso.betfair.com/api/keepAlive', {}, {
+      const response = await this.axios.post('https://identitysso.betfair.com/api/keepAlive', {}, {
         headers: {
           'X-Application': betfairToken.app_key,
           'X-Authentication': betfairToken.token,

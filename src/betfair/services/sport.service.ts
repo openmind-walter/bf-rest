@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import axios from 'axios';
+import { Inject, Injectable } from '@nestjs/common';
+import { AxiosInstance } from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { Sport } from 'src/models/sport';
@@ -9,7 +9,9 @@ import { CachedKeys, formatToCustomDateString } from 'src/utlities';
 
 @Injectable()
 export class SportService {
-  constructor(private logger: LoggerService, private redisMultiService: RedisMultiService) { }
+  constructor(
+       @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
+    private logger: LoggerService, private redisMultiService: RedisMultiService) { }
 
   /**
    * Fetches the list of all sports from the API server.
@@ -17,7 +19,7 @@ export class SportService {
    */
   private async getSports(): Promise<Sport[]> {
     try {
-      return (await axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data?.result as Sport[];
+      return (await this.axios.get(`${process.env.API_SERVER_URL}/v1/api/sports`))?.data?.result as Sport[];
     } catch (error) {
       this.logger.error(
         `in get Sports from API service: ${error}`,

@@ -22,6 +22,7 @@ import { BfAccountService } from './services/bf.account.service'
 import { AccountController } from './account.controller'
 import { BullModule } from '@nestjs/bull'
 import { getSanitizedRedisUrl } from 'src/utlities'
+import { AxiosPoolProvider } from 'src/common/axios-pool.provider'
 
 @Module({
   providers: [
@@ -35,6 +36,7 @@ import { getSanitizedRedisUrl } from 'src/utlities'
     CurrencyService,
     OrderService,
     BfAccountService,
+    AxiosPoolProvider
   ],
   imports: [
     HttpModule,

@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import axios from 'axios';
+import { Inject, Injectable } from '@nestjs/common';
+import  { AxiosInstance } from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
@@ -21,7 +21,10 @@ const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
 
-  constructor(private logger: LoggerService, private authBetfairService: AuthBetfairService, private marketCatalogService: MarketCatalogService) { }
+  constructor(
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
+    private logger: LoggerService, private authBetfairService: AuthBetfairService,
+    private marketCatalogService: MarketCatalogService) { }
   async getSettledOrder(
     betIds: string[],
     customerOrderRefs: string[],
@@ -254,7 +257,7 @@ export class OrderService {
   private async getPendingBets(userId: string) {
     const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`
     try {
-      const userMarketResponse = await axios.get(url);
+      const userMarketResponse = await this.axios.get(url);
       let userMarketData = PendingBet.mapPendingBets((userMarketResponse?.data?.result || []) as PendingBet[]);
       return userMarketData;
     } catch (error) {
@@ -339,7 +342,7 @@ export class OrderService {
 
   private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      return (await axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
+      return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
         { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
@@ -397,7 +400,7 @@ export class OrderService {
 
   private async getMarketDetails(eventId, marketId) {
     try {
-      const marketDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${eventId?.toString()}/${marketId}`))?.data?.result;
+      const marketDetails = (await this.axios.get(`${process.env.API_SERVER_URL}/v1/api/market_details/byEvent/${eventId?.toString()}/${marketId}`))?.data?.result;
       return (marketDetails?.length ? marketDetails[0] : null) as MarketDetails
 
     } catch (error) {
@@ -408,7 +411,7 @@ export class OrderService {
 
   private async geSelectionDetails(selection_id) {
     try {
-      const selectionDetails = (await axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id?.toString()}`))?.data?.result;
+      const selectionDetails = (await this.axios.get(`${process.env.API_SERVER_URL}/v1/api/selection_details/bySelection/${selection_id?.toString()}`))?.data?.result;
       return (selectionDetails?.length ? selectionDetails[0] : null) as SelectionDetails
 
     } catch (error) {
@@ -464,9 +467,9 @@ export class OrderService {
     const MARKET_IDS = marketIds?.join(",");
     const url = `${process.env.API_SERVER_URL}/v1/api/get_market`;
     try {
-      const marketResponse = await axios.post(url, { MARKET_IDS });
+      const marketResponse = await this.axios.post(url, { MARKET_IDS });
       if (marketResponse?.data.status != 'ok') {
-        console.log('==>', marketResponse?.data);
+      this.logger.error(` market  not found for markets: ${MARKET_IDS}, ${marketResponse}`, OrderService.name);   
         return [];
       }
       const orderMarkets = marketResponse?.data?.result as OrderMarket[]

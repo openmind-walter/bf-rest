@@ -40,12 +40,12 @@ export class NavigationService {
 
         if (cachedData) {
           const rootMenu = JSON.parse(cachedData);
-          this.redisMultiService.checkCacheUpdate(
-            cacheKey,
-            async () => await this.getNavigationMenu(locale),
-            1200,
-            configuration.betfair.naviagtionTtl
-          );
+          // this.redisMultiService.checkCacheUpdate(
+          //   cacheKey,
+          //   async () => await this.getNavigationMenu(locale),
+          //   1200,
+          //   configuration.betfair.naviagtionTtl
+          // );
           return findEventTypesById(rootMenu, sportsIds);
         }
 
@@ -148,6 +148,8 @@ export class NavigationService {
         return [];
       };
 
+      if (id == "2147483666" || id == "2147483999")
+        return await getSportData();
       // Use a sport-specific cache key (fix potential issue)
       const cacheKey = CachedKeys.getNav(id, locale);
 
@@ -161,11 +163,12 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getSportData,
-          600,
-          configuration.betfair.navTtl
+          30,
+          id?.length < 3 ? configuration.betfair.eventGroupNavTtl : configuration.betfair.todayRaceNavTtl
         );
         return JSON.parse(cachedData);
       }
+
 
       // Fetch fresh data
       const sports = await getSportData();
@@ -239,8 +242,8 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getGroupData,
-          600,
-          configuration.betfair.navTtl
+          120,
+          configuration.betfair.eventGroupNavTtl
         );
         return JSON.parse(cachedData);
       }
@@ -264,6 +267,7 @@ export class NavigationService {
         `Error in navigation getGroup: ${error.message}`,
         NavigationService.name
       );
+      return null;
     }
   }
 
@@ -364,8 +368,8 @@ export class NavigationService {
         this.redisMultiService.checkCacheUpdate(
           cacheKey,
           getEventData,
-          600,
-          configuration.betfair.navTtl
+          120,
+          configuration.betfair.eventGroupNavTtl
         );
         return JSON.parse(cachedData);
       }
@@ -377,7 +381,7 @@ export class NavigationService {
         this.redisMultiService.set(
           configuration.redis.client.clientFrontEnd,
           cacheKey,
-          configuration.betfair.navTtl,
+          configuration.betfair.eventGroupNavTtl,
           JSON.stringify(navMenus)
         );
       }
@@ -388,6 +392,7 @@ export class NavigationService {
         `Error in navigation getEvent: ${error.message}`,
         NavigationService.name
       );
+      return null;
     }
   }
 
