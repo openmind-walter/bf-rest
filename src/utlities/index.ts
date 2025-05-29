@@ -280,7 +280,7 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
-  if (!process.env.API_SERVER_URL?.includes('dev'))
+  if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat')) 
     markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
   return markets;
