@@ -395,7 +395,6 @@ export class AuthBetfairService {
     appKey: string,
   ) {
     if (!sessionKey || !appKey) return;
-    const start = Date.now();
     try {
       // Avoid calculating content-length synchronously, let Axios/node handle it
       const response = await this.axios.post(url, def, {
@@ -409,19 +408,15 @@ export class AuthBetfairService {
         maxContentLength: Infinity,
         maxBodyLength: Infinity,
       });
-      const duration = Date.now() - start;
-      this.logger.info(
-        `Betfair API request to ${url} took ${duration}ms`,
-        AuthBetfairService.name,
-      );
+     
+
       return response;
     } catch (err) {
-      const duration = Date.now() - start;
       this.logger.error(
-        `Error making request to Betfair API (after ${duration}ms): ${err}`,
+        `Error making request to Betfair API : ${err}`,
         AuthBetfairService.name,
       );
-      throw err;
+   
     }
   }
 
