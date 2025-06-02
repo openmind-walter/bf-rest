@@ -164,6 +164,7 @@ export class OrderService {
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
       let pendingBets = await this.getPendingBets(userId);
+      this.logger.info(`getListCurrentOrdersForUser: userId: ${userId}, pendingBets: ${pendingBets.length},ids ${pendingBets?.map(p=>p.ID).join(',')}`, OrderService.name);
       if (pendingBets?.length == 0 || !pendingBets) return [];
       if (fetchFromSource)
         return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
@@ -197,10 +198,12 @@ export class OrderService {
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
       const matchedCurrentOrders = mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
-      const notFoundmatchedOrders = matchedOrders.filter(order =>
-        !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
+      this.logger.info(`Matched orders found: ${matchedCurrentOrders.length}, Bet IDs: ${matchedOrders.map(o => o.ID).join(',')}`, OrderService.name);
+      const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
+        !(mathedOrderMarkets ?? []).some(market => market.marketId == order.MARKET_ID)
       );
       if (notFoundmatchedOrders?.length > 0) {
+   
         const marketCatalogues = await this.marketCatalogService.getMarkets(
           notFoundmatchedOrders.map(o => o.MARKET_ID),
           locale

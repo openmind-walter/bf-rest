@@ -283,7 +283,6 @@ export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalo
   if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat'))
     markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
-  markets = checkFormatRaceMarkets(markets);
   return markets;
 }
 
