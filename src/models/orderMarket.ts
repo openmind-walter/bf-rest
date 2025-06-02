@@ -2,7 +2,7 @@ import { json } from "stream/consumers";
 import { CurrentOrder } from "./currentOrder";
 import { PendingBet } from "./pending_bet";
 import { getHandicapValuesByBettingType, getRunnerNameByMarketName } from "src/utlities";
-import { MarketBettingType } from "./bfApiTypes";
+import { MarketBettingType, MarketCatalogue } from "./bfApiTypes";
 
 
 export interface OrderMarket {
@@ -90,7 +90,7 @@ export const mapToOrderMarketDto = (data: OrderMarket[]): OrderMarketDto[] => {
 
 
 
-export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[]): Partial<CurrentOrder[]> {
+export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMarkets: OrderMarketDto[]): Partial<CurrentOrder[]> {
     if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
         return [];
     }
@@ -138,7 +138,7 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
                 side: pendingBet.SIDE,
                 persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
-                placedDate: pendingBet?.PLACED_ON, // You can replace this if you have a timestamp
+                placedDate: pendingBet?.PLACED_ON,
                 averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
@@ -156,5 +156,70 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
 
 
 
+
+
+export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingBet[], orderMarkets: MarketCatalogue[]): Partial<CurrentOrder[]> {
+    if (pendingBets?.length == 0 || orderMarkets?.length == 0) {
+        return [];
+    }
+
+    return pendingBets
+        .map(pendingBet => {
+            const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
+            const runner = orderMarket?.runners.find(r => r.selectionId == pendingBet.SELECTION_ID);
+            if (!orderMarket || !runner) {
+                return null;
+            }
+
+            return {
+                marketName: orderMarket.marketName,
+                eventName: orderMarket.event.name,
+                competitionName: orderMarket.competition.name,
+                runnerName: getRunnerNameByMarketName(orderMarket.marketName, pendingBet.BETTING_TYPE, runner.runnerName, pendingBet?.HANDICAP),
+                eventId: pendingBet.EVENT_ID,
+                betSize: pendingBet.SIZE.toString(),
+                eventTypeId: pendingBet.SPORT_ID.toString(),
+                bettingType: pendingBet.BETTING_TYPE,
+                descriptionPrefix: "",
+                potentialProfit: pendingBet.POTENTIAL_PROFIT,
+                potentialLoss: pendingBet.POTENTIAL_LOSS,
+                provider: pendingBet.PROVIDER,
+                serviceId: pendingBet.SERVICE_ID,
+                providerId: pendingBet.PROVIDER_ID,
+                fOdds: pendingBet?.F_ODDS,
+                dfOdds:
+                    ((pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE ||
+                        pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+                    )
+                        || pendingBet.BETTING_TYPE == MarketBettingType.ODDS)
+                        ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
+                betId: pendingBet.BF_BET_ID,
+                marketId: pendingBet.MARKET_ID,
+                selectionId: pendingBet.SELECTION_ID,
+                handicap: pendingBet.HANDICAP,
+                handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
+                priceSize: {
+                    price: pendingBet.PRICE,
+                    size: pendingBet.SIZE
+                },
+                bspLiability: 0,
+                side: pendingBet.SIDE,
+                persistenceType: pendingBet?.PERSISTENCE_TYPE,
+                orderType: "LIMIT",
+                placedDate: pendingBet?.PLACED_ON, 
+                averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
+                sizeMatched: pendingBet?.SIZE_MATCHED,
+                sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
+                sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
+                sizeCancelled: 0,
+                sizeVoided: 0,
+                regulatorCode: "MALTA LOTTERIES AND GAMBLING AUTHORITY",
+                customerOrderRef: pendingBet.ID,
+                matchedDate: pendingBet?.PRICE_MATCHED > 0 ? pendingBet?.MATCHED_ON ?? pendingBet?.PLACED_ON : '',
+                status: pendingBet?.PRICE_MATCHED > 0 ? "EXECUTION_COMPLETE" : "EXECUTABLE",
+            };
+        })
+        .filter(order => order !== null);
+}
 
 

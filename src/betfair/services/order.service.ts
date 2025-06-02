@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import  { AxiosInstance } from 'axios';
+import { AxiosInstance } from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
@@ -15,7 +15,7 @@ import { PendingUserOrderBetDto } from '../dto/PendingUserDBOrderBetDto';
 
 import { SelectionDetails } from 'src/models/selectionDetails';
 import { MarketDetails } from 'src/models/marketDetails';
-import { mapPendingBetToBetFormat, mapToOrderMarketDto, OrderMarket, OrderMarketDto } from 'src/models/orderMarket';
+import { mapPendingBetsToCurrentOrders, mapPendingBetsToCurrentOrdersFromCatalogue, mapToOrderMarketDto, OrderMarket, OrderMarketDto } from 'src/models/orderMarket';
 
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
@@ -196,16 +196,26 @@ export class OrderService {
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      if (matchedOrders?.length > 0 && mathedOrderMarkets?.length == 0) {
-        const notFindmatchedOrdersMarket = matchedOrders.filter(order =>
-          !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
+      const matchedCurrentOrders = mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
+      const notFoundmatchedOrders = matchedOrders.filter(order =>
+        !mathedOrderMarkets.some(market => market.marketId == order.MARKET_ID)
+      );
+      if (notFoundmatchedOrders?.length > 0) {
+        const marketCatalogues = await this.marketCatalogService.getMarkets(
+          notFoundmatchedOrders.map(o => o.MARKET_ID),
+          locale
         );
-        console.log("For matched market bet not found  market for bet IDs and market IDs:", JSON.stringify(notFindmatchedOrdersMarket.map(o => ({ betId: o.BF_BET_ID, marketId: o.MARKET_ID }))), mathedOrderMarkets.length);
+        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrdersFromCatalogue(
+          notFoundmatchedOrders,
+          marketCatalogues
+        );
+        matchedCurrentOrders.push(...additionalMissedMatchedOrders);
+        this.logger.info(
+          `Matched orders missing market data from DB. Bet IDs and Market IDs: and  used from market catalogues:${additionalMissedMatchedOrders.length},
+          ${JSON.stringify(notFoundmatchedOrders.map(o => ({ betId: o.BF_BET_ID, marketId: o.MARKET_ID })))}`,
+          OrderService.name
+        );
       }
-
-      const matchedCurrentOrders = mapPendingBetToBetFormat(matchedOrders, mathedOrderMarkets) || [];
-
-
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
 
@@ -216,7 +226,7 @@ export class OrderService {
         : unMatchedCurrentOrders;
 
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
-      const notFoundBetsOrders = mapPendingBetToBetFormat(notFoundBets, notFoundBetsOrderMarkets) || [];
+      const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundBets, notFoundBetsOrderMarkets) || [];
 
       const allOrders = [
         ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
@@ -469,7 +479,7 @@ export class OrderService {
     try {
       const marketResponse = await this.axios.post(url, { MARKET_IDS });
       if (marketResponse?.data.status != 'ok') {
-      this.logger.error(` market  not found for markets: ${MARKET_IDS}, ${marketResponse}`, OrderService.name);   
+        this.logger.error(` market  not found for markets: ${MARKET_IDS}, ${marketResponse}`, OrderService.name);
         return [];
       }
       const orderMarkets = marketResponse?.data?.result as OrderMarket[]
