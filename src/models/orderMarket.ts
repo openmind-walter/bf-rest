@@ -173,7 +173,7 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
 
             return {
                 marketName: orderMarket.marketName,
-                eventName: orderMarket.event,
+                eventName: orderMarket.event.name,
                 competitionName: orderMarket.competition.name,
                 runnerName: getRunnerNameByMarketName(orderMarket.marketName, pendingBet.BETTING_TYPE, runner.runnerName, pendingBet?.HANDICAP),
                 eventId: pendingBet.EVENT_ID,
