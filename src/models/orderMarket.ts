@@ -100,7 +100,6 @@ export function mapPendingBetToBetFormat(pendingBets: PendingBet[], orderMarkets
             const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
             const runner = orderMarket?.runners.find(r => r.selectionId == pendingBet.SELECTION_ID);
             if (!orderMarket || !runner) {
-                console.log(JSON.stringify(pendingBets), JSON.stringify(orderMarkets));
                 return null;
             }
 
