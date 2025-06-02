@@ -201,13 +201,26 @@ export function findEventsOfMarket(eventTypes, marketId) {
   return events;
 }
 
+function renameNavRaceMarketName(MarketType:string) {
+  switch (MarketType) {
+
+    case 'FORECAST':
+      return 'Forecast';
+    case 'PLACE':
+      return "To Be Placed";  
+    case 'WIN':
+      return "Win";
+      default:
+      return MarketType;
+  }
+
+}
 
 
 
 export function findGroupEventMarket(eventTypes: NavEventType[], value: (string | number), isMarket = false, getFixtures = false, byId = true): NavMenu[] {
   let isRace = false
   if (byId) isRace = !Number.isInteger(Number(value))
-
   let navMenus: NavMenu[] = [];
   for (let eventType of eventTypes) {
     if (eventType?.children && navMenus.length == 0)
@@ -236,8 +249,9 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
 
                       const events = searchEventNav(eventTypes, Math.floor(Number(value)).toString());
                       const race = searchEventNav(eventTypes, value.toString()) || []
-                      const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : []
-                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, raceParent, {}, baby.numberOfWinners))
+                      const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : [];
+                      const MarketName= renameNavRaceMarketName(baby. marketType)
+                      navMenus.push(new NavMenu(baby.id,   MarketName, baby.type, raceParent, {}, baby.numberOfWinners))
                       //  navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
                     }
                     else
@@ -604,8 +618,7 @@ export function findTodayRaceFixture(eventTypes: NavEventType[], id: string | nu
         const raceId = Math.floor(Number(node.id)).toString();
         const events = memoizedSearchEventNav(raceId);
         const raceParent = events?.length ? [...events[0].parents, { ...events[0], parents: [] }] : [];
-        const name = id === "4339" && events?.length ? events[0].name.split(" ")[0] : node.name;
-
+        const name = id === "4339" && events?.length ? events[0].name.split(" ")[0] : id=="7"? node?.venue: node.name;
         navMenus.push(
           new NavMenu(
             node.id,
