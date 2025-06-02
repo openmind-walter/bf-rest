@@ -222,7 +222,7 @@ export class OrderService {
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
 
       const notFoundBets = unMatchedCurrentOrders.length > 0
-        ? unMatchedCurrentOrders.filter(bet => !currentOrdersUnMatched.find(order => order.betId == bet.BF_BET_ID))
+        ? unMatchedCurrentOrders?.filter(bet => currentOrdersUnMatched?.length &&!currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
 
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
@@ -232,7 +232,7 @@ export class OrderService {
         ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
       const uniqueOrders = allOrders.filter((order, index, self) =>
-        index == self.findIndex(o => o.betId == order.betId)
+        index == self?.findIndex(o => o.betId == order.betId)
       );
 
       return uniqueOrders;

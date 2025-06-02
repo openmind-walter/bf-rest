@@ -1,7 +1,7 @@
 
 import { EventType, NavMenu, NavMenuType } from "src/models";
 import { NavEventType, NavMetaGroupType, Root } from "src/models/navigation";
-import { generateFixtureId, isAfterNow, isTodayAndAfterNow, isValidDateWithinDays, sortByDateString } from ".";
+import { generateFixtureId, isAfterNow, isTodayAndAfterNow, isValidDateWithinDays, renameNavRaceMarketName, sortByDateString } from ".";
 import { EventNavGroupResult } from "src/models/eventNavGroup";
 import { MarketEvent } from "src/betfair/dto/eventMarket.dto";
 import { translateCustomOrder, translateEventType, translateFixtures, translateText } from "./customLocale";
@@ -201,20 +201,7 @@ export function findEventsOfMarket(eventTypes, marketId) {
   return events;
 }
 
-function renameNavRaceMarketName(MarketType:string) {
-  switch (MarketType) {
 
-    case 'FORECAST':
-      return 'Forecast';
-    case 'PLACE':
-      return "To Be Placed";  
-    case 'WIN':
-      return "Win";
-      default:
-      return MarketType;
-  }
-
-}
 
 
 
@@ -250,7 +237,8 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
                       const events = searchEventNav(eventTypes, Math.floor(Number(value)).toString());
                       const race = searchEventNav(eventTypes, value.toString()) || []
                       const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : [];
-                      const MarketName= renameNavRaceMarketName(baby. marketType)
+                      const MarketName= renameNavRaceMarketName(baby.name,baby. marketType)
+                      console.log(baby)
                       navMenus.push(new NavMenu(baby.id,   MarketName, baby.type, raceParent, {}, baby.numberOfWinners))
                       //  navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
                     }

@@ -1,6 +1,6 @@
 export * from './memcachedKeys';
 export * from './customLocale';
-import { parseISO,  isBefore,  addDays, addSeconds, isToday as checkIsToday, } from 'date-fns';
+import { parseISO, isBefore, addDays, addSeconds, isToday as checkIsToday, } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -196,8 +196,8 @@ export function generateFixtureId(i: number): string {
 }
 
 
-  //   const parsedDate = parseISO(date);
-  // return checkIsToday(parsedDate);
+//   const parsedDate = parseISO(date);
+// return checkIsToday(parsedDate);
 export function isTodayAndAfterNow(date: string): boolean {
   // Parse the input date as UTC
   const given = new Date(date);
@@ -280,9 +280,10 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
-  if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat')) 
+  if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat'))
     markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
+  markets = checkFormatRaceMarkets(markets);
   return markets;
 }
 
@@ -373,6 +374,32 @@ export function isAfterNow(givenUtcIso) {
   return given > now;
 }
 
+
+function checkFormatRaceMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
+  const raceEventTypes = new Set(['7', '4339']);
+  return markets.map(market =>
+    raceEventTypes.has(market.eventType.id)
+      ? { ...market, marketName: renameNavRaceMarketName(market.marketName, market.description?.marketType) }
+      : market
+  );
+}
+
+
+
+export function renameNavRaceMarketName(name, MarketType: string) {
+  switch (MarketType) {
+    case 'FORECAST':
+      return 'Forecast';
+    case 'PLACE':
+      return "To Be Placed";
+    case 'WIN':
+      return "Win";
+    case 'MATCH_BET':
+      return 'Match Bet 1'
+    default:
+      return name;
+  }
+}
 
 
 
