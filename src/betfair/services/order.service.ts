@@ -209,11 +209,6 @@ export class OrderService {
           markets
         );
         matchedCurrentOrders.push(...additionalMissedMatchedOrders);
-        this.logger.info(
-          `Matched orders missing market data from DB. Bet IDs and Market IDs: and  used from DB:${additionalMissedMatchedOrders.length},
-          ${JSON.stringify(notFoundmatchedOrders.map(o => ({ betId: o.BF_BET_ID, marketId: o.MARKET_ID })))}`,
-          OrderService.name
-        );
       }
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
