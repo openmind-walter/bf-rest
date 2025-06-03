@@ -34,14 +34,14 @@ export default {
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
     disabledMarketTypes: ['DOUBLE_CHANCE'
-      ,'ASIAN_HANDICAP'
+      , 'ASIAN_HANDICAP'
     ],
-    disabledMarketBettingType: 
-    [
-     MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
-      MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
-    ],
-    disabledMarkets: ['Double Chance']
+    disabledMarketBettingType:
+      [
+        MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
+        MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
+      ],
+    disabledMarkets: process.env.API_SERVER_URL?.includes('dev') ? []: ['Double Chance']
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
