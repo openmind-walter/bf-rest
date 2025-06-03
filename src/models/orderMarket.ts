@@ -106,7 +106,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
             return {
                 marketName: orderMarket.marketName,
                 eventName: orderMarket.eventName,
-                competitionName: orderMarket.competitionName,
+                competitionName: orderMarket?.competitionName,
                 runnerName: getRunnerNameByMarketName(orderMarket.marketName, pendingBet.BETTING_TYPE, runner.runnerName, pendingBet?.HANDICAP),
                 eventId: pendingBet.EVENT_ID,
                 betSize: pendingBet.SIZE.toString(),
@@ -172,9 +172,9 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
             }
 
             return {
-                marketName: orderMarket.marketName,
-                eventName: orderMarket.event.name,
-                competitionName: orderMarket.competition.name,
+                marketName: orderMarket?.marketName,
+                eventName: orderMarket?.event?.name,
+                competitionName: orderMarket?.competition?.name,
                 runnerName: getRunnerNameByMarketName(orderMarket.marketName, pendingBet.BETTING_TYPE, runner.runnerName, pendingBet?.HANDICAP),
                 eventId: pendingBet.EVENT_ID,
                 betSize: pendingBet.SIZE.toString(),
