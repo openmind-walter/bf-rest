@@ -97,8 +97,8 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
 
     return pendingBets
         .map(pendingBet => {
-            const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
-            const runner = orderMarket?.runners.find(r => r.selectionId == pendingBet.SELECTION_ID);
+            const orderMarket = orderMarkets?.find(om => om.marketId == pendingBet.MARKET_ID);
+            const runner = orderMarket?.runners?.find(r => r.selectionId == pendingBet.SELECTION_ID);
             if (!orderMarket || !runner) {
                 return null;
             }
@@ -165,8 +165,8 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
 
     return pendingBets
         .map(pendingBet => {
-            const orderMarket = orderMarkets.find(om => om.marketId == pendingBet.MARKET_ID);
-            const runner = orderMarket?.runners.find(r => r.selectionId == pendingBet.SELECTION_ID);
+            const orderMarket = orderMarkets?.find(om => om.marketId == pendingBet.MARKET_ID);
+            const runner = orderMarket?.runners?.find(r => r.selectionId == pendingBet.SELECTION_ID);
             if (!orderMarket || !runner) {
                 return null;
             }
