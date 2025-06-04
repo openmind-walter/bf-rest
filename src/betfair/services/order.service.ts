@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { AxiosInstance } from 'axios';
+import axios, { AxiosInstance } from 'axios';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
 import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
@@ -164,7 +164,6 @@ export class OrderService {
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
       let pendingBets = await this.getPendingBets(userId);
-      this.logger.info(`getListCurrentOrdersForUser: userId: ${userId}, pendingBets: ${pendingBets.length},ids ${pendingBets?.map(p=>p.ID).join(',')}`, OrderService.name);
       if (pendingBets?.length == 0 || !pendingBets) return [];
       if (fetchFromSource)
         return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
@@ -196,28 +195,20 @@ export class OrderService {
       if (pendingBets.length == 0) return []
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
-      const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      const matchedCurrentOrders = mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
-      this.logger.info(`Matched orders found: ${matchedCurrentOrders.length}, Bet IDs: ${matchedOrders.map(o => o.ID).join(',')}`, OrderService.name);
+      const mathedOrderMarkets = await  this.marketCatalogService.getMarkets(matchedOrders.map(o => o.MARKET_ID));
+ 
+      const matchedCurrentOrders =mapPendingBetsToCurrentOrdersFromCatalogue(matchedOrders, mathedOrderMarkets) || [];
       const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
         !(mathedOrderMarkets ?? []).some(market => market.marketId == order.MARKET_ID)
       );
       if (notFoundmatchedOrders?.length > 0) {
-   
-        const marketCatalogues = await this.marketCatalogService.getMarkets(
-          notFoundmatchedOrders.map(o => o.MARKET_ID),
-          locale
-        );
-        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrdersFromCatalogue(
+        const markets = await this.getOrderMarkets(
+          notFoundmatchedOrders.map(o => o.MARKET_ID));
+        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrders (
           notFoundmatchedOrders,
-          marketCatalogues
+          markets
         );
         matchedCurrentOrders.push(...additionalMissedMatchedOrders);
-        this.logger.info(
-          `Matched orders missing market data from DB. Bet IDs and Market IDs: and  used from market catalogues:${additionalMissedMatchedOrders.length},
-          ${JSON.stringify(notFoundmatchedOrders.map(o => ({ betId: o.BF_BET_ID, marketId: o.MARKET_ID })))}`,
-          OrderService.name
-        );
       }
       const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
@@ -237,7 +228,6 @@ export class OrderService {
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self?.findIndex(o => o.betId == order.betId)
       );
-
       return uniqueOrders;
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
@@ -480,7 +470,7 @@ export class OrderService {
     const MARKET_IDS = marketIds?.join(",");
     const url = `${process.env.API_SERVER_URL}/v1/api/get_market`;
     try {
-      const marketResponse = await this.axios.post(url, { MARKET_IDS });
+      const marketResponse = await axios.post(url, { MARKET_IDS });
       if (marketResponse?.data.status != 'ok') {
         this.logger.error(` market  not found for markets: ${MARKET_IDS}, ${marketResponse}`, OrderService.name);
         return [];
