@@ -260,7 +260,7 @@ export class OrderService {
   private async getPendingBets(userId: string) {
     const url = `${process.env.API_SERVER_URL}/v1/api/bf_placebet/user_pending/BF/${userId}`
     try {
-      const userMarketResponse = await this.axios.get(url);
+      const userMarketResponse = await axios.get(url);
       let userMarketData = PendingBet.mapPendingBets((userMarketResponse?.data?.result || []) as PendingBet[]);
       return userMarketData;
     } catch (error) {
