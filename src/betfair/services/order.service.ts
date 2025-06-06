@@ -195,16 +195,15 @@ export class OrderService {
       if (pendingBets.length == 0) return []
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
-      const mathedOrderMarkets = await  this.marketCatalogService.getMarkets(matchedOrders.map(o => o.MARKET_ID));
- 
-      const matchedCurrentOrders =mapPendingBetsToCurrentOrdersFromCatalogue(matchedOrders, mathedOrderMarkets) || [];
+      const mathedOrderMarkets = await this.marketCatalogService.getMarkets(matchedOrders.map(o => o.MARKET_ID));
+      const matchedCurrentOrders = mapPendingBetsToCurrentOrdersFromCatalogue(matchedOrders, mathedOrderMarkets) || [];
       const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
         !(mathedOrderMarkets ?? []).some(market => market.marketId == order.MARKET_ID)
       );
       if (notFoundmatchedOrders?.length > 0) {
         const markets = await this.getOrderMarkets(
           notFoundmatchedOrders.map(o => o.MARKET_ID));
-        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrders (
+        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrders(
           notFoundmatchedOrders,
           markets
         );
@@ -216,7 +215,7 @@ export class OrderService {
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
 
       const notFoundBets = unMatchedCurrentOrders.length > 0
-        ? unMatchedCurrentOrders?.filter(bet => currentOrdersUnMatched?.length &&!currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
+        ? unMatchedCurrentOrders?.filter(bet => currentOrdersUnMatched?.length && !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
 
       const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
@@ -467,7 +466,9 @@ export class OrderService {
 
 
   async getOrderMarkets(marketIds: string[]): Promise<OrderMarketDto[]> {
-    const MARKET_IDS = marketIds?.join(",");
+    const uniqueMarketIds = [...new Set(marketIds.filter(Boolean))];
+    if (uniqueMarketIds?.length === 0) return [];
+    const MARKET_IDS = uniqueMarketIds.join(",");
     const url = `${process.env.API_SERVER_URL}/v1/api/get_market`;
     try {
       const marketResponse = await axios.post(url, { MARKET_IDS });
