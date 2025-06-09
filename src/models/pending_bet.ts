@@ -53,7 +53,7 @@ export class PendingBet {
             pendingBet.BETTING_TYPE = bet.BETTING_TYPE;
             pendingBet.SERVICE_ID = bet.SERVICE_ID;
             pendingBet.PROVIDER_ID = bet.PROVIDER_ID;
-            pendingBet.F_ODDS = bet?.F_ODD ? Number(bet.F_ODDS) : 0
+            pendingBet.F_ODDS = bet?.F_ODDS ? Number(bet.F_ODDS) : 0
             pendingBet.PLACED_ON = bet.PLACED_ON;
             pendingBet.MATCHED_ON = bet?.MATCHED_ON;
             pendingBet.HANDICAP = bet?.HANDICAP ? Number(bet.HANDICAP) : 0;
