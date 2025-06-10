@@ -131,7 +131,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                 handicap: pendingBet.HANDICAP,
                 handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
                 priceSize: {
-                    price: pendingBet.PRICE,
+                    price: pendingBet.NORMALIZED_PRICE,
                     size: pendingBet.SIZE
                 },
                 bspLiability: 0,
@@ -139,7 +139,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                 persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
                 placedDate: pendingBet?.PLACED_ON,
-                averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
+                averagePriceMatched: pendingBet?.NORMALIZED_PRICE,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
                 sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
@@ -199,15 +199,15 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
                 handicap: pendingBet.HANDICAP,
                 handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
                 priceSize: {
-                    price: pendingBet.PRICE,
+                    price: pendingBet.NORMALIZED_PRICE,
                     size: pendingBet.SIZE
                 },
                 bspLiability: 0,
                 side: pendingBet.SIDE,
                 persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
-                placedDate: pendingBet?.PLACED_ON, 
-                averagePriceMatched: pendingBet?.PRICE_MATCHED ?? 0,
+                placedDate: pendingBet?.PLACED_ON,
+                averagePriceMatched: pendingBet?.NORMALIZED_PRICE,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
                 sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
