@@ -131,7 +131,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                 handicap: pendingBet.HANDICAP,
                 handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
                 priceSize: {
-                    price: pendingBet.PRICE,
+                    price: pendingBet.NORMALIZED_PRICE,
                     size: pendingBet.SIZE
                 },
                 bspLiability: 0,
@@ -199,7 +199,7 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
                 handicap: pendingBet.HANDICAP,
                 handicapValues: getHandicapValuesByBettingType(pendingBet.BETTING_TYPE, pendingBet?.HANDICAP),
                 priceSize: {
-                    price: pendingBet.PRICE,
+                    price: pendingBet.NORMALIZED_PRICE,
                     size: pendingBet.SIZE
                 },
                 bspLiability: 0,
