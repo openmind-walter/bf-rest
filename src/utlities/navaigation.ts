@@ -238,7 +238,7 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
                       const race = searchEventNav(eventTypes, value.toString()) || []
                       const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : [];
                       const MarketName= renameNavRaceMarketName(baby.name,baby. marketType)
-                      navMenus.push(new NavMenu(baby.id,   MarketName, baby.type, raceParent, {}, baby.numberOfWinners))
+                      navMenus.push(new NavMenu(baby?.id,   MarketName, baby?.type, raceParent, {}, baby?.numberOfWinners,null,null,baby?.marketStartTime));
                       //  navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
                     }
                     else
