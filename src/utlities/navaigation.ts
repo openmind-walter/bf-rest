@@ -75,7 +75,7 @@ export function findEventTypesById(root: Root, ids: (string | number)[]): NavEve
   const idSet = new Set(ids.map(id => id.toString()));
   const result: NavEventType[] = [];
 
-  const stack: any[] = [...(root?.children ?? [])]; 
+  const stack: any[] = [...(root?.children ?? [])];
 
   while (stack.length > 0) {
     const node = stack.pop();
@@ -237,25 +237,25 @@ export function findGroupEventMarket(eventTypes: NavEventType[], value: (string 
                       const events = searchEventNav(eventTypes, Math.floor(Number(value)).toString());
                       const race = searchEventNav(eventTypes, value.toString()) || []
                       const raceParent = events?.length > 0 ? [...events[0].parents, { ...events[0], parents: [] }, { ...race[0], parents: [] }] : [];
-                      const MarketName= renameNavRaceMarketName(baby.name,baby. marketType)
-                      navMenus.push(new NavMenu(baby?.id,   MarketName, baby?.type, raceParent, {}, baby?.numberOfWinners,null,null,baby?.marketStartTime));
+                      const MarketName = renameNavRaceMarketName(baby.name, baby.marketType)
+                      navMenus.push(new NavMenu(baby?.id, MarketName, baby?.type, raceParent, {}, baby?.numberOfWinners, null, null, baby?.marketStartTime));
                       //  navMenus.push(new NavMenu(son.id, name, son.type,  raceParent, { "FIXTURES": [getFixtureAlias(parentMain[0])] }, null, son?.countryCode, NavMetaGroupType.FIXTURES, son.startTime))
                     }
                     else
-                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby.numberOfWinners))
+                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, parent, {}, baby?.numberOfWinners, null, null, baby?.marketStartTime));
 
                   }
                 }
                 else if (baby.type == NavMenuType.EVENT) {
 
                   if (checkIdEventMarket(baby) && validateTime2(baby))
-                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
+                    navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners, null, null, baby?.marketStartTime))
 
                 }
                 else {
                   if (!getFixtures)
                     if (validateTime2(baby))
-                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners))
+                      navMenus.push(new NavMenu(baby.id, baby.name, baby.type, findUniqueNavMenusById(parent), {}, baby.numberOfWinners,null,null,baby?.marketStartTime));
                 }
 
               })
@@ -605,7 +605,7 @@ export function findTodayRaceFixture(eventTypes: NavEventType[], id: string | nu
         const raceId = Math.floor(Number(node.id)).toString();
         const events = memoizedSearchEventNav(raceId);
         const raceParent = events?.length ? [...events[0].parents, { ...events[0], parents: [] }] : [];
-        const name = id === "4339" && events?.length ? events[0].name.split(" ")[0] : id=="7"? node?.venue: node.name;
+        const name = id === "4339" && events?.length ? events[0].name.split(" ")[0] : id == "7" ? node?.venue : node.name;
         navMenus.push(
           new NavMenu(
             node.id,
@@ -702,7 +702,7 @@ export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) 
           // if(son.type!==NavMenuType.RACE)
           //  parent = [...parentparms, new NavMenu(son.id, son.name, son.type, [], {}, null, son?.countryCode)]
           if (son?.type == NavMenuType.GROUP && validateTime2(son)) {
-            navMenus.push(new NavMenu(son.id, son.name, son.type, parent, { "FORECAST": [parentMain[0]] }, null, son?.countryCode, NavMetaGroupType.FORECAST, son.startTime))
+            navMenus.push(new NavMenu(son.id, son.name, son.type, parent, { "FORECAST": [parentMain[0]] }, null, son?.countryCode, NavMetaGroupType?.FORECAST, son?.startTime))
 
           } else {
 
