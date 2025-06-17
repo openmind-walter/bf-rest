@@ -37,7 +37,7 @@ To configure the application, follow these steps:
 -`API_SERVER_URL`
 -`MARKET_BUFFER_DAYS`
 -`DEV_ENV`
--`POSTGRES_URL`
+
 
 
 ## Installation 

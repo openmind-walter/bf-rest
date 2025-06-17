@@ -34,15 +34,13 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
-    disabledMarketTypes: ['DOUBLE_CHANCE'
-      , 'ASIAN_HANDICAP'
-    ],
+    disabledMarketTypes: ['ASIAN_HANDICAP'],
     disabledMarketBettingType:
       [
         MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
         MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
       ],
-    disabledMarkets: ENV_DEV_UAT ? [] : ['Double Chance', 'Handicap', 'Total Points']
+    disabledMarkets: ENV_DEV_UAT ? [] : ['Handicap', 'Total Points']
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
