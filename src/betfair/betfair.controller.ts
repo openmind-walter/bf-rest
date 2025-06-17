@@ -27,6 +27,7 @@ import { Localefilter } from './dto/localetFilter'
 import { ReplaceOrderDto } from './dto/replaceOrder'
 import { MarketEventService } from './services/marketevent.service'
 
+
 @ApiTags('Betfair')
 @Controller('bf')
 export class BetfairController {
@@ -181,7 +182,7 @@ export class BetfairController {
   })
   async getMatchOddsMarketByEventType(
     @Param('eventTypeId') eventTypeId: string,
-    @Query('maxResults', new DefaultValuePipe(30), ParseIntPipe) maxResults?: number,
+    @Query('maxResults', new DefaultValuePipe(50), ParseIntPipe) maxResults?: number,
     @Query() locaFilter?: Localefilter
   ) {
     try {

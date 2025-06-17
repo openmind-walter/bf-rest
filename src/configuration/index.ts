@@ -1,6 +1,7 @@
 import { MarketBettingType } from "src/models/bfApiTypes";
 
 
+const ENV_DEV_UAT = process.env.API_SERVER_URL?.includes('dev') || process.env.API_SERVER_URL?.includes('uat');
 export default {
   betfair: {
     exchangeUrl: 'https://api.betfair.com/exchange/betting/json-rpc/v1',
@@ -41,7 +42,7 @@ export default {
         MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
         MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
       ],
-    disabledMarkets: process.env.API_SERVER_URL?.includes('dev') ? []: ['Double Chance']
+    disabledMarkets: ENV_DEV_UAT ? [] : ['Double Chance', 'Handicap', 'Total Points']
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
