@@ -404,7 +404,6 @@ export class AuthBetfairService {
           'x-authentication': sessionKey,
           'x-application': appKey,
         },
-        timeout: 10000, // Set a timeout to avoid hanging requests
         maxContentLength: Infinity,
         maxBodyLength: Infinity,
       });
