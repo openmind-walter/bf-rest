@@ -142,7 +142,7 @@ export class MarketCatalogService {
         const eventTypeIds = [eventTypeId]
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
+            { marketTypeCodes: ['MATCH_ODDS'], eventTypeIds},
             this.COMMON_PROJECTION,
             MarketSort.FIRST_TO_START,
             maxResults);
