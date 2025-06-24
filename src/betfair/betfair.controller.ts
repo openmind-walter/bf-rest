@@ -180,17 +180,25 @@ export class BetfairController {
     description: 'Maximum number of results to return',
     type: Number,
   })
+  @ApiQuery({
+    name: 'applyTurnInPlayEnabled',
+    required: false,
+    description: 'Whether to apply Turn In Play Enabled filter (default: true)',
+    type: Boolean,
+  })
   async getMatchOddsMarketByEventType(
     @Param('eventTypeId') eventTypeId: string,
     @Query('maxResults', new DefaultValuePipe(50), ParseIntPipe) maxResults?: number,
-    @Query() locaFilter?: Localefilter
+    @Query() locaFilter?: Localefilter,
+    @Query('applyTurnInPlayEnabled') applyTurnInPlayEnabled: boolean = true
   ) {
     try {
       const response =
         await this.marketCatalogService.getMatchOddsMarketByEventType(
           eventTypeId,
           maxResults,
-          locaFilter?.locale
+          locaFilter?.locale,
+          applyTurnInPlayEnabled
         )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -246,7 +254,7 @@ export class BetfairController {
   @Get('event-type-events/:eventTypeId')
   async getEventByEventType(@Param('eventTypeId') eventTypeId: string) {
     try {
-      const response = await this.marketCatalogService. getEventsByEventType(eventTypeId)
+      const response = await this.marketCatalogService.getEventsByEventType(eventTypeId)
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     }
     catch (err) {
@@ -479,16 +487,16 @@ export class BetfairController {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
     }
 
-}
+  }
 
 
-@Get('events')
+  @Get('events')
   @ApiQuery({ name: 'ids', required: true, type: String, description: 'Comma-separated list of event IDs' })
   async getEvents(
-    @Query('ids')    eventIds?:string
+    @Query('ids') eventIds?: string
   ) {
     try {
-      const ids =    eventIds?.split(',') as unknown as string[];
+      const ids = eventIds?.split(',') as unknown as string[];
       const response = await this.marketCatalogService.getEventsByEventIds(ids);
       return new ApiResponseDto(ApiMessage.SUCCESS, response);
     } catch (err) {
