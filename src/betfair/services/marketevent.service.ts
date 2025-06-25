@@ -23,28 +23,21 @@ export class MarketEventService {
 */
 
   async getEventMarket(id, locale = configuration.betfair.defualtLocal, getMarketsOnly = false) {
-    const eventTypes = await this.navigationService.getFilterdRootMenu(locale)
-    if (eventTypes) {
-      const eventNav = findNavEvent(eventTypes, id)
-      if (!eventNav) return []
-      const { event, parent } = eventNav;
+    try {
       const markets: MarketCatalogue[] = await this.marketCatalogService.getMarketsByEvent(id, locale);
-      if (markets) {
+      if (markets?.length > 0) {
         if (getMarketsOnly) return markets;
         let marketEvent = new MarketEvent()
-        marketEvent.id = event.id;
-        marketEvent.name = event.name;
+        marketEvent.id = markets[0]?.event.id;
+        marketEvent.name = markets[0]?.event.name;
         marketEvent.competitionName = markets[0]?.competition?.name;
         marketEvent.countryCode = markets[0]?.event?.countryCode
         marketEvent.openDate = markets[0]?.event?.openDate
         marketEvent.timezone = markets[0]?.event?.timezone
         marketEvent.venue = markets[0]?.event?.venue ? markets[0]?.event?.venue : null
-        return new EventMarketDto(marketEvent, parent, markets)
+        return new EventMarketDto(marketEvent, markets[0]?.eventType, markets)
       }
-      return null
-    }
-
-    try {
+      return null;
     } catch (error) {
       this.logger.error(
         `Error navigation get event markets ${error}`,
