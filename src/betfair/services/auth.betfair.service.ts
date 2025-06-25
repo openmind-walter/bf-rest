@@ -388,44 +388,36 @@ export class AuthBetfairService {
    * @param {string} appKey - The application key for accessing the Betfair API.
    * @returns {Promise} - The Axios promise representing the HTTP request.
    */
- async makeRequest(
-  url: string,
-  def: string,
-  sessionKey: string,
-  appKey: string,
-) {
-  if (!sessionKey || !appKey) return;
+  async makeRequest(
+    url: string,
+    def: string,
+    sessionKey: string,
+    appKey: string,
+  ) {
+    if (!sessionKey || !appKey) return;
+    try {
+      // Avoid calculating content-length synchronously, let Axios/node handle it
+      const response = await this.axios.post(url, def, {
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/json',
+          'x-authentication': sessionKey,
+          'x-application': appKey,
+        },
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+      });
+     
 
-  const start = Date.now(); // start time
-
-  try {
-    const response = await this.axios.post(url, def, {
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json',
-        'x-authentication': sessionKey,
-        'x-application': appKey,
-      },
-      maxContentLength: Infinity,
-      maxBodyLength: Infinity,
-    });
-
-    const duration = Date.now() - start; // calculate elapsed time
-    this.logger.info(
-      `Betfair API request to ${def} completed in ${duration}ms`,
-      AuthBetfairService.name,
-    );
-
-    return response;
-  } catch (err) {
-    const duration = Date.now() - start;
-    this.logger.error(
-      `Error making request to Betfair API after ${duration}ms: ${err}`,
-      AuthBetfairService.name,
-    );
+      return response;
+    } catch (err) {
+      this.logger.error(
+        `Error making request to Betfair API : ${err}`,
+        AuthBetfairService.name,
+      );
+   
+    }
   }
-}
-
 
   async keepSessionAlive(betfairToken: GetBetfairAuthDto, type: string) {
     try {
