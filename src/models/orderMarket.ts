@@ -121,8 +121,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                 fOdds: pendingBet?.F_ODDS,
                 dfOdds:
                     ((pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE ||
-                        pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE ||
-                          pendingBet.BETTING_TYPE == MarketBettingType.LINE
+                        pendingBet.BETTING_TYPE == MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
                     )
                         || pendingBet.BETTING_TYPE == MarketBettingType.ODDS)
                         ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
@@ -140,7 +139,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                 persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
                 placedDate: pendingBet?.PLACED_ON,
-                averagePriceMatched: pendingBet?.NORMALIZED_PRICE,
+                averagePriceMatched: pendingBet.BETTING_TYPE == MarketBettingType.LINE ? pendingBet.PRICE : pendingBet?.NORMALIZED_PRICE,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
                 sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
@@ -208,7 +207,7 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
                 persistenceType: pendingBet?.PERSISTENCE_TYPE,
                 orderType: "LIMIT",
                 placedDate: pendingBet?.PLACED_ON,
-                averagePriceMatched: pendingBet?.NORMALIZED_PRICE,
+                averagePriceMatched: pendingBet.BETTING_TYPE == MarketBettingType.LINE ? pendingBet.PRICE : pendingBet?.NORMALIZED_PRICE,
                 sizeMatched: pendingBet?.SIZE_MATCHED,
                 sizeRemaining: pendingBet?.SIZE_REMAINING ?? 0,
                 sizeLapsed: pendingBet?.SIZE_LAPSED ?? 0,
