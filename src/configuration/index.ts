@@ -34,6 +34,7 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
+    races:[7,4339],
     disabledMarketTypes: ['ASIAN_HANDICAP'],
     disabledMarketBettingType:
       [

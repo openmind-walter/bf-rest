@@ -134,7 +134,7 @@ export class MarketCatalogService {
 
 
 
-  async getMatchOddsMarketByEventType(eventTypeId, marketMaxResults?: number, locale = configuration.betfair.defualtLocal,applyTurnInPlayEnabled=true) {
+  async getMatchOddsMarketByEventType(eventTypeId, marketMaxResults?: number, locale = configuration.betfair.defualtLocal, applyTurnInPlayEnabled = true) {
     try {
       const { betfair } = configuration;
       const maxResults = marketMaxResults ? marketMaxResults : betfair.defaultMaxResults;
@@ -412,7 +412,8 @@ export class MarketCatalogService {
             marketStartTime: {
               to: marketStartTimeTo,
             },
-            locale: locale || configuration.betfair.defualtLocal
+            locale: locale || configuration.betfair.defualtLocal,
+            turnInPlayEnabled: eventTypeIds.some(id => configuration.betfair.races.includes(id)) ? undefined : true
           },
           marketProjection: [
             MarketProjection.EVENT,

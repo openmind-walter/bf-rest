@@ -17,6 +17,7 @@ import { SelectionDetails } from 'src/models/selectionDetails';
 import { MarketDetails } from 'src/models/marketDetails';
 import { mapPendingBetsToCurrentOrders, mapPendingBetsToCurrentOrdersFromCatalogue, mapToOrderMarketDto, OrderMarket, OrderMarketDto } from 'src/models/orderMarket';
 
+
 const { exchangeUrl } = configuration.betfair;
 @Injectable()
 export class OrderService {
@@ -195,15 +196,15 @@ export class OrderService {
       if (pendingBets.length == 0) return []
 
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
-      const mathedOrderMarkets = await this.marketCatalogService.getMarkets(matchedOrders.map(o => o.MARKET_ID));
-      const matchedCurrentOrders = mapPendingBetsToCurrentOrdersFromCatalogue(matchedOrders, mathedOrderMarkets) || [];
+      const mathedOrderMarkets = await  this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
+      const matchedCurrentOrders =  mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
       const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
         !(mathedOrderMarkets ?? []).some(market => market.marketId == order.MARKET_ID)
       );
       if (notFoundmatchedOrders?.length > 0) {
-        const markets = await this.getOrderMarkets(
+        const markets = await this.marketCatalogService.getMarkets(
           notFoundmatchedOrders.map(o => o.MARKET_ID));
-        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrders(
+        const additionalMissedMatchedOrders = mapPendingBetsToCurrentOrdersFromCatalogue(
           notFoundmatchedOrders,
           markets
         );
@@ -482,8 +483,7 @@ export class OrderService {
       this.logger.error(`Error get  order's   market from api service url: ${url}, ${error.message}`, OrderService.name);
     }
   }
-
-
+  
 }
 
 
