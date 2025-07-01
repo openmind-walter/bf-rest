@@ -34,14 +34,11 @@ export default {
     fromCurrency: 'GBP',
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
-    races:[7,4339],
-    disabledMarketTypes: ['ASIAN_HANDICAP'],
+    races: [7, 4339],
+    disabledMarketTypes: [],
     disabledMarketBettingType:
-      [
-        MarketBettingType.ASIAN_HANDICAP_SINGLE_LINE,
-        MarketBettingType.ASIAN_HANDICAP_DOUBLE_LINE
-      ],
-    disabledMarkets: ENV_DEV_UAT ? [] : ['Handicap', 'Total Points']
+      [],
+    disabledMarkets: ENV_DEV_UAT ? [] : []
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
