@@ -27,7 +27,7 @@ export default {
     marketTtl: 100,
     eventMarketsTtl: 80,
     MatchOddMarkeTtl: 220,
-    InPlayMarkeTtl: 120,
+    InPlayMarkeTtl: 40,
     markethighLightsTtl: 60,
     updateMarketCatalogueSeconds: 60,
     marketCatalogNumberMarketsPerRequest: 100,

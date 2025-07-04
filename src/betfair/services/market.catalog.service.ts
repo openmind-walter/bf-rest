@@ -193,9 +193,15 @@ export class MarketCatalogService {
               e.toString()
             )
         if (!eventTypeIds?.length || eventTypeIds?.length == 0) return []
+        const lookaheadMinutes = 15;
+        const toDate = new Date(Date.now() + lookaheadMinutes * 60 * 1000);
         const getMarketCatalogDto =
           GetMarketCatalogDto.getMarketCatalogDtoInstance(
-            { inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true },
+            {
+              marketStartTime: {
+                to: toDate.toISOString(),
+              }, inPlayOnly: true, marketTypeCodes: ['MATCH_ODDS'], eventTypeIds, turnInPlayEnabled: true
+            },
             this.COMMON_PROJECTION,
             null,
             maxResults
