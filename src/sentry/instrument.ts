@@ -5,7 +5,11 @@ Sentry.setTag('service', 'bf_rest_service');
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-  integrations: [nodeProfilingIntegration()],
+  integrations: [
+    nodeProfilingIntegration(),
+    Sentry.redisIntegration(),
+    Sentry.httpIntegration(),
+  ],
   tracesSampleRate: 1.0,
   profileSessionSampleRate: 1.0,
   profileLifecycle: 'trace',
