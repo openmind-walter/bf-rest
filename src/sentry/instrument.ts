@@ -7,6 +7,7 @@ Sentry.init({
   dsn: process.env.SENTRY_DSN,
   integrations: [
     nodeProfilingIntegration(),
+    Sentry.postgresIntegration(),
     Sentry.redisIntegration(),
     Sentry.httpIntegration(),
   ],
@@ -15,10 +16,3 @@ Sentry.init({
   profileLifecycle: 'trace',
   sendDefaultPii: true,
 });
-
-Sentry.startSpan(
-  {
-    name: 'My Span',
-  },
-  () => {},
-);
