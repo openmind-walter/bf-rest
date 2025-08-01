@@ -195,7 +195,7 @@ export class OrderService {
         );
       if (pendingBets.length == 0) return []
 
-      const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0);
+      const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0 ||  Number(o?.SIZE_LAPSED)>0 );
       const mathedOrderMarkets = await  this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
       const matchedCurrentOrders =  mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
       const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
@@ -210,17 +210,17 @@ export class OrderService {
         );
         matchedCurrentOrders.push(...additionalMissedMatchedOrders);
       }
-      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0)
+      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 && Number(o?.SIZE_LAPSED) == 0)
       const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
 
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
 
-      const notFoundBets = unMatchedCurrentOrders.length > 0
+      const notFoundUnmatchedBets = unMatchedCurrentOrders.length > 0
         ? unMatchedCurrentOrders?.filter(bet => currentOrdersUnMatched?.length && !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
 
-      const notFoundBetsOrderMarkets = notFoundBets.length > 0 ? await this.getOrderMarkets(notFoundBets.map(o => o.MARKET_ID)) : [];
-      const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundBets, notFoundBetsOrderMarkets) || [];
+      const notFoundBetsOrderMarkets = notFoundUnmatchedBets.length > 0 ? await this.getOrderMarkets(notFoundUnmatchedBets.map(o => o.MARKET_ID)) : [];
+      const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
 
       const allOrders = [
         ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
@@ -481,6 +481,7 @@ export class OrderService {
       return mapToOrderMarketDto(orderMarkets);
     } catch (error) {
       this.logger.error(`Error get  order's   market from api service url: ${url}, ${error.message}`, OrderService.name);
+     return [];
     }
   }
   
