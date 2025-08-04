@@ -731,24 +731,20 @@ export function getRaceGroup(eventTypes: NavEventType[], id: (string | number)) 
 
 
 
-
 export function validateTime2(event: any): boolean {
-  let isValid = false;
   const checkChildrenDeep = (children: any[]): boolean => {
-    for (let child of children) {
-      if (child.type === 'MARKET') {
-        isValid = isValidDateWithinDays(child.marketStartTime);
-        if (!isValid) return false;
-      } else if (child.children) {
-        return checkChildrenDeep(child.children);
+    for (const child of children) {
+      if (child.type === 'MARKET' && isValidDateWithinDays(child.marketStartTime)) {
+        return true;
+      }
+      if (child.children && checkChildrenDeep(child.children)) {
+        return true;
       }
     }
-    return true;
+    return false;
   };
 
-  if (event.children)
-    isValid = checkChildrenDeep(event.children);
-  return isValid;
+  return event.children ? checkChildrenDeep(event.children) : false;
 }
 
 
