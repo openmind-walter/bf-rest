@@ -679,13 +679,15 @@ export class MarketCatalogService {
           ? await this.sportService.getCachedSportsID()
           : eventTypes
       const now = new Date()
-      now.setDate(now.getDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
+      now.setUTCDate(now.getUTCDate() + (Number(process.env.MARKET_BUFFER_DAYS) || 7))
       const defaultMarketTimeTo = now.toISOString()
       const params = {
         filter: {
           eventTypeIds: sportsIds,
           textQuery: `${keyword}`,
-          to: defaultMarketTimeTo,
+          marketStartTime: {
+            to: defaultMarketTimeTo,
+          }
         },
         locale
       }
