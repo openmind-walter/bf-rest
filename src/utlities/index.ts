@@ -1,6 +1,6 @@
 export * from './memcachedKeys';
 export * from './customLocale';
-import { parseISO, isBefore, addDays, addSeconds, isToday as checkIsToday, } from 'date-fns';
+import { parseISO, isBefore, addDays, addSeconds, isToday as checkIsToday, startOfDay, isAfter, } from 'date-fns';
 
 
 import { format } from 'date-fns';
@@ -76,11 +76,12 @@ export function getLondonDate(date: Date) {
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinDays(dateStr: string): boolean {
-  const until_date = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 7;
+  const bufferDays = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 7;
   const now = new Date();
+  const start = startOfDay(now);
+  const end = addDays(start, bufferDays);
   const dateToCheck = parseISO(dateStr);
-  const threeDaysFromNow = addDays(now, until_date);
-  return isBefore(dateToCheck, threeDaysFromNow);
+  return isAfter(dateToCheck, start) && isBefore(dateToCheck, end);
 }
 
 export function formatToCustomDateString(date: Date): string {
