@@ -180,17 +180,27 @@ export class BetfairController {
     description: 'Maximum number of results to return',
     type: Number,
   })
+
+
   @ApiQuery({
     name: 'applyTurnInPlayEnabled',
     required: false,
-    description: 'Whether to apply Turn In Play Enabled filter (default: true)',
+    description: 'apply Turn in play enabled',
     type: Boolean,
+  })
+
+  @ApiQuery({
+    name: 'marketStartTimeTo',
+    required: false,
+    description: ' UTC date string to filter markets ending before this time',
+    type: String,
   })
   async getMatchOddsMarketByEventType(
     @Param('eventTypeId') eventTypeId: string,
     @Query('maxResults', new DefaultValuePipe(50), ParseIntPipe) maxResults?: number,
     @Query() locaFilter?: Localefilter,
-    @Query('applyTurnInPlayEnabled') applyTurnInPlayEnabled: boolean = true
+    @Query('applyTurnInPlayEnabled') applyTurnInPlayEnabled: boolean = true,
+    @Query('marketStartTimeTo') marketStartTimeTo?: string
   ) {
     try {
       const response =
@@ -198,7 +208,8 @@ export class BetfairController {
           eventTypeId,
           maxResults,
           locaFilter?.locale,
-          applyTurnInPlayEnabled
+          applyTurnInPlayEnabled,
+          marketStartTimeTo
         )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
