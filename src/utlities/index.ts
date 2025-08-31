@@ -82,7 +82,7 @@ export function isValidDateWithinDays(dateStr: string): boolean {
   const start = startOfDay(now);
   const end = addDays(start, bufferDays);
   const dateToCheck = parseISO(dateStr);
-  return isAfter(dateToCheck, start) && isBefore(dateToCheck, end);
+  return isBefore(dateToCheck, end);
 }
 
 export function formatToCustomDateString(date: Date): string {
