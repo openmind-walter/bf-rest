@@ -523,18 +523,7 @@ private async filterOutClosedNavMarkets(navMenus: NavMenu[]): Promise<NavMenu[]>
   if (markets?.length > 0) {
     const bfMarketIds = markets.map(m => m.id);
     const marketUpdates = await this.getMarketStream(bfMarketIds);
-
     const filteredMarkets = markets.filter(m => marketUpdates.some(mu => mu.id === m.id));
-
-    // log removed market ids
-    const removedMarkets = markets
-      .map(m => m.id)
-      .filter(id => !filteredMarkets.some(fm => fm.id === id));
-
-    if (removedMarkets.length > 0) {
-      console.log(`Filtered out closed market IDs:`, removedMarkets);
-    }
-
     markets = filteredMarkets;
   } else {
     markets = [];
