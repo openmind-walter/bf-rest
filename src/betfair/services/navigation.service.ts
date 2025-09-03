@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { LoggerService } from 'src/common/logger.service';
 import configuration from 'src/configuration';
-import { CachedKeys, getNavigationUrl, replaceMonthWithFullName, translateText } from 'src/utlities';
+import { CachedKeys, extractBfStreamStatusValues, getNavigationUrl, replaceMonthWithFullName, translateText } from 'src/utlities';
 import { convertEventTypeToNavMenu, findEventsOfMarket, findEventTypesById, findGroupEventMarket, findTodayRaceFixture, fliterSports, getActiveMarketIds, getEventTypeType, getRaceGroup, getSockerFixturesList, GreyhoundRacingTodaysCardEventType, HorseRacingTodaysCardEventType, searchEventNav, searchEventParent, SoccerFixturesEventType, sortNavMenuByName, sortNavMenusByEvent } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { SportService } from './sport.service';
@@ -10,6 +10,9 @@ import { RedisMultiService } from 'src/redis/redis.multi.service';
 import { MarketCatalogService } from './market.catalog.service';
 import { NavMenu } from 'src/models';
 import { Mutex } from 'async-mutex';
+import { ConfigService } from '@nestjs/config';
+import { AxiosInstance } from 'axios';
+import { MarketUpdate } from 'src/models/marketUpdate';
 
 
 @Injectable()
@@ -21,7 +24,9 @@ export class NavigationService {
     private logger: LoggerService,
     private sportService: SportService,
     private authBetfairService: AuthBetfairService,
-    private redisMultiService: RedisMultiService
+    private redisMultiService: RedisMultiService,
+    private configService: ConfigService,
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axiosInstance: AxiosInstance,
   ) { }
 
   async getFilterdRootMenu(locale = configuration.betfair.defualtLocal) {
@@ -371,7 +376,7 @@ export class NavigationService {
           120,
           configuration.betfair.eventGroupNavTtl
         );
-        return JSON.parse(cachedData);
+        return await this.filterOutClosedNavMarkets(JSON.parse(cachedData));
       }
 
       // Fetch fresh data
@@ -385,8 +390,8 @@ export class NavigationService {
           JSON.stringify(navMenus)
         );
       }
+      return await this.filterOutClosedNavMarkets(navMenus);
 
-      return navMenus;
     } catch (error) {
       this.logger.error(
         `Error in navigation getEvent: ${error.message}`,
@@ -513,6 +518,40 @@ export class NavigationService {
 
 
 
+private async filterOutClosedNavMarkets(navMenus: NavMenu[]): Promise<NavMenu[]> {
+  let markets = navMenus.filter(n => n.type === 'MARKET');
+  if (markets?.length > 0) {
+    const bfMarketIds = markets.map(m => m.id);
+    const marketUpdates = await this.getMarketStream(bfMarketIds);
+    const filteredMarkets = markets.filter(m => marketUpdates.some(mu => mu.id === m.id));
+    markets = filteredMarkets;
+  } else {
+    markets = [];
+  }
+  return [...navMenus.filter(n => n.type !== 'MARKET'), ...markets];
+}
 
+
+
+  private async getMarketStream(bfMarketIds: string[]) {
+    try {
+      const market_ids = bfMarketIds.map(m => `bf_${m}`).join(',');
+      const body = {
+        market_ids,
+        return_snapshot: "Y",
+        statuses: "2,3"
+      }
+      const url = `${this.configService.get('BF_FEED_URL')}/market/status`;
+      const response = await this.axiosInstance.post(url, body);
+      return (response.data?.snapshot ? extractBfStreamStatusValues(response.data?.snapshot) : []) as MarketUpdate[];
+
+    } catch (error) {
+      this.logger.error(
+        `get market stream ${error}`,
+        NavigationService.name,
+      );
+      return []
+    }
+  }
 
 }

@@ -76,12 +76,13 @@ export function getLondonDate(date: Date) {
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
 export function isValidDateWithinDays(dateStr: string): boolean {
-  const bufferDays = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 7;
+
+  const bufferDays =30;
   const now = new Date();
   const start = startOfDay(now);
   const end = addDays(start, bufferDays);
   const dateToCheck = parseISO(dateStr);
-  return isAfter(dateToCheck, start) && isBefore(dateToCheck, end);
+  return isBefore(dateToCheck, end);
 }
 
 export function formatToCustomDateString(date: Date): string {
@@ -402,4 +403,9 @@ export function renameNavRaceMarketName(name, MarketType: string) {
 }
 
 
+export function extractBfStreamStatusValues(snapshot: Record<string, any>): any[] {
+  return Object.entries(snapshot)
+    .filter(([key]) => key.startsWith("bf_"))
+    .map(([, value]) => value);
+}
 
