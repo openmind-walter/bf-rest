@@ -75,13 +75,15 @@ export function getLondonDate(date: Date) {
  * @param dateStr - The date string to validate.
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
-export function isValidDateWithinDays(dateStr: string): boolean {
+export function isValidDateWithinDays(dateStr: string,validateAfter=false): boolean {
 
-  const bufferDays =30;
+ const bufferDays = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 3;
   const now = new Date();
   const start = startOfDay(now);
   const end = addDays(start, bufferDays);
   const dateToCheck = parseISO(dateStr);
+  if(validateAfter)
+  return isAfter(dateToCheck, start) &&  isBefore(dateToCheck, end);
   return isBefore(dateToCheck, end);
 }
 

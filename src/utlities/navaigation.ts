@@ -752,7 +752,7 @@ export function validateTime(node: NavEventType): boolean {
   const checkChildrenDeep = (children: any[]): boolean => {
     for (const child of children) {
       if (child.type === 'MARKET') {
-        return isValidDateWithinDays(child.marketStartTime);
+        return isValidDateWithinDays(child.marketStartTime,true);
       }
       if (child.children && checkChildrenDeep(child.children)) {
         return true;
