@@ -231,7 +231,7 @@ export class RedisMultiService implements OnModuleDestroy {
 
 
 
-    async hmgetValid(hash: string, fields: string[], clientName = "default") {
+    async hmgetValid(hash: string, fields: string[], clientName:string) {
     if (!fields.length) return [];
 
     const client = this.getClient(clientName);
