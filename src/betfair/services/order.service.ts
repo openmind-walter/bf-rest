@@ -5,7 +5,7 @@ import configuration from 'src/configuration';
 import { BetStatus, MarketBettingType, MarketCatalogue, Operation } from 'src/models';
 import { CurrentOrder } from 'src/models/currentOrder';
 import { PendingBet } from 'src/models/pending_bet';
-import { generatePacketID, getHandicapValuesByBettingType, getRunnerNameByMarketName } from 'src/utlities';
+import { CachedKeys, generatePacketID, getHandicapValuesByBettingType, getRunnerNameByMarketName } from 'src/utlities';
 import { eventTypeFixturesMapping } from 'src/utlities/navaigation';
 import { AuthBetfairService } from './auth.betfair.service';
 import { MarketCatalogService } from './market.catalog.service';
@@ -16,6 +16,7 @@ import { PendingUserOrderBetDto } from '../dto/PendingUserDBOrderBetDto';
 import { SelectionDetails } from 'src/models/selectionDetails';
 import { MarketDetails } from 'src/models/marketDetails';
 import { mapPendingBetsToCurrentOrders, mapPendingBetsToCurrentOrdersFromCatalogue, mapToOrderMarketDto, OrderMarket, OrderMarketDto } from 'src/models/orderMarket';
+import { RedisMultiService } from 'src/redis/redis.multi.service';
 
 
 const { exchangeUrl } = configuration.betfair;
@@ -25,7 +26,9 @@ export class OrderService {
   constructor(
     @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
     private logger: LoggerService, private authBetfairService: AuthBetfairService,
-    private marketCatalogService: MarketCatalogService) { }
+    private marketCatalogService: MarketCatalogService,
+    private redisMultiService: RedisMultiService
+  ) { }
   async getSettledOrder(
     betIds: string[],
     customerOrderRefs: string[],
@@ -195,9 +198,9 @@ export class OrderService {
         );
       if (pendingBets.length == 0) return []
 
-      const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0 ||  Number(o?.SIZE_LAPSED)>0 );
-      const mathedOrderMarkets = await  this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
-      const matchedCurrentOrders =  mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
+      const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0 || Number(o?.SIZE_LAPSED) > 0);
+      const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
+      const matchedCurrentOrders = mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
       const notFoundmatchedOrders = (matchedOrders ?? []).filter(order =>
         !(mathedOrderMarkets ?? []).some(market => market.marketId == order.MARKET_ID)
       );
@@ -210,11 +213,21 @@ export class OrderService {
         );
         matchedCurrentOrders.push(...additionalMissedMatchedOrders);
       }
-      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 && Number(o?.SIZE_LAPSED) == 0)
-      const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
+      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 && Number(o?.SIZE_LAPSED) == 0);
+
+      const cachedUnmachedBets = await this.getUnMatchedBetFromCatche(unMatchedCurrentOrders);
+
+      console.log(` unmatched orders count: ${unMatchedCurrentOrders.length}, cached unmatched bets count: ${cachedUnmachedBets?.length}`)
+
+      const notFoundUnmatchedBetsFromCache = unMatchedCurrentOrders.length > 0
+        ? unMatchedCurrentOrders?.filter(bet => cachedUnmachedBets?.length && !cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
+        : unMatchedCurrentOrders;
+
+
+      const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(notFoundUnmatchedBetsFromCache, token, app_key);
 
       const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
-
+      await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
       const notFoundUnmatchedBets = unMatchedCurrentOrders.length > 0
         ? unMatchedCurrentOrders?.filter(bet => currentOrdersUnMatched?.length && !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
         : unMatchedCurrentOrders;
@@ -223,7 +236,7 @@ export class OrderService {
       const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
 
       const allOrders = [
-        ...currentOrdersWithMarkets, ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
+        ...currentOrdersWithMarkets, ...(cachedUnmachedBets?.length ? cachedUnmachedBets : []), ...notFoundBetsOrders, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
 
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self?.findIndex(o => o.betId == order.betId)
@@ -235,6 +248,33 @@ export class OrderService {
     }
   }
 
+  private getUnMatchedBetFromCatche(unMatchedCurrentOrders: PendingBet[]): Promise<Partial<CurrentOrder>[]> {
+    const fields = unMatchedCurrentOrders.map(bet =>
+      CachedKeys.getUnmachedBet(bet.ID, bet.BF_BET_ID)
+    );
+
+    return this.redisMultiService.hmgetValid(
+      configuration.redis.bfHashMapKey,
+      fields,
+      configuration.redis.client.clientFrontEnd
+    );
+
+  }
+
+
+  private async catcheBfUnMatchedBets(currentOrdersUnMatchedes: CurrentOrder[]) {
+    await Promise.all(
+      currentOrdersUnMatchedes.map(bet =>
+        this.redisMultiService.hsetWithExpire(
+          configuration.redis.bfHashMapKey,
+          CachedKeys.getUnmachedBet(bet.customerOrderRef, bet.betId),
+          bet,
+          configuration.betfair.unmatchedBetTtl,
+          configuration.redis.client.clientFrontEnd
+        )
+      )
+    );
+  }
 
   private async getCurrentOrderFromBetfair(pendingBets: PendingBet[], token: string, app_key: string) {
     if (pendingBets?.length == 0) return [];
@@ -481,10 +521,13 @@ export class OrderService {
       return mapToOrderMarketDto(orderMarkets);
     } catch (error) {
       this.logger.error(`Error get  order's   market from api service url: ${url}, ${error.message}`, OrderService.name);
-     return [];
+      return [];
     }
   }
-  
+
+
+
+
 }
 
 

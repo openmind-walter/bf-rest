@@ -211,4 +211,80 @@ export class RedisMultiService implements OnModuleDestroy {
   }
 
 
+  async hsetWithExpire(
+    hash: string,
+    field: string,
+    value: any,
+    ttlSeconds: number,
+    clientName:string
+  ) {
+    const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
+    const payload = JSON.stringify({ value, expiresAt });
+    await this.getClient(clientName).hset(hash, field, payload);
+  }
+
+
+
+
+
+
+
+
+
+    async hmgetValid(hash: string, fields: string[], clientName = "default") {
+    if (!fields.length) return [];
+
+    const client = this.getClient(clientName);
+    const results = await client.hmget(hash, ...fields);
+
+    const now = Math.floor(Date.now() / 1000);
+    const validValues: any[] = [];
+    const expiredFields: string[] = [];
+
+    results.forEach((raw, idx) => {
+      if (!raw) return;
+
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.expiresAt && parsed.expiresAt > now) {
+          validValues.push(parsed.value);
+        } else {
+          expiredFields.push(fields[idx]);
+        }
+      } catch {}
+    });
+
+    // bulk delete expired fields
+    if (expiredFields.length) {
+      await client.hdel(hash, ...expiredFields);
+    }
+
+    return validValues;
+  }
+
+  /**
+   * Get a hash field, checking expiry
+   */
+  async hgetValid(hash: string, field: string, clientName = "default") {
+    const raw = await this.getClient(clientName).hget(hash, field);
+    if (!raw) return null;
+
+    try {
+      const parsed = JSON.parse(raw);
+      const now = Math.floor(Date.now() / 1000);
+
+      if (parsed.expiresAt && parsed.expiresAt > now) {
+        return parsed.value;
+      } else {
+        // expired → clean up
+        await this.getClient(clientName).hdel(hash, field);
+        return null;
+      }
+    } catch (e) {
+      console.error("Invalid JSON in hash:", e);
+      return null;
+    }
+  }
+
+
 }

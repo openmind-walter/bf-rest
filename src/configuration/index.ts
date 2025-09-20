@@ -37,50 +37,62 @@ export default {
     races: [7, 4339],
     disabledMarketTypes: [],
     disabledMarketBettingType:
-      ['LINE'],
-disabledMarkets: [
-  // 1st Innings
-  '1st Innings 6-Over Run Line',
-  '1st Innings 10 Overs Line',
-  '1st Innings 15 Overs Line',
-  '1st Innings 20 Overs Line',
-  '1st Innings 30 Overs Line',
-  '1st Innings 40 Overs Line',
-  '1st Innings 50 Overs Line',  
-  '1st Innings Runs Line',
+      [
+        // "LINE"
+      ],
+    unmatchedBetTtl: 60,
+    disabledMarkets: [
+      // 1st Innings
+      // '1st Innings 6-Over Run Line',
+      // '1st Innings 10 Overs Line',
+      // '1st Innings 15 Overs Line',
+      // '1st Innings 20 Overs Line',
+      // '1st Innings 25 Overs Line',   // 🔹 added
+      // '1st Innings 30 Overs Line',
+      // '1st Innings 35 Overs Line',   // 🔹 added
+      // '1st Innings 40 Overs Line',
+      // '1st Innings 50 Overs Line',
+      // '1st Innings Runs Line',
 
-  // 2nd Innings
-  '2nd Innings 6-Over Run Line',
-  '2nd Innings 10 Overs Line',
-  '2nd Innings 15 Overs Line',
-  '2nd Innings 20 Overs Line',
-  '2nd Innings 30 Overs Line',
-  '2nd Innings 40 Overs Line',
-  '2nd Innings 50 Overs Line',   
-  '2nd Innings Runs Line',
+      // // 2nd Innings
+      // '2nd Innings 6-Over Run Line',
+      // '2nd Innings 10 Overs Line',
+      // '2nd Innings 15 Overs Line',
+      // '2nd Innings 20 Overs Line',
+      // '2nd Innings 25 Overs Line',   // 🔹 added
+      // '2nd Innings 30 Overs Line',
+      // '2nd Innings 35 Overs Line',   // 🔹 added
+      // '2nd Innings 40 Overs Line',
+      // '2nd Innings 50 Overs Line',
+      // '2nd Innings Runs Line',
 
-  // 3rd Innings
-  '3rd Innings 6-Over Run Line',
-  '3rd Innings 10 Overs Line',
-  '3rd Innings 15 Overs Line',
-  '3rd Innings 20 Overs Line',
-  '3rd Innings 30 Overs Line',
-  '3rd Innings 40 Overs Line',
-  '3rd Innings 50 Overs Line',   
-  '3rd Innings Runs Line',
+      // // 3rd Innings
+      // '3rd Innings 6-Over Run Line',
+      // '3rd Innings 10 Overs Line',
+      // '3rd Innings 15 Overs Line',
+      // '3rd Innings 20 Overs Line',
+      // '3rd Innings 25 Overs Line',   // 🔹 added
+      // '3rd Innings 30 Overs Line',
+      // '3rd Innings 35 Overs Line',   // 🔹 added
+      // '3rd Innings 40 Overs Line',
+      // '3rd Innings 50 Overs Line',
+      // '3rd Innings Runs Line',
 
-  // 4th Innings
-  '4th Innings 6-Over Run Line',
-  '4th Innings 10 Overs Line',
-  '4th Innings 15 Overs Line',
-  '4th Innings 20 Overs Line',
-  '4th Innings 30 Overs Line',
-  '4th Innings 40 Overs Line',
-  '4th Innings 50 Overs Line',   
-  '4th Innings Runs Line'
-]
+      // // 4th Innings
+      // '4th Innings 6-Over Run Line',
+      // '4th Innings 10 Overs Line',
+      // '4th Innings 15 Overs Line',
+      // '4th Innings 20 Overs Line',
+      // '4th Innings 25 Overs Line',   // 🔹 added
+      // '4th Innings 30 Overs Line',
+      // '4th Innings 35 Overs Line',   // 🔹 added
+      // '4th Innings 40 Overs Line',
+      // '4th Innings 50 Overs Line',
+      // '4th Innings Runs Line'
+    ]
 
- 
+
+
 
     //  ENV_DEV_UAT ?: []
   },
@@ -96,5 +108,6 @@ disabledMarkets: [
     topic: {
       defaultbetfairCatlog: 'defaultbetfairCalog',
     },
+    bfHashUnMatchedKey: 'bf_unmatched_bet',
   },
 }
