@@ -40,7 +40,7 @@ export default {
       [
         // "LINE"
       ],
-    unmatchedBetTtl: 60,
+    unmatchedBetTtl: 300,
     disabledMarkets: [
       // 1st Innings
       // '1st Innings 6-Over Run Line',
