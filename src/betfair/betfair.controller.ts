@@ -7,13 +7,14 @@ import {
   Param,
   ParseBoolPipe,
   ParseIntPipe,
+  Post,
   Put,
   Query,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common'
 
-import { ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
+import { ApiBody, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { ApiMessage, ApiResponseDto } from 'src/common'
 import { GetSportsMatchOddsAndWinHighlightsQueryDto } from './dto/getMarkets'
 import { MarketStatusFilter } from './dto/marketStatusFilter'
@@ -26,6 +27,7 @@ import { BetStatus } from 'src/models'
 import { Localefilter } from './dto/localetFilter'
 import { ReplaceOrderDto } from './dto/replaceOrder'
 import { MarketEventService } from './services/marketevent.service'
+import { PendingBet } from 'src/models/pending_bet'
 
 
 @ApiTags('Betfair')
@@ -445,6 +447,7 @@ export class BetfairController {
     @Query('eventTypeIds') eventTypeIds?: string,
     @Query() locaFilter?: Localefilter,
     @Query('getFromSource', new DefaultValuePipe(false), ParseBoolPipe) getFromSource?: boolean,
+    @Query('id') id?: string
   ) {
     try {
       if (
@@ -462,13 +465,39 @@ export class BetfairController {
         marketids,
         eventTypeids,
         locaFilter?.locale,
-        getFromSource
+        getFromSource,
+        id
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
       return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong')
     }
   }
+@Post('current-user-order-bet/:user_id')
+@ApiParam({ name: 'user_id', required: true, description: 'User ID' })
+@ApiBody({ type: PendingBet, description: 'Pending bet details' })
+async getlistCurrentOrderOfUserByBet(
+  @Param('user_id') user_id: string,
+  @Body() bet: PendingBet,
+  @Query() locaFilter: Localefilter,
+) {
+  try {
+    const response = await this.orderService.getListCurrentOrdersForUser(
+      user_id,
+      undefined,
+      undefined,
+      undefined,
+      locaFilter?.locale,
+      undefined,
+      undefined,
+      bet,
+    );
+    return new ApiResponseDto(ApiMessage.SUCCESS, response);
+  } catch (err) {
+    return new ApiResponseDto(ApiMessage.ERROR, 'Something went wrong');
+  }
+}
+
 
   @Get('list-market-book')
   @ApiQuery({ name: 'marketIds', required: true, type: String, description: 'Comma-separated list of market IDs' })

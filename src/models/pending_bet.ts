@@ -28,6 +28,7 @@ export class PendingBet {
     SIZE_LAPSED?: number;
     PERSISTENCE_TYPE?: string;
     NORMALIZED_PRICE: number;
+    USER_ID?: string;
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return [];

@@ -162,12 +162,13 @@ export class OrderService {
   }
 
 
-  async getListCurrentOrdersForUser(userId: string, eventIds?: string[], marketIds?: string[], eventTypeParamIds?: string[], locale?: any, fetchFromSource?: boolean) {
+  async getListCurrentOrdersForUser(userId: string, eventIds?: string[], marketIds?: string[], eventTypeParamIds?: string[], locale?: any,
+     fetchFromSource?: boolean, id?: string,pendingBet?:PendingBet) {
     try {
       const eventTypeIds = eventTypeParamIds
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
-      let pendingBets = await this.getPendingBets(userId);
+      let pendingBets = pendingBet? [pendingBet] :await this.getPendingBets(userId);
       if (pendingBets?.length == 0 || !pendingBets) return [];
       if (fetchFromSource)
         return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
