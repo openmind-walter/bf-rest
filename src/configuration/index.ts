@@ -35,10 +35,14 @@ export default {
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
     races: [7, 4339],
-    disabledMarketTypes: [],
+    disabledMarketTypes: ['ALT_TOTAL_GOALS','COMBINED_TOTAL'],
     disabledMarketBettingType:
-      [],
-    disabledMarkets: ENV_DEV_UAT ? [] : []
+      [
+        // "LINE"
+      ],
+    unmatchedBetTtl: 300,
+    disabledMarkets: ['Goal Lines','Total Points'],
+    //  ENV_DEV_UAT ?: []
   },
   redis: {
     bfHashMapKey: 'mc_hash_map',
@@ -52,5 +56,6 @@ export default {
     topic: {
       defaultbetfairCatlog: 'defaultbetfairCalog',
     },
+    bfHashUnMatchedKey: 'bf_unmatched_bet',
   },
 }

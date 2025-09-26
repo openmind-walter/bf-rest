@@ -21,6 +21,7 @@ const MARKET = "market"
 const MARKET_HIGhLIGHTS = "market_highlights"
 const SPORTS = "sports"
 const SPORT = "sport"
+const UN_MACHED_BET = 'unmached_bet'
 export class CachedKeys {
   static getMarketCatalogueCacheKey(locale: string) {
     return MARKET_CATALOGUE_PREFIX_KEY + locale
@@ -97,5 +98,9 @@ export class CachedKeys {
   }
   static getMarketHighLights(locale = configuration.betfair.defualtLocal, eventTypeIds: string, maxResults) {
     return MARKET_HIGhLIGHTS + "_" + locale + eventTypeIds + "_" + maxResults;
+  }
+
+  static getUnmachedBet(placeBetId, bfBetId) {
+    return UN_MACHED_BET + "_" + placeBetId + "_bf_" + bfBetId;
   }
 }
