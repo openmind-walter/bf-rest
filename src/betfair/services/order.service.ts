@@ -248,14 +248,14 @@ export class OrderService {
       return [];
     }
 
-  const cachedUnmachedBets =  await this.getUnMatchedBetFromCatche(unMatchedCurrentOrders);
+    const cachedUnmachedBets = await this.getUnMatchedBetFromCatche(unMatchedCurrentOrders);
     const notFoundUnmatchedBetsFromCache = cachedUnmachedBets?.length > 0 && unMatchedCurrentOrders.length > 0
       ? unMatchedCurrentOrders?.filter(bet => !cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
       : unMatchedCurrentOrders;
     const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(notFoundUnmatchedBetsFromCache, token, app_key);
+    if (currentOrdersUnMatched?.length > 0) await this.checKSizeChangeOfBets(currentOrdersUnMatched, notFoundUnmatchedBetsFromCache);
     const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
-    if (currentOrdersWithMarkets && currentOrdersWithMarkets?.length > 0)
-      await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
+    if (currentOrdersWithMarkets && currentOrdersWithMarkets?.length > 0) await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
     const notFoundUnmatchedBets = currentOrdersUnMatched?.length > 0 && notFoundUnmatchedBetsFromCache.length > 0
       ? notFoundUnmatchedBetsFromCache?.filter(bet => !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
       : notFoundUnmatchedBetsFromCache;
@@ -263,6 +263,29 @@ export class OrderService {
     const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
     const unmached_bets = [...currentOrdersWithMarkets, ...notFoundBetsOrders, ...(cachedUnmachedBets?.length ? cachedUnmachedBets : [])];
     return unmached_bets;
+  }
+
+
+
+  async checKSizeChangeOfBets(BfBets: CurrentOrder[], bets: PendingBet[]) {
+    if (BfBets?.length == 0 || bets?.length == 0) return;
+    await Promise.all(
+      BfBets.map(async (bet) => {
+        const userBet = bets?.find(o => o.ID == bet.customerOrderRef)
+        if (userBet) {
+          const sizeMatched = Number(userBet?.SIZE_MATCHED) || 0;
+          const sizeVoided = Number((userBet as any)?.SIZE_VOIDED) || 0;
+          const sizeCancelled = Number((userBet as any)?.SIZE_CANCELLED) || 0;
+          const sizeLapsed = Number(userBet?.SIZE_LAPSED) || 0;
+          const sizeRemaining = Number(userBet?.SIZE_REMAINING) || 0;
+          if ((sizeMatched != bet.sizeMatched) || sizeLapsed != bet.sizeLapsed
+            || sizeRemaining != bet.sizeRemaining || sizeCancelled != bet.sizeCancelled || sizeVoided != bet.sizeVoided
+          ) {
+            return await this.updatePlaceBetSize(userBet.ID, bet.sizeMatched, bet.sizeVoided, bet.sizeCancelled, bet.sizeLapsed, bet.sizeRemaining);
+          }
+        }
+      }
+      ))
   }
 
   private getUnMatchedBetFromCatche(unMatchedCurrentOrders: PendingBet[]): Promise<Partial<CurrentOrder>[]> {
@@ -400,13 +423,14 @@ export class OrderService {
     return notFoundBetsMarkets?.filter(bet => bet !== null);
   }
 
-  private async updatePriceMatched(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
+  private async updatePlaceBetSize(ID, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
-        { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
+      console.log('update size mached  of  place bet id:', ID, 'size matched', SIZE_MATCHED);
+      return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_size`,
+        { ID, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
-      this.logger.error(`Error update size mached  price of  place bet :${ID},${PRICE_MATCHED} ${error.message}`, OrderService.name);
+      this.logger.error(`Error update size mached  price of  place bet :${ID}, ${error.message}`, OrderService.name);
     }
   }
 
