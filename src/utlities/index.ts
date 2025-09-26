@@ -75,15 +75,15 @@ export function getLondonDate(date: Date) {
  * @param dateStr - The date string to validate.
  * @returns `true` if the date is less than or equal to 3 hours from now, otherwise `false`.
  */
-export function isValidDateWithinDays(dateStr: string,validateAfter=false): boolean {
+export function isValidDateWithinDays(dateStr: string, validateAfter = false): boolean {
 
- const bufferDays = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 3;
+  const bufferDays = process.env.MARKET_BUFFER_DAYS ? Number(process.env.MARKET_BUFFER_DAYS) : 3;
   const now = new Date();
   const start = startOfDay(now);
   const end = addDays(start, bufferDays);
   const dateToCheck = parseISO(dateStr);
-  if(validateAfter)
-  return isAfter(dateToCheck, start) &&  isBefore(dateToCheck, end);
+  if (validateAfter)
+    return isAfter(dateToCheck, start) && isBefore(dateToCheck, end);
   return isBefore(dateToCheck, end);
 }
 
@@ -284,9 +284,9 @@ export const sortMarkets = (markets: MarketCatalogue[]): MarketCatalogue[] => {
 
 
 export function filterAndFormatMarkets(markets: MarketCatalogue[]): MarketCatalogue[] {
-  if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat'))
-    markets = filterOutDisabledMarketType(markets);
-  
+   return markets;
+  // if (!process.env.API_SERVER_URL?.includes('dev') && !process.env.API_SERVER_URL?.includes('uat'))
+  markets = filterOutDisabledMarketType(markets);
   markets = formatAsianHandicapMarkets(markets)
   return markets;
 }
@@ -296,6 +296,7 @@ function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogu
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
   const disabledMarketBettingTypeSet = new Set(configuration.betfair.disabledMarketBettingType);
 
+  console.log('Disabled Market Types:')
   return markets.filter(m =>
     !disabledMarketTypesSet.has(m.description?.marketType) &&
     !disabledMarketBettingTypeSet.has(m.description?.bettingType) &&

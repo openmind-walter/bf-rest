@@ -35,13 +35,13 @@ export default {
     naviagtionTtl: 3000,
     defaultMaxResults: 100,
     races: [7, 4339],
-    disabledMarketTypes: ['ALT_TOTAL_GOALS'],
+    disabledMarketTypes: ['ALT_TOTAL_GOALS','Total Points'],
     disabledMarketBettingType:
       [
         // "LINE"
       ],
     unmatchedBetTtl: 300,
-    disabledMarkets: ['Goal Lines'],
+    disabledMarkets: ['Goal Lines','Total Points','COMBINED_TOTAL'],
     //  ENV_DEV_UAT ?: []
   },
   redis: {
