@@ -281,7 +281,7 @@ export class OrderService {
           if ((sizeMatched != bet.sizeMatched) || sizeLapsed != bet.sizeLapsed
             || sizeRemaining != bet.sizeRemaining || sizeCancelled != bet.sizeCancelled || sizeVoided != bet.sizeVoided
           ) {
-            return await this.updatePlaceBetSize(userBet.ID, bet.sizeMatched, bet.sizeVoided, bet.sizeCancelled, bet.sizeLapsed, bet.sizeRemaining);
+            return await this.updatePlaceBetSize(userBet.ID,bet.averagePriceMatched ,bet.sizeMatched, bet.sizeVoided, bet.sizeCancelled, bet.sizeLapsed, bet.sizeRemaining);
           }
         }
       }
@@ -423,14 +423,14 @@ export class OrderService {
     return notFoundBetsMarkets?.filter(bet => bet !== null);
   }
 
-  private async updatePlaceBetSize(ID, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
+  private async updatePlaceBetSize(ID,PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
       console.log('update size mached  of  place bet id:', ID, 'size matched', SIZE_MATCHED);
-      return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_size`,
-        { ID, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
+      return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
+        { ID,PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
-      this.logger.error(`Error update size mached  price of  place bet :${ID}, ${error.message}`, OrderService.name);
+      this.logger.error(`Error update size mached  price of  place bet :${ID},  ${error.message}`, OrderService.name);
     }
   }
 
