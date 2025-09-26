@@ -163,26 +163,16 @@ export class OrderService {
 
 
   async getListCurrentOrdersForUser(userId: string, eventIds?: string[], marketIds?: string[], eventTypeParamIds?: string[], locale?: any,
-     fetchFromSource?: boolean, id?: string,pendingBet?:PendingBet) {
+    fetchFromSource?: boolean, pendingBet?: PendingBet) {
     try {
       const eventTypeIds = eventTypeParamIds
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
         : [];
-      let pendingBets = pendingBet? [pendingBet] :await this.getPendingBets(userId);
+      let pendingBets = pendingBet ? [pendingBet] : await this.getPendingBets(userId);
       if (pendingBets?.length == 0 || !pendingBets) return [];
       if (fetchFromSource)
         return pendingBets.map(bet => PendingUserOrderBetDto.mapPendingBetToBetOrder(bet));
-      const bfAccount = pendingBets[0]?.BF_ACCOUNT;
-      const sessionKeyResponse = await this.authBetfairService.getSessionKeyBfAccount(bfAccount);
-      if (!sessionKeyResponse) {
-        this.logger.error(`Error: Unable to get Betfair credentials for BF_ACCOUNT ${bfAccount}`, OrderService.name);
-        return [];
-      }
-      const { token, app_key } = sessionKeyResponse;
-      if (!bfAccount) {
-        this.logger.error(`Error processing  user current order  bf account  not found bf account: ${bfAccount} `, OrderService.name);
-        return [];
-      }
+
       if (eventIds?.length > 0)
         pendingBets = pendingBets.filter(bet =>
           eventIds.includes(String(bet?.EVENT_ID)) || eventIds.includes(bet?.EVENT_ID)
@@ -199,7 +189,7 @@ export class OrderService {
         );
       if (pendingBets.length == 0) return []
 
-       //matched Current Orders
+      //matched Current Orders
       const matchedOrders = pendingBets.filter(o => Number(o.PRICE_MATCHED) > 0 || Number(o?.SIZE_LAPSED) > 0);
       const mathedOrderMarkets = await this.getOrderMarkets(matchedOrders.map(o => o.MARKET_ID));
       const matchedCurrentOrders = mapPendingBetsToCurrentOrders(matchedOrders, mathedOrderMarkets) || [];
@@ -216,24 +206,10 @@ export class OrderService {
         matchedCurrentOrders.push(...additionalMissedMatchedOrders);
       }
       //unMatched Current Orders
-      const unMatchedCurrentOrders = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 && Number(o?.SIZE_LAPSED) == 0);
-      const cachedUnmachedBets = await this.getUnMatchedBetFromCatche(unMatchedCurrentOrders);
-      const notFoundUnmatchedBetsFromCache = cachedUnmachedBets?.length>0 &&  unMatchedCurrentOrders.length > 0
-        ? unMatchedCurrentOrders?.filter(bet =>!cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
-        : unMatchedCurrentOrders;
-      const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(notFoundUnmatchedBetsFromCache, token, app_key);
-      const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
-      if(currentOrdersWithMarkets && currentOrdersWithMarkets?.length>0)
-      await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);   
-      const notFoundUnmatchedBets =  currentOrdersUnMatched?.length >0 && notFoundUnmatchedBetsFromCache.length > 0
-        ? notFoundUnmatchedBetsFromCache?.filter(bet => !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
-        : notFoundUnmatchedBetsFromCache;
-      const notFoundBetsOrderMarkets = notFoundUnmatchedBets.length > 0 ? await this.getOrderMarkets(notFoundUnmatchedBets.map(o => o.MARKET_ID)) : [];
-      const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
-      const   unmached_bets=[...currentOrdersWithMarkets,...notFoundBetsOrders, ...(cachedUnmachedBets?.length ? cachedUnmachedBets : [])]
+      const unmached_bets = await this.processUnmatchedPlaceBet(pendingBets, locale);
 
       // finaly merge and remove duplicate bets
-      const allOrders = [ ...unmached_bets, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
+      const allOrders = [...unmached_bets, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
       const uniqueOrders = allOrders.filter((order, index, self) =>
         index == self?.findIndex(o => o.betId == order.betId)
       );
@@ -242,6 +218,51 @@ export class OrderService {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
       return [];
     }
+  }
+
+  private async processUnmatchedPlaceBet(pendingBets: PendingBet[], locale: any) {
+    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => {
+      const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
+      const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
+      const sizeCancelled = Number((o as any)?.SIZE_CANCELLED) || 0;
+      const sizeLapsed = Number(o?.SIZE_LAPSED) || 0;
+      const sizeRemaining = Number(o?.SIZE_REMAINING) || 0;
+      const bfSize = Number(o?.SIZE) || 0;
+      const sumSizes = sizeMatched + sizeVoided + sizeCancelled + sizeLapsed + sizeRemaining;
+      return (
+        sumSizes !== bfSize &&
+        Math.round(sizeMatched * 100) / 100 !== Math.round(bfSize * 100) / 100
+      );
+    });
+
+    if (unMatchedCurrentOrders?.length == 0) return [];
+    const bfAccount = pendingBets[0]?.BF_ACCOUNT;
+    const sessionKeyResponse = await this.authBetfairService.getSessionKeyBfAccount(bfAccount);
+    if (!sessionKeyResponse) {
+      this.logger.error(`Error: Unable to get Betfair credentials for BF_ACCOUNT ${bfAccount}`, OrderService.name);
+      return [];
+    }
+    const { token, app_key } = sessionKeyResponse;
+    if (!bfAccount) {
+      this.logger.error(`Error processing  user current order  bf account  not found bf account: ${bfAccount} `, OrderService.name);
+      return [];
+    }
+
+  const cachedUnmachedBets =  await this.getUnMatchedBetFromCatche(unMatchedCurrentOrders);
+    const notFoundUnmatchedBetsFromCache = cachedUnmachedBets?.length > 0 && unMatchedCurrentOrders.length > 0
+      ? unMatchedCurrentOrders?.filter(bet => !cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
+      : unMatchedCurrentOrders;
+    const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(notFoundUnmatchedBetsFromCache, token, app_key);
+    const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
+    if (currentOrdersWithMarkets && currentOrdersWithMarkets?.length > 0)
+      await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
+    const notFoundUnmatchedBets = currentOrdersUnMatched?.length > 0 && notFoundUnmatchedBetsFromCache.length > 0
+      ? notFoundUnmatchedBetsFromCache?.filter(bet => !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
+      : notFoundUnmatchedBetsFromCache;
+    const notFoundBetsOrderMarkets = notFoundUnmatchedBets.length > 0 ? await this.getOrderMarkets(notFoundUnmatchedBets.map(o => o.MARKET_ID)) : [];
+    const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
+    const unmached_bets = [...currentOrdersWithMarkets, ...notFoundBetsOrders, ...(cachedUnmachedBets?.length ? cachedUnmachedBets : [])];
+    return unmached_bets;
   }
 
   private getUnMatchedBetFromCatche(unMatchedCurrentOrders: PendingBet[]): Promise<Partial<CurrentOrder>[]> {
@@ -258,7 +279,7 @@ export class OrderService {
   }
 
 
-  private async catcheBfUnMatchedBets(currentOrdersUnMatchedes: CurrentOrder[]) {  
+  private async catcheBfUnMatchedBets(currentOrdersUnMatchedes: CurrentOrder[]) {
     await Promise.all(
       currentOrdersUnMatchedes.map(bet =>
         this.redisMultiService.hsetWithExpire(

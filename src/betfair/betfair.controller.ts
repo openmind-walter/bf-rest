@@ -446,8 +446,7 @@ export class BetfairController {
     @Query('marketIds') marketIds?: string,
     @Query('eventTypeIds') eventTypeIds?: string,
     @Query() locaFilter?: Localefilter,
-    @Query('getFromSource', new DefaultValuePipe(false), ParseBoolPipe) getFromSource?: boolean,
-    @Query('id') id?: string
+    @Query('getFromSource', new DefaultValuePipe(false), ParseBoolPipe) getFromSource?: boolean
   ) {
     try {
       if (
@@ -466,7 +465,6 @@ export class BetfairController {
         eventTypeids,
         locaFilter?.locale,
         getFromSource,
-        id
       )
       return new ApiResponseDto(ApiMessage.SUCCESS, response)
     } catch (err) {
@@ -489,8 +487,7 @@ async getlistCurrentOrderOfUserByBet(
       undefined,
       locaFilter?.locale,
       undefined,
-      undefined,
-      bet,
+      bet
     );
     return new ApiResponseDto(ApiMessage.SUCCESS, response);
   } catch (err) {
