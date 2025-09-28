@@ -164,6 +164,7 @@ export class OrderService {
 
   async getListCurrentOrdersForUser(userId: string, eventIds?: string[], marketIds?: string[], eventTypeParamIds?: string[], locale?: any,
     fetchFromSource?: boolean, pendingBet?: PendingBet) {
+      console.log('getListCurrentOrdersForUser called for userId:', userId);
     try {
       const eventTypeIds = eventTypeParamIds
         ? eventTypeParamIds.map(e => eventTypeFixturesMapping[e] || e)
