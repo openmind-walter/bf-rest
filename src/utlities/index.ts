@@ -295,7 +295,6 @@ function filterOutDisabledMarketType(markets: MarketCatalogue[]): MarketCatalogu
   const disabledMarketsSet = new Set(configuration.betfair.disabledMarkets);
   const disabledMarketBettingTypeSet = new Set(configuration.betfair.disabledMarketBettingType);
 
-  console.log('Disabled Market Types:')
   return markets.filter(m =>
     !disabledMarketTypesSet.has(m.description?.marketType) &&
     !disabledMarketBettingTypeSet.has(m.description?.bettingType) &&
