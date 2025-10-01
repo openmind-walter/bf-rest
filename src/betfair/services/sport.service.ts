@@ -10,7 +10,7 @@ import { CachedKeys, formatToCustomDateString } from 'src/utlities';
 @Injectable()
 export class SportService {
   constructor(
-       @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
+    @Inject('AXIOS_POOL_INSTANCE') private readonly axios: AxiosInstance,
     private logger: LoggerService, private redisMultiService: RedisMultiService) { }
 
   /**
@@ -38,6 +38,7 @@ export class SportService {
       if (sports?.length > 0) {
         return sports?.find(sport => sport?.SPORT_ID == sport_id) as Sport
       }
+      return null;
     } catch (error) {
       this.logger.error(
         ` get Sport by sport by id: ${error}`,
@@ -97,16 +98,26 @@ export class SportService {
         configuration.redis.client.clientFrontEnd,
         CachedKeys.getSportIdsCacheKey()
       );
+      const wSSportsIds = process.env.WS_EVENT_TYPE_IDS
+        ? process.env.WS_EVENT_TYPE_IDS.split(',').map(id => parseInt(id))
+        : [];
+
       if (sportsData && sportsData?.length > 0) {
         const sports: Sport[] = JSON.parse(sportsData);
+
         if (sports.length > 0) {
-          return sports;
+          return sports.filter(sport =>
+            wSSportsIds.includes(Number(sport.SPORT_ID)),
+          );
         }
       }
-      return await this.updateCachedSports();
+      const updatedSports = await this.updateCachedSports();
+      return updatedSports?.filter(sport =>
+        wSSportsIds.includes(Number(sport.SPORT_ID)),
+      );
     } catch (error) {
-      this.logger.error(`in get Cached Sports : ${error}`, SportService.name);
-      return undefined;
+      this.logger.error(`in getCachedSports: ${error}`, SportService.name);
+      return [];
     }
   }
 
