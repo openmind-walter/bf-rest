@@ -221,7 +221,7 @@ export class OrderService {
   }
 
   private async processUnmatchedPlaceBet(pendingBets: PendingBet[], locale: any) {
-    const unMatchedCurrentOrders: PendingBet[] =  pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 ||Number(o?.SIZE_REMAINING) > 0);
+    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 || Number(o?.SIZE_REMAINING) > 0);
     //  pendingBets.filter(o => {
     //   const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
     //   const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
@@ -282,7 +282,7 @@ export class OrderService {
           if ((sizeMatched != bet.sizeMatched) || sizeLapsed != bet.sizeLapsed
             || sizeRemaining != bet.sizeRemaining || sizeCancelled != bet.sizeCancelled || sizeVoided != bet.sizeVoided
           ) {
-            return await this.updatePlaceBetSize(userBet.ID,bet.averagePriceMatched ,bet.sizeMatched, bet.sizeVoided, bet.sizeCancelled, bet.sizeLapsed, bet.sizeRemaining);
+            return await this.updatePlaceBetSize(userBet.ID, bet.averagePriceMatched, bet.sizeMatched, bet.sizeVoided, bet.sizeCancelled, bet.sizeLapsed, bet.sizeRemaining);
           }
         }
       }
@@ -382,6 +382,8 @@ export class OrderService {
             )
             || userBet.BETTING_TYPE == MarketBettingType.ODDS) ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order,
+          stakeMatched: userBet.BF_SIZE != 0 ?
+            (userBet?.SIZE_MATCHED * userBet.DEST_SIZE / userBet.BF_SIZE) : 0,
           handicap: userBet?.HANDICAP,
         };
       }
@@ -424,11 +426,11 @@ export class OrderService {
     return notFoundBetsMarkets?.filter(bet => bet !== null);
   }
 
-  private async updatePlaceBetSize(ID,PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
+  private async updatePlaceBetSize(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
       console.log('update size mached  of  place bet id:', ID, 'size matched', SIZE_MATCHED);
       return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
-        { ID,PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
+        { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
     } catch (error) {
       this.logger.error(`Error update size mached  price of  place bet :${ID},  ${error.message}`, OrderService.name);
