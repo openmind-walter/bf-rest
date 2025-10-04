@@ -29,6 +29,8 @@ export class PendingBet {
     PERSISTENCE_TYPE?: string;
     NORMALIZED_PRICE: number;
     USER_ID?: string;
+    DEST_SIZE:number;
+    BF_SIZE:number; 
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return [];
@@ -61,6 +63,9 @@ export class PendingBet {
             pendingBet.HANDICAP = bet?.HANDICAP ? Number(bet.HANDICAP) : 0;
             pendingBet.SIZE_LAPSED = bet?.SIZE_LAPSED ? Number(bet.SIZE_LAPSED) : 0;
             pendingBet.PERSISTENCE_TYPE = bet.PERSISTENCE_TYPE;
+            pendingBet.NORMALIZED_PRICE = bet?.NORMALIZED_PRICE ? Number(bet.NORMALIZED_PRICE) : 0;
+            pendingBet.BF_SIZE = bet?.BF_SIZE ? Number(bet.BF_SIZE) : 0;
+            pendingBet.DEST_SIZE = bet?.DEST_SIZE ? Number(bet.DEST_SIZE) : 0;
             pendingBet.NORMALIZED_PRICE = bet?.NORMALIZED_PRICE ? Number(bet.NORMALIZED_PRICE) : 0;
             return pendingBet;
         });
