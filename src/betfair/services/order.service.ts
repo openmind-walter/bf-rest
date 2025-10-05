@@ -262,8 +262,8 @@ export class OrderService {
 
     await Promise.all(notFoundUnmatchedBets.map(bet => {
       this.logger.info(`unmatched bet not from BF, to be  laspased id: ${bet.ID}, bf-bet-id: ${bet.BF_BET_ID} `, OrderService.name);
-      if (bet.BF_SIZE > 0)
-        return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
+      
+        // return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
       return
     }));
 
