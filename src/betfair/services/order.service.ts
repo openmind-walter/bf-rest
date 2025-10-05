@@ -253,12 +253,20 @@ export class OrderService {
     //   ? unMatchedCurrentOrders?.filter(bet => !cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
     //   : unMatchedCurrentOrders;
     const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
-    // if (currentOrdersUnMatched?.length > 0) await this.checKSizeChangeOfBets(currentOrdersUnMatched, unMatchedCurrentOrders);
+    //  if (currentOrdersUnMatched?.length > 0) await this.checKSizeChangeOfBets(currentOrdersUnMatched, unMatchedCurrentOrders);
     const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
     // if (currentOrdersWithMarkets && currentOrdersWithMarkets?.length > 0) await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
     const notFoundUnmatchedBets = currentOrdersUnMatched?.length > 0 && unMatchedCurrentOrders.length > 0
       ? unMatchedCurrentOrders?.filter(bet => !currentOrdersUnMatched?.find(order => order.betId == bet.BF_BET_ID))
       : unMatchedCurrentOrders;
+
+    await Promise.all(notFoundUnmatchedBets.map(bet => {
+      this.logger.info(`unmatched bet not from BF, to be  laspased id: ${bet.ID}, bf-bet-id: ${bet.BF_BET_ID} `, OrderService.name);
+      if (bet.BF_SIZE > 0)
+        return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
+      return
+    }));
+
     const notFoundBetsOrderMarkets = notFoundUnmatchedBets.length > 0 ? await this.getOrderMarkets(notFoundUnmatchedBets.map(o => o.MARKET_ID)) : [];
     const notFoundBetsOrders = mapPendingBetsToCurrentOrders(notFoundUnmatchedBets, notFoundBetsOrderMarkets) || [];
     //  ...(cachedUnmachedBets?.length ? cachedUnmachedBets : [])
