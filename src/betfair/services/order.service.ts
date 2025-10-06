@@ -208,11 +208,15 @@ export class OrderService {
       //unMatched Current Orders
       const unmached_bets = await this.processUnmatchedPlaceBet(pendingBets, locale);
 
-      // finaly merge and remove duplicate bets
-      const allOrders = [...unmached_bets, ...matchedCurrentOrders].sort((a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime());
-      const uniqueOrders = allOrders.filter((order, index, self) =>
-        index == self?.findIndex(o => o.betId == order.betId)
+    
+      const allOrders = [...unmached_bets, ...matchedCurrentOrders].sort(
+        (a, b) => new Date(b?.placedDate).getTime() - new Date(a?.placedDate).getTime()
       );
+      // Keep the first occurrence of each betId — unmatched bets are prioritized
+      const uniqueOrders = allOrders.filter(
+        (order, index, self) => index === self.findIndex(o => o.betId === order.betId)
+      );
+
       return uniqueOrders;
     } catch (error) {
       this.logger.error(`Error in getListCurrentOrdersForUser: ${error.message}`, OrderService.name);
@@ -221,20 +225,20 @@ export class OrderService {
   }
 
   private async processUnmatchedPlaceBet(pendingBets: PendingBet[], locale: any) {
-    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 || Number(o?.SIZE_REMAINING) > 0);
-    //  pendingBets.filter(o => {
-    //   const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
-    //   const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
-    //   const sizeCancelled = Number((o as any)?.SIZE_CANCELLED) || 0;
-    //   const sizeLapsed = Number(o?.SIZE_LAPSED) || 0;
-    //   const sizeRemaining = Number(o?.SIZE_REMAINING) || 0;
-    //   const bfSize = Number(o?.SIZE) || 0;
-    //   const sumSizes = sizeMatched + sizeVoided + sizeCancelled + sizeLapsed + sizeRemaining;
-    //   return (
-    //     sumSizes !== bfSize &&
-    //     Math.round(sizeMatched * 100) / 100 !== Math.round(bfSize * 100) / 100
-    //   );
-    // });
+    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => {
+      const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
+      const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
+      const sizeCancelled = Number((o as any)?.SIZE_CANCELLED) || 0;
+      const sizeLapsed = Number(o?.SIZE_LAPSED) || 0;
+      const sizeRemaining = Number(o?.SIZE_REMAINING) || 0;
+      const bfSize = Number(o?.SIZE) || 0;
+      const sumSizes = sizeMatched + sizeVoided + sizeCancelled + sizeLapsed + sizeRemaining;
+      return (
+        sumSizes !== bfSize &&
+        Math.round(sizeMatched * 100) / 100 !== Math.round(bfSize * 100) / 100
+      );
+    });
+    // pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 || Number(o?.SIZE_REMAINING) > 0);
 
     if (unMatchedCurrentOrders?.length == 0) return [];
     const bfAccount = pendingBets[0]?.BF_ACCOUNT;
@@ -253,7 +257,7 @@ export class OrderService {
     //   ? unMatchedCurrentOrders?.filter(bet => !cachedUnmachedBets?.find(order => order.betId == bet.BF_BET_ID))
     //   : unMatchedCurrentOrders;
     const currentOrdersUnMatched = await this.getCurrentOrderFromBetfair(unMatchedCurrentOrders, token, app_key);
-    //  if (currentOrdersUnMatched?.length > 0) await this.checKSizeChangeOfBets(currentOrdersUnMatched, unMatchedCurrentOrders);
+    if (currentOrdersUnMatched?.length > 0) await this.checKSizeChangeOfBets(currentOrdersUnMatched, unMatchedCurrentOrders);
     const currentOrdersWithMarkets = await this.getCurentOrderMapWithMarket(currentOrdersUnMatched, pendingBets, locale);
     // if (currentOrdersWithMarkets && currentOrdersWithMarkets?.length > 0) await this.catcheBfUnMatchedBets(currentOrdersWithMarkets);
     const notFoundUnmatchedBets = currentOrdersUnMatched?.length > 0 && unMatchedCurrentOrders.length > 0
@@ -263,7 +267,7 @@ export class OrderService {
     await Promise.all(notFoundUnmatchedBets.map(bet => {
       this.logger.info(`unmatched bet not from BF, to be  laspased id: ${bet.ID}, bf-bet-id: ${bet.BF_BET_ID} `, OrderService.name);
       
-        // return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
+      // return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
       return
     }));
 
@@ -436,7 +440,7 @@ export class OrderService {
 
   private async updatePlaceBetSize(ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING) {
     try {
-      console.log('update size mached  of  place bet id:', ID, 'size matched', SIZE_MATCHED);
+      console.log('update size mached  of  place bet id:', ID, 'size matched', SIZE_MATCHED, 'SIZE_VOIDED', SIZE_VOIDED, 'SIZE_CANCELLED', SIZE_CANCELLED, 'SIZE_LAPSED', SIZE_LAPSED, 'SIZE_REMAINING', SIZE_REMAINING);
       return (await this.axios.post(`${process.env.API_SERVER_URL}/v1/api/bf_placebet/update_matched_price`,
         { ID, PRICE_MATCHED, SIZE_MATCHED, SIZE_VOIDED, SIZE_CANCELLED, SIZE_LAPSED, SIZE_REMAINING }))?.data;
       // console.log('price match update  of  place bet id:', ID, 'price', PRICE_MATCHED, respose?.result)
