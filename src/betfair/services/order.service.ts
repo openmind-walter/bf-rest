@@ -225,20 +225,21 @@ export class OrderService {
   }
 
   private async processUnmatchedPlaceBet(pendingBets: PendingBet[], locale: any) {
-    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => {
-      const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
-      const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
-      const sizeCancelled = Number((o as any)?.SIZE_CANCELLED) || 0;
-      const sizeLapsed = Number(o?.SIZE_LAPSED) || 0;
-      const sizeRemaining = Number(o?.SIZE_REMAINING) || 0;
-      const bfSize = Number(o?.SIZE) || 0;
-      const sumSizes = sizeMatched + sizeVoided + sizeCancelled + sizeLapsed + sizeRemaining;
-      return (
-        sumSizes !== bfSize &&
-        Math.round(sizeMatched * 100) / 100 !== Math.round(bfSize * 100) / 100
-      );
-    });
-    // pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 || Number(o?.SIZE_REMAINING) > 0);
+    const unMatchedCurrentOrders: PendingBet[] = pendingBets.filter(o => Number(o?.PRICE_MATCHED) == 0 || Number(o?.SIZE_REMAINING) > 0);
+    // pendingBets.filter(o => {
+    //   const sizeMatched = Number(o?.SIZE_MATCHED) || 0;
+    //   const sizeVoided = Number((o as any)?.SIZE_VOIDED) || 0;
+    //   const sizeCancelled = Number((o as any)?.SIZE_CANCELLED) || 0;
+    //   const sizeLapsed = Number(o?.SIZE_LAPSED) || 0;
+    //   const sizeRemaining = Number(o?.SIZE_REMAINING) || 0;
+    //   const bfSize = Number(o?.SIZE) || 0;
+    //   const sumSizes = sizeMatched + sizeVoided + sizeCancelled + sizeLapsed + sizeRemaining;
+    //   return (
+    //     sumSizes !== bfSize &&
+    //     Math.round(sizeMatched * 100) / 100 !== Math.round(bfSize * 100) / 100
+    //   );
+    // });
+    // 
 
     if (unMatchedCurrentOrders?.length == 0) return [];
     const bfAccount = pendingBets[0]?.BF_ACCOUNT;
@@ -266,7 +267,7 @@ export class OrderService {
 
     await Promise.all(notFoundUnmatchedBets.map(bet => {
       this.logger.info(`unmatched bet not from BF, to be  laspased id: ${bet.ID}, bf-bet-id: ${bet.BF_BET_ID} `, OrderService.name);
-      
+
       // return this.updatePlaceBetSize(bet.ID, bet.PRICE_MATCHED, bet.SIZE_MATCHED, 0, 0, bet.BF_SIZE, bet.SIZE_REMAINING)
       return
     }));
