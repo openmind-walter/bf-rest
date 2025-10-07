@@ -126,7 +126,7 @@ export function mapPendingBetsToCurrentOrders(pendingBets: PendingBet[], orderMa
                         || pendingBet.BETTING_TYPE == MarketBettingType.ODDS)
                         ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
                 stakeMatched: pendingBet.BF_SIZE != 0 ?
-                    (pendingBet?.SIZE_MATCHED * pendingBet.DEST_SIZE / pendingBet.BF_SIZE) : 0,
+                    (pendingBet?.SIZE_MATCHED * pendingBet.SIZE / pendingBet.BF_SIZE) : 0,
                 betId: pendingBet.BF_BET_ID,
                 marketId: pendingBet.MARKET_ID,
                 selectionId: pendingBet.SELECTION_ID,
@@ -196,7 +196,7 @@ export function mapPendingBetsToCurrentOrdersFromCatalogue(pendingBets: PendingB
                         || pendingBet.BETTING_TYPE == MarketBettingType.ODDS)
                         ? (pendingBet.PRICE) : pendingBet?.F_ODDS,
                 stakeMatched: pendingBet.BF_SIZE != 0 ?
-                    (pendingBet?.SIZE_MATCHED * pendingBet.DEST_SIZE / pendingBet.BF_SIZE) : 0,
+                    (pendingBet?.SIZE_MATCHED * pendingBet.SIZE / pendingBet.BF_SIZE) : 0,
                 betId: pendingBet.BF_BET_ID,
                 marketId: pendingBet.MARKET_ID,
                 selectionId: pendingBet.SELECTION_ID,
