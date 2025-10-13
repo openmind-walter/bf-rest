@@ -101,7 +101,6 @@ export class SportService {
       const wSSportsIds = process.env.WS_EVENT_TYPE_IDS
         ? process.env.WS_EVENT_TYPE_IDS.split(',').map(id => parseInt(id))
         : [];
-      const configSports = configuration.betfair.activeSport
 
       if (sportsData && sportsData?.length > 0) {
         const sports: Sport[] = JSON.parse(sportsData);
@@ -109,17 +108,13 @@ export class SportService {
         if (sports.length > 0) {
           return sports.filter(sport =>
             wSSportsIds.includes(Number(sport.SPORT_ID)),
-          ).filter(sport =>
-            configSports.includes(Number(sport.SPORT_ID).toString()),
-          );
+          );      
         }
       }
       const updatedSports = await this.updateCachedSports();
       return updatedSports?.filter(sport =>
         wSSportsIds.includes(Number(sport.SPORT_ID)),
-      ).filter(sport =>
-            configSports.includes(Number(sport.SPORT_ID).toString()),
-          );;
+      );
     } catch (error) {
       this.logger.error(`in getCachedSports: ${error}`, SportService.name);
       return [];
