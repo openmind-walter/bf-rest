@@ -395,8 +395,8 @@ export class OrderService {
             )
             || userBet.BETTING_TYPE == MarketBettingType.ODDS) ? (userBet.SIZE_MATCHED > 0 ? order.averagePriceMatched : order.priceSize.price) : userBet?.F_ODDS,
           ...order,
-          stakeMatched: userBet.BF_SIZE != 0 ?
-            (userBet?.SIZE_MATCHED * userBet.SIZE / userBet.BF_SIZE) : 0,
+          stakeMatched:userBet.STAKE_MATCHED,
+          stakeRemaining:userBet.STAKE_REMAINING,
           handicap: userBet?.HANDICAP,
         };
       }

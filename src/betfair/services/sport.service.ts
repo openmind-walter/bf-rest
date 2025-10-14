@@ -108,7 +108,7 @@ export class SportService {
         if (sports.length > 0) {
           return sports.filter(sport =>
             wSSportsIds.includes(Number(sport.SPORT_ID)),
-          );
+          );      
         }
       }
       const updatedSports = await this.updateCachedSports();

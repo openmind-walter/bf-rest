@@ -31,6 +31,8 @@ export class PendingBet {
     USER_ID?: string;
     DEST_SIZE:number;
     BF_SIZE:number; 
+    STAKE_REMAINING:number;
+    STAKE_MATCHED:number
 
     static mapPendingBets(bets: any[]): PendingBet[] {
         if (!bets || bets?.length == 0) return [];
@@ -67,6 +69,8 @@ export class PendingBet {
             pendingBet.BF_SIZE = bet?.BF_SIZE ? Number(bet.BF_SIZE) : 0;
             pendingBet.DEST_SIZE = bet?.DEST_SIZE ? Number(bet.DEST_SIZE) : 0;
             pendingBet.NORMALIZED_PRICE = bet?.NORMALIZED_PRICE ? Number(bet.NORMALIZED_PRICE) : 0;
+            pendingBet.STAKE_REMAINING = bet?.STAKE_REMAINING ? Number(bet.STAKE_REMAINING) : 0;
+            pendingBet.STAKE_MATCHED = bet?.STAKE_MATCHED ? Number(bet.STAKE_MATCHED) : 0;
             return pendingBet;
         });
     }

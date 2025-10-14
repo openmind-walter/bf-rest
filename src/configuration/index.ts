@@ -42,6 +42,7 @@ export default {
       ],
     unmatchedBetTtl: 300,
     disabledMarkets: ['Goal Lines','Total Points'],
+    activeSport:["1","2","3","4","7","7522","4339"]
     //  ENV_DEV_UAT ?: []
   },
   redis: {
